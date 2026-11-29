@@ -331,6 +331,14 @@
     if (typeof firebase !== 'undefined' && firebase.auth && typeof db !== 'undefined') {
       firebase.auth().onAuthStateChanged(function (u) {
         setTimeout(cartSync, 1500);
+        // Giriş yapılmışsa menüdeki "Giriş Yap" bağlantıları Hesabım'a gitsin (giriş sayfası açılıp geri atmasın)
+        try {
+          document.querySelectorAll('a.mm-hesap, #navHesap').forEach(function (a) {
+            a.setAttribute('href', u ? 'hesap.html' : 'uye.html');
+            if (a.classList.contains('mm-hesap')) a.textContent = u ? '👤 HESABIM' : 'GİRİŞ YAP / ÜYE OL';
+            else a.textContent = u ? '👤 Hesabım' : 'Giriş Yap';
+          });
+        } catch (e) {}
         if (u) setTimeout(function () { payDueBar(u); }, 1200);
         // Üye kaydı yoksa oluştur (Google girişinde kayıt eksik kalabiliyordu); admin üye listesi bu kayıttan okur
         if (u) {

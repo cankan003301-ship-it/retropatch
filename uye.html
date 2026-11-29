@@ -304,8 +304,39 @@ function rpReturnTo() {
   return safe(q || '') || safe(back) || 'index.html';
 }
 
-// Redirect if already logged in
+// Bu sayfada giriş/kayıt eylemi başlatıldı mı? (yönlendirmeli Google girişi için sessionStorage'da da tutulur)
+let _rpLoginAct = false;
+function rpMarkLogin() { _rpLoginAct = true; try { sessionStorage.setItem('rp_login_act', String(Date.now())); } catch (_) {} }
+function rpLoginJustDone() {
+  if (_rpLoginAct) return true;
+  try { const t = +sessionStorage.getItem('rp_login_act') || 0; sessionStorage.removeItem('rp_login_act'); return t && Date.now() - t < 10 * 60e3; } catch (_) { return false; }
+}
+// Zaten giriş yapmış biri sayfayı açtıysa atma: seçenek göster
+function rpShowAlready(user) {
+  const box = document.querySelector('.auth-box'); if (!box || document.getElementById('rpAlready')) return;
+  [...box.children].forEach(el => { el.dataset.rpHid = el.style.display || ''; el.style.display = 'none'; });
+  const nm = (user.displayName || user.email || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const d = document.createElement('div'); d.id = 'rpAlready'; d.style.cssText = 'text-align:center;padding:8px 4px';
+  d.innerHTML = '<div style="font-size:40px;line-height:1;margin-bottom:10px">👤</div>' +
+    '<div style="font-family:\'Bebas Neue\',cursive;font-size:24px;letter-spacing:2px;color:var(--accent,#c8a96e)">ZATEN GİRİŞ YAPTINIZ</div>' +
+    '<div style="font-size:13px;color:var(--muted,#999);margin:6px 0 18px">' + nm + '</div>' +
+    '<a href="hesap.html" class="btn-primary" style="display:block;text-decoration:none;text-align:center;padding:13px;margin-bottom:10px;background:var(--accent,#c8a96e);color:#000;font-weight:700;letter-spacing:1px">HESABIMA GİT</a>' +
+    '<a href="' + (rpPeekReturn() || 'index.html') + '" style="display:block;text-decoration:none;text-align:center;padding:12px;margin-bottom:10px;border:1px solid var(--border,#333);color:var(--text,#eee)">Alışverişe devam et</a>' +
+    '<button type="button" id="rpSwitchAcc" style="background:none;border:0;color:var(--muted,#999);text-decoration:underline;cursor:pointer;font-size:13px;padding:8px">Farklı hesapla giriş yap (çıkış yap)</button>';
+  box.appendChild(d);
+  d.querySelector('#rpSwitchAcc').onclick = () => auth.signOut().then(() => {
+    d.remove(); [...box.children].forEach(el => { if (el.dataset.rpHid !== undefined) { el.style.display = el.dataset.rpHid; delete el.dataset.rpHid; } });
+  });
+}
+function rpPeekReturn() {
+  const safe = u => { try { const x = new URL(u, location.origin); return x.origin === location.origin && !/\/uye(\.html)?$/.test(x.pathname) ? x.pathname.replace(/^\//, '') + x.search + x.hash : ''; } catch (_) { return ''; } };
+  let back = ''; try { back = sessionStorage.getItem('rp_return') || ''; } catch (_) {}
+  return safe(new URLSearchParams(location.search).get('redirect') || '') || safe(back);
+}
+
+// Giriş yapılınca: yeni giriş ya da sayfa özellikle bir yere yönlendirme istiyorsa oraya git; aksi halde "zaten giriş yaptınız"
 auth.onAuthStateChanged(user => {
+  if (user && !rpLoginJustDone() && !new URLSearchParams(location.search).get('redirect')) { rpShowAlready(user); return; }
   if (user) {
     const redirect = rpReturnTo();
     const go = () => { location.href = redirect; };
@@ -357,6 +388,7 @@ function showErr(id, msg) {
 }
 
 function doLogin() {
+  rpMarkLogin();
   const email = document.getElementById('loginEmail').value.trim();
   const pass = document.getElementById('loginPass').value;
   if (!email || !pass) { showErr('loginErr','E-posta ve şifre zorunlu!'); return; }
@@ -376,6 +408,7 @@ function doLogin() {
 }
 
 function doRegister() {
+  rpMarkLogin();
   const name = document.getElementById('regName').value.trim();
   const email = document.getElementById('regEmail').value.trim();
   const phone = document.getElementById('regPhone').value.trim();
@@ -413,6 +446,7 @@ function doRegister() {
 }
 
 function doGoogle() {
+  rpMarkLogin();
   const provider = new firebase.auth.GoogleAuthProvider();
   provider.setCustomParameters({ prompt: 'select_account' });
   const saveUser = cred => {
@@ -435,7 +469,7 @@ function doGoogle() {
       const c = e && e.code;
       if (c === 'auth/popup-closed-by-user' || c === 'auth/cancelled-popup-request') return;
       if (c === 'auth/popup-blocked' || c === 'auth/operation-not-supported-in-this-environment' || c === 'auth/web-storage-unsupported') {
-        try { sessionStorage.setItem('rp_google_redirect', '1'); } catch (_) {}
+        try { sessionStorage.setItem('rp_google_redirect', '1'); sessionStorage.setItem('rp_login_act', String(Date.now())); } catch (_) {}
         return auth.signInWithRedirect(provider).catch(e2 => toast('Google giriş hatası: ' + e2.message, true));
       }
       toast('Google giriş hatası: ' + ((e && e.message) || e), true);
