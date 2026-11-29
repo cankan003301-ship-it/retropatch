@@ -38,7 +38,7 @@
       ok = ok.slice(0, 8);
       if (ok.length < 4) return;
       sec.querySelector('.prods').innerHTML = ok.map(function (p) {
-        var im = /ik\.imagekit\.io/.test(p.image) && p.image.indexOf('?') < 0 ? p.image + '?tr=w-300' : p.image;
+        var im = String(p.image || ''); if (/ik\.imagekit\.io/.test(im) && !/\.svg(\?|#|$)/i.test(im) && !/[?&]tr=/.test(im)) im += (im.indexOf('?') > -1 ? '&' : '?') + 'tr=w-300,q-80';
         return '<a href="/urun/' + slug(p.name) + '-' + esc(p.id) + '"><img src="' + esc(im) + '" alt="' + esc(p.name) + '" loading="lazy"><span>' + esc(p.name) + '</span><em>' + tl(p.price) + '</em></a>';
       }).join('');
       sec.style.display = '';

@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
+<script>function rpIk(u,w){u=String(u||"");if(!/ik\.imagekit\.io/.test(u)||/\.svg(\?|#|$)/i.test(u)||/[?&]tr=/.test(u))return u;return u+(u.indexOf("?")>-1?"&":"?")+"tr=w-"+w+",q-80";}</script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>RetroPatch — Üyelik</title>
@@ -597,7 +598,7 @@ window.addEventListener('resize', () => { if (window.innerWidth > 768) closeMobi
       items.forEach((p, i) => {
         const nameHl = highlight(p.name || '', q);
         const imgHtml = p.image
-          ? `<img class="sri-img" src="${p.image}" alt="${p.name}" onerror="this.style.display='none'">`
+          ? `<img class="sri-img" src="${rpIk(p.image,120)}" alt="${p.name}" onerror="this.style.display='none'">`
           : `<div class="sri-img-empty">🏷</div>`;
         const stockBadge = p.status && p.status !== 'Stokta'
           ? `<span class="sri-badge">${p.status}</span>` : '';
@@ -780,7 +781,7 @@ window.addEventListener('resize', () => { if (window.innerWidth > 768) closeMobi
       items.forEach((p, i) => {
         const nameHl = highlight(p.name || '', q);
         const imgHtml = p.image
-          ? `<img class="sri-img" src="${p.image}" alt="${p.name}" onerror="this.style.display='none'">`
+          ? `<img class="sri-img" src="${rpIk(p.image,120)}" alt="${p.name}" onerror="this.style.display='none'">`
           : `<div class="sri-img-empty">🏷</div>`;
         const stockBadge = p.status && p.status !== 'Stokta'
           ? `<span class="sri-badge">${p.status}</span>` : '';

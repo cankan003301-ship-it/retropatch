@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
+<script>function rpIk(u,w){u=String(u||"");if(!/ik\.imagekit\.io/.test(u)||/\.svg(\?|#|$)/i.test(u)||/[?&]tr=/.test(u))return u;return u+(u.indexOf("?")>-1?"&":"?")+"tr=w-"+w+",q-80";}</script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Sipariş geçmişiniz, favorileriniz ve hesap ayarlarınız.">
@@ -803,7 +804,7 @@ async function renderDigital() {
       const meta = d.data(); let f = null, url = null, note = '';
       try { const fs = await db.collection('digital_files').doc(d.id).get(); if (fs.exists) f = fs.data(); } catch (e) {}
       try { const sec = await db.collection('digital_secrets').doc(d.id).get(); if (sec.exists) { url = sec.data().url; note = sec.data().note || ''; } } catch (e) {}
-      const img = f && f.image ? f.image + (/ik\.imagekit\.io/.test(f.image) && !f.image.includes('?') ? '?tr=w-160' : '') : '';
+      const img = f && f.image ? rpIk(f.image, 160) : '';
       return `<div class="dg-row">${img ? `<img src="${hEsc(img)}" alt="">` : '<div class="ph">🧵</div>'}
         <div class="t">${hEsc((f && f.title) || meta.title || 'Dosya')}<small>${hEsc(((f && f.formats) || []).join(' · '))}${note ? ' — ' + hEsc(note) : ''}</small></div>
         ${url && /^https?:\/\//.test(url) ? `<a class="dl" href="${hEsc(url)}" target="_blank" rel="noopener noreferrer">⬇ İNDİR</a>` : '<span class="wait">Hazırlanıyor</span>'}</div>`;
@@ -883,7 +884,7 @@ function renderOrders() {
         <div class="order-items">
           ${(o.items||[]).map(i=>`
             <div class="order-item">
-              <div class="order-item-img">${i.image?`<img src="${i.image}" alt="${i.name}">`:'<svg class=ic data-n=tag><use href=#i-tag></use></svg>'}</div>
+              <div class="order-item-img">${i.image?`<img src="${rpIk(i.image,160)}" alt="${i.name}">`:'<svg class=ic data-n=tag><use href=#i-tag></use></svg>'}</div>
               <div><div class="order-item-name">${i.name}</div><div class="order-item-cat">${i.cat||''} × ${i.qty||1}</div></div>
               <div class="order-item-price">₺${((i.price||0)*(i.qty||1)).toLocaleString('tr-TR')}</div>
             </div>`).join('')}
@@ -1068,7 +1069,7 @@ function renderFavorites() {
     return `
       <div class="fav-card">
         <div class="fav-img" onclick="goToProduct('${p.id}')">
-          ${p.image ? '<img src="' + p.image + '" alt="' + escH(p.name||'') + '">' : ''}
+          ${p.image ? '<img src="' + rpIk(p.image,400) + '" alt="' + escH(p.name||'') + '">' : ''}
           ${p.cat ? '<div class="fav-cat-badge">' + escH(p.cat) + '</div>' : ''}
           <div class="fav-img-overlay"><button class="fav-overlay-btn">İNCELE</button></div>
           <button class="fav-remove" onclick="event.stopPropagation();removeFav('${p.id}')" title="Favorilerden çıkar"><svg class=ic data-n=close><use href=#i-close></use></svg></button>
@@ -1500,7 +1501,7 @@ window.addEventListener('resize', () => { if (window.innerWidth > 768) closeMobi
       items.forEach((p, i) => {
         const nameHl = highlight(p.name || '', q);
         const imgHtml = p.image
-          ? `<img class="sri-img" src="${p.image}" alt="${p.name}" onerror="this.style.display='none'">`
+          ? `<img class="sri-img" src="${rpIk(p.image,120)}" alt="${p.name}" onerror="this.style.display='none'">`
           : `<div class="sri-img-empty"><svg class=ic data-n=tag><use href=#i-tag></use></svg></div>`;
         const stockBadge = p.status && p.status !== 'Stokta'
           ? `<span class="sri-badge">${p.status}</span>` : '';
@@ -1683,7 +1684,7 @@ window.addEventListener('resize', () => { if (window.innerWidth > 768) closeMobi
       items.forEach((p, i) => {
         const nameHl = highlight(p.name || '', q);
         const imgHtml = p.image
-          ? `<img class="sri-img" src="${p.image}" alt="${p.name}" onerror="this.style.display='none'">`
+          ? `<img class="sri-img" src="${rpIk(p.image,120)}" alt="${p.name}" onerror="this.style.display='none'">`
           : `<div class="sri-img-empty"><svg class=ic data-n=tag><use href=#i-tag></use></svg></div>`;
         const stockBadge = p.status && p.status !== 'Stokta'
           ? `<span class="sri-badge">${p.status}</span>` : '';

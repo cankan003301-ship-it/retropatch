@@ -10,7 +10,7 @@
   var prods = function () { try { return allProducts || []; } catch (e) { return []; } };
   var cur = function () { try { return currentProduct; } catch (e) { return null; } };
   var isOut = function (p) { return p && p.status === 'Tükendi'; };
-  var thumb = function (u, w) { u = String(u || ''); return /ik\.imagekit\.io/.test(u) && u.indexOf('?') < 0 ? u + '?tr=w-' + (w || 300) : u; };
+  var thumb = function (u, w) { u = String(u || ''); if (!/ik\.imagekit\.io/.test(u) || /\.svg(\?|#|$)/i.test(u) || /[?&]tr=/.test(u)) return u; return u + (u.indexOf('?') > -1 ? '&' : '?') + 'tr=w-' + (w || 300) + ',q-80'; };
 
   /* ───────── CSS ───────── */
   var st = document.createElement('style');

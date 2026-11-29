@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
+<script>function rpIk(u,w){u=String(u||"");if(!/ik\.imagekit\.io/.test(u)||/\.svg(\?|#|$)/i.test(u)||/[?&]tr=/.test(u))return u;return u+(u.indexOf("?")>-1?"&":"?")+"tr=w-"+w+",q-80";}</script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>RetroPatch — Profesyonel Nakış Yama</title>
@@ -970,7 +971,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       <a href="${href}" class="kat-card">
         <div class="kat-img-wrap">
           ${(c.image || katDefault(c))
-            ? `<img src="${c.image || katDefault(c)}" alt="${c.name}" loading="lazy" onerror="this.onerror=null;this.src=KAT_FB[/sapka|şapka/i.test(this.alt)?'sapka':/tisort|tişört|sweat/i.test(this.alt)?'tisort-sweatshirt':/canta|çanta|anahtar/i.test(this.alt)?'canta-anahtarlik':'nakis-yama']">`
+            ? `<img src="${rpIk(c.image || katDefault(c),600)}" alt="${c.name}" loading="lazy" onerror="this.onerror=null;this.src=KAT_FB[/sapka|şapka/i.test(this.alt)?'sapka':/tisort|tişört|sweat/i.test(this.alt)?'tisort-sweatshirt':/canta|çanta|anahtar/i.test(this.alt)?'canta-anahtarlik':'nakis-yama']">`
             : `<div class="kat-img-placeholder">${c.icon || '🧵'}</div>`
           }
         </div>
@@ -1278,7 +1279,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     if (!ic) return '';
     if (isImg(ic)) {
       let u = ic;
-      if (/ik\.imagekit\.io/.test(u) && !/\.svg(\?|$)/i.test(u) && !u.includes('?')) u += '?tr=w-96';   // hafif kopya
+      u = rpIk(u, 96);   // hafif kopya
       return '<img class="' + (small ? 'cw-ico-s' : 'cw-ico') + '" src="' + esc(u) + '" alt="" loading="lazy" decoding="async">';
     }
     return esc(ic);
@@ -2382,7 +2383,7 @@ function prepSlides(docs) {
       btn1Text: s.btn1Text || 'Ürüne Git', btn1Link: (!s.btn1Link || s.btn1Link === 'urunler.html') && s.btn1Text === 'Ürüne Git' ? url : (s.btn1Link || url), link: s.link || url };
   }).filter(Boolean);
 }
-function slImg(u, w) { u = String(u || ''); return /ik\.imagekit\.io/.test(u) && !u.includes('?') ? u + '?tr=w-' + w + ',q-80' : u; }
+function slImg(u, w) { return rpIk(u, w); }
 function slCss(u) { return "url('" + String(u).replace(/['\\\\]/g, '') + "')"; }
 
 function buildSliderFromProducts() {
@@ -2548,7 +2549,7 @@ function renderFeatured(field) {
   grid.innerHTML = sorted.map(p=>`
     <div class="product-card" data-id="${p.id}" onclick="openModal(this.dataset.id)">
       <div class="product-img">
-        <img src="${p.image||''}" alt="${p.name}" loading="lazy" decoding="async" onerror="this.parentElement.style.background='var(--bg3)';this.style.display='none'">
+        <img src="${rpIk(p.image,500)}" alt="${p.name}" loading="lazy" decoding="async" onerror="this.parentElement.style.background='var(--bg3)';this.style.display='none'">
         <div class="product-overlay">
           <button class="quick-btn" onclick="event.stopPropagation();openModal(this.closest('.product-card').dataset.id)">İNCELE</button>
         </div>
@@ -2609,7 +2610,7 @@ function openModal(id) {
     <div class="modal-spec"><span class="modal-spec-key">Favori</span><span class="modal-spec-val" id="modalSpecFav"><svg class=ic data-n=heart><use href=#i-heart></use></svg> ${p.favorites||0}</span></div>`;
   const mi = document.getElementById('modalImg');
   mi.innerHTML = p.image
-    ? `<img src="${p.image}" alt="${p.name}"><div class="modal-zoom-hint"><svg class=ic data-n=search><use href=#i-search></use></svg> Büyütmek için tıkla</div>`
+    ? `<img src="${rpIk(p.image,1000)}" alt="${p.name}"><div class="modal-zoom-hint"><svg class=ic data-n=search><use href=#i-search></use></svg> Büyütmek için tıkla</div>`
     : `<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#444;font-size:13px;">Görsel Yok</div>`;
   document.getElementById('modalOverlay').classList.add('active');
   document.body.style.overflow='hidden';
@@ -2655,7 +2656,7 @@ function addToCartFromModal() {
 // ===== LIGHTBOX =====
 function openLightbox() {
   if (!currentProduct?.image) return;
-  document.getElementById('lbImg').src = currentProduct.image;
+  document.getElementById('lbImg').src = rpIk(currentProduct.image,2000);
   document.getElementById('lbName').textContent = currentProduct.name||'';
   document.getElementById('lbPrice').textContent = currentProduct.price?'₺'+currentProduct.price:'';
   document.getElementById('lightbox').classList.add('open');
@@ -3193,7 +3194,7 @@ window.addEventListener('resize', () => { if (window.innerWidth > 768) closeMobi
       items.forEach((p, i) => {
         const nameHl = highlight(p.name || '', q);
         const imgHtml = p.image
-          ? `<img class="sri-img" src="${p.image}" alt="${p.name}" onerror="this.style.display='none'">`
+          ? `<img class="sri-img" src="${rpIk(p.image,120)}" alt="${p.name}" onerror="this.style.display='none'">`
           : `<div class="sri-img-empty"><svg class=ic data-n=tag><use href=#i-tag></use></svg></div>`;
         const stockBadge = p.status && p.status !== 'Stokta'
           ? `<span class="sri-badge">${p.status}</span>` : '';
@@ -3298,7 +3299,7 @@ window.addEventListener('resize', () => { if (window.innerWidth > 768) closeMobi
 (function(){
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const money=n=>Number(n||0).toLocaleString('tr-TR',{maximumFractionDigits:2})+' ₺';
-  const thumb=u=>(u&&u.includes('ik.imagekit.io')&&!u.includes('?'))?u+'?tr=w-500,q-80':u;
+  const thumb=u=>rpIk(u,500);
   let files=[], field='sold';
 
   function readCart(){ try{ return JSON.parse(localStorage.getItem('retropatch_cart')||'[]'); }catch(e){ return []; } }

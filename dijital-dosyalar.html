@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
+<script>function rpIk(u,w){u=String(u||"");if(!/ik\.imagekit\.io/.test(u)||/\.svg(\?|#|$)/i.test(u)||/[?&]tr=/.test(u))return u;return u+(u.indexOf("?")>-1?"&":"?")+"tr=w-"+w+",q-80";}</script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Dijital Nakış Dosyaları (DST, PES, JEF) — RetroPatch</title>
@@ -299,7 +300,7 @@ let fCat = 'Tümü', fFmt = 'Tümü';
 let SITE = {}, BANK = {};
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const thumb = (u,w=600) => (u && u.includes('ik.imagekit.io') && !u.includes('?')) ? u + '?tr=w-' + w + ',q-80' : u;
+const thumb = (u,w=600) => rpIk(u,w);
 const starsHtml = n => '★'.repeat(n) + '<i>' + '★'.repeat(5 - n) + '</i>';
 const avgOf = f => (f.ratingCount > 0) ? Math.max(0, f.ratingSum / f.ratingCount) : 0;
 const money = n => Number(n||0).toLocaleString('tr-TR',{maximumFractionDigits:2}) + ' ₺';

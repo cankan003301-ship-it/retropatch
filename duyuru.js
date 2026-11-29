@@ -564,7 +564,7 @@
       var p = product(id); if (!p) { location.href = 'urunler.html'; return; }
       ensureQA(); cur = p; qty = 1; selBack = 'Düz';
       var pr = prices();
-      document.getElementById('rpQi').src = p.image || '';
+      document.getElementById('rpQi').src = (window.rpIk ? rpIk(p.image, 600) : (p.image || ''));
       document.getElementById('rpQn').textContent = p.name || '';
       document.getElementById('rpQb').textContent = 'Başlangıç: ' + money(parseFloat(p.price) || 0);
       var o = document.getElementById('rpQo'); o.innerHTML = '';

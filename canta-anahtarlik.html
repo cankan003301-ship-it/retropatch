@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
+<script>function rpIk(u,w){u=String(u||"");if(!/ik\.imagekit\.io/.test(u)||/\.svg(\?|#|$)/i.test(u)||/[?&]tr=/.test(u))return u;return u+(u.indexOf("?")>-1?"&":"?")+"tr=w-"+w+",q-80";}</script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Nakışlı Çanta ve Anahtarlık — RetroPatch</title>
@@ -971,7 +972,7 @@ function renderGrid() {
   grid.innerHTML = filtered.map(p=>`
     <div class="product-card" data-pid="${p.id}" onclick="openModal('${p.id}')">
       <div class="product-img">
-        <img src="${p.image||''}" alt="${p.name}" loading="lazy" decoding="async" onerror="this.parentElement.style.background='var(--bg3)';this.style.display='none'">
+        <img src="${rpIk(p.image,500)}" alt="${p.name}" loading="lazy" decoding="async" onerror="this.parentElement.style.background='var(--bg3)';this.style.display='none'">
         <div class="product-overlay"><button class="quick-btn" onclick="event.stopPropagation();openModal('${p.id}')">İNCELE</button></div>
         <button class="fav-btn${userFavorites.has(p.id)?' active':''}" onclick="event.stopPropagation();toggleFav('${p.id}',this)" title="Favorilere ekle">❤</button>
       </div>
@@ -1013,7 +1014,7 @@ function openModal(id) {
     <div class="modal-spec"><span class="modal-spec-key">Yorum</span><span class="modal-spec-val">⭐ ${p.reviews||0}</span></div>`;
   const mi = document.getElementById('modalImg');
   mi.innerHTML = p.image
-    ? `<img src="${p.image}" alt="${p.name}"><div class="modal-zoom-hint">🔍 Büyütmek için tıkla</div>`
+    ? `<img src="${rpIk(p.image,1000)}" alt="${p.name}"><div class="modal-zoom-hint">🔍 Büyütmek için tıkla</div>`
     : `<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#444;">Görsel Yok</div>`;
   document.getElementById('modalOverlay').classList.add('active');
   document.body.style.overflow='hidden';
@@ -1456,7 +1457,7 @@ function addToCartFromModal() {
 
 function openLB() {
   if (!currentProduct?.image) return;
-  document.getElementById('lbImg').src = currentProduct.image;
+  document.getElementById('lbImg').src = rpIk(currentProduct.image,2000);
   document.getElementById('lbName').textContent = currentProduct.name||'';
   document.getElementById('lbPrice').textContent = currentProduct.price?'₺'+currentProduct.price:'';
   document.getElementById('lightbox').classList.add('open');
@@ -1608,7 +1609,7 @@ window.addEventListener('resize', () => { if (window.innerWidth > 768) closeMobi
       items.forEach((p, i) => {
         const nameHl = highlight(p.name || '', q);
         const imgHtml = p.image
-          ? `<img class="sri-img" src="${p.image}" alt="${p.name}" loading="lazy" decoding="async" loading="lazy" decoding="async" onerror="this.style.display='none'">`
+          ? `<img class="sri-img" src="${rpIk(p.image,120)}" alt="${p.name}" loading="lazy" decoding="async" loading="lazy" decoding="async" onerror="this.style.display='none'">`
           : `<div class="sri-img-empty">🏷</div>`;
         const stockBadge = p.status && p.status !== 'Stokta'
           ? `<span class="sri-badge">${p.status}</span>` : '';

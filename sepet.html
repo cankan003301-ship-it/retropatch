@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
+<script>function rpIk(u,w){u=String(u||"");if(!/ik\.imagekit\.io/.test(u)||/\.svg(\?|#|$)/i.test(u)||/[?&]tr=/.test(u))return u;return u+(u.indexOf("?")>-1?"&":"?")+"tr=w-"+w+",q-80";}</script>
   <meta charset="UTF-8">
   <!-- interactive-widget=resizes-content: klavye açıldığında sabit buton yerinde kalır -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
@@ -998,7 +999,7 @@ function renderCart() {
   container.innerHTML = cart.map((item,i) => `
     <div class="cart-item">
       <div class="cart-item-img">
-        ${item.image ? `<img src="${item.image}" alt="${item.name}" referrerpolicy="no-referrer" loading="lazy" onerror="this.style.display='none';this.parentNode.style.cssText+=';display:flex;align-items:center;justify-content:center;font-size:26px;';this.parentNode.textContent='🧵'">` : ''}
+        ${item.image ? `<img src="${rpIk(item.image,160)}" alt="${item.name}" referrerpolicy="no-referrer" loading="lazy" onerror="this.style.display='none';this.parentNode.style.cssText+=';display:flex;align-items:center;justify-content:center;font-size:26px;';this.parentNode.textContent='🧵'">` : ''}
       </div>
       <div>
         <div class="cart-item-name">${item.name}</div>
@@ -1049,7 +1050,7 @@ function renderMiniCart() {
   el.innerHTML = cart.map(item => `
     <div class="mini-cart-item">
       <div class="mini-cart-thumb">
-        ${item.image ? `<img src="${item.image}" alt="${item.name}" referrerpolicy="no-referrer" loading="lazy" onerror="this.style.display='none';this.parentNode.style.cssText+=';display:flex;align-items:center;justify-content:center;font-size:26px;';this.parentNode.textContent='🧵'">` : ''}
+        ${item.image ? `<img src="${rpIk(item.image,160)}" alt="${item.name}" referrerpolicy="no-referrer" loading="lazy" onerror="this.style.display='none';this.parentNode.style.cssText+=';display:flex;align-items:center;justify-content:center;font-size:26px;';this.parentNode.textContent='🧵'">` : ''}
       </div>
       <div class="mini-cart-info">
         <div class="mini-cart-name">${item.name}</div>
@@ -1780,7 +1781,7 @@ window.addEventListener('resize', () => { if (window.innerWidth > 768) closeMobi
       items.forEach((p, i) => {
         const nameHl = highlight(p.name || '', q);
         const imgHtml = p.image
-          ? `<img class="sri-img" src="${p.image}" alt="${p.name}" onerror="this.style.display='none'">`
+          ? `<img class="sri-img" src="${rpIk(p.image,120)}" alt="${p.name}" onerror="this.style.display='none'">`
           : `<div class="sri-img-empty">🏷</div>`;
         const stockBadge = p.status && p.status !== 'Stokta'
           ? `<span class="sri-badge">${p.status}</span>` : '';
@@ -1963,7 +1964,7 @@ window.addEventListener('resize', () => { if (window.innerWidth > 768) closeMobi
       items.forEach((p, i) => {
         const nameHl = highlight(p.name || '', q);
         const imgHtml = p.image
-          ? `<img class="sri-img" src="${p.image}" alt="${p.name}" onerror="this.style.display='none'">`
+          ? `<img class="sri-img" src="${rpIk(p.image,120)}" alt="${p.name}" onerror="this.style.display='none'">`
           : `<div class="sri-img-empty">🏷</div>`;
         const stockBadge = p.status && p.status !== 'Stokta'
           ? `<span class="sri-badge">${p.status}</span>` : '';
