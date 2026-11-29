@@ -41,6 +41,15 @@ async function loadOrderForConfirm(code) {
     customerPhone: a.phone || o.phone || '',
     items: (o.items || []).map(i => ({ name: i.name, qty: i.qty || 1, price: isForm ? '—' : (Number(i.price) || 0) * (i.qty || 1) })),
     total: isForm ? '—' : (o.total || 0),
+    // Toplamın dökümü (ürün ₺195 / toplam ₺389 gibi kafa karıştırmasın)
+    breakdown: isForm ? null : {
+      subtotal: Number(o.subtotal) || (o.items || []).reduce((t, i) => t + (Number(i.price) || 0) * (i.qty || 1), 0),
+      cargo: Number(o.cargoPrice) || 0, cargoName: (o.cargo && o.cargo.companyName) || '',
+      freeShip: !!(o.priceDetail && o.priceDetail.freeShip) || (Number(o.cargoPrice) === 0 && !!o.cargo),
+      kapida: Number(o.priceDetail && o.priceDetail.kapidaFee) || 0,
+      discount: Number(o.discount) || 0, discountName: (o.priceDetail && o.priceDetail.discountName) || o.couponCode || '',
+      havale: Number(o.havaleDiscount) || 0, havalePct: Number(o.havalePct) || 0
+    },
     address: isForm ? '—' : [a.name, a.phone, a.address, a.district, a.city].filter(Boolean).join(', '),
     paymentMethod: isForm ? 'Belirtilmedi' : p.method === 'havale' ? 'Havale/EFT' : p.method === 'kapida' ? 'Kapıda Ödeme' : p.method === 'card' ? 'Kredi/Banka Kartı (ödendi)' : 'Online Ödeme',
     whatsapp: '905375295290'
@@ -167,6 +176,16 @@ export default async function handler(req, res) {
   data.trackingUrl = esc(data.trackingUrl);
   data.proofUrl = esc(data.proofUrl); data.proofNote = esc(data.proofNote).replace(/\n/g, '<br>');
   data.items = (Array.isArray(data.items) ? data.items : []).slice(0, 50).map(i => ({ name: esc(sanitize(String((i && i.name) || ''), 150)), qty: esc(parseInt(i && i.qty, 10) || 1), price: esc(sanitize(String((i && i.price) ?? ''), 20)) }));
+  const _b = data.breakdown && typeof data.breakdown === 'object' ? data.breakdown : null;
+  const _tl = v => '₺' + (Math.round(Number(v) * 100) / 100).toLocaleString('tr-TR');
+  const _row = (k, v, c) => `<tr><td colspan="2" style="padding:6px 10px;color:#aaa;font-size:13px;">${k}</td><td style="padding:6px 10px;text-align:right;font-size:13px;color:${c || '#e8e8e8'};">${v}</td></tr>`;
+  data.breakdownHtml = !_b ? '' : [
+    _row('Ara toplam', _tl(_b.subtotal)),
+    _b.cargoName || _b.cargo || _b.freeShip ? _row('Kargo' + (_b.cargoName ? ' (' + esc(sanitize(String(_b.cargoName), 40)) + ')' : ''), (_b.cargo - (_b.kapida || 0)) > 0 ? _tl(_b.cargo - (_b.kapida || 0)) : 'Ücretsiz', (_b.cargo - (_b.kapida || 0)) > 0 ? '' : '#2ecc71') : '',
+    _b.kapida > 0 ? _row('Kapıda ödeme bedeli', _tl(_b.kapida)) : '',
+    _b.discount > 0 ? _row('İndirim' + (_b.discountName ? ' (' + esc(sanitize(String(_b.discountName), 40)) + ')' : ''), '-' + _tl(_b.discount), '#2ecc71') : '',
+    _b.havale > 0 ? _row('Havale/EFT indirimi' + (_b.havalePct ? ' (%' + _b.havalePct + ')' : ''), '-' + _tl(_b.havale), '#2ecc71') : ''
+  ].join('');
   data.whatsapp = '905375295290';
   data.customerEmail = esc(toEmail);
 
@@ -237,7 +256,7 @@ export default async function handler(req, res) {
         <th>Ürün</th><th style="text-align:center;">Adet</th><th style="text-align:right;">Fiyat</th>
       </tr></thead>
       <tbody>${itemsHtml}</tbody>
-      <tfoot><tr class="total-row">
+      <tfoot>${data.breakdownHtml || ''}<tr class="total-row">
         <td colspan="2">TOPLAM</td>
         <td style="text-align:right;">₺${data.total}</td>
       </tr></tfoot>
