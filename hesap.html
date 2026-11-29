@@ -358,6 +358,49 @@ button .ic[data-n],.btn .ic[data-n],[class*=btn] .ic[data-n],a .ic[data-n]{color
     .trk-box{background:var(--card);border:1px solid var(--border);padding:12px 16px;margin-bottom:16px}
     .trk-box summary{cursor:pointer;font-family:'Barlow Condensed',sans-serif;font-size:13px;letter-spacing:1.5px;color:var(--muted)}
     .trk-box[open] summary{color:var(--accent)}
+
+    /* ═════ TELEFON: ALT SEKME ÇUBUĞU (v5.0) ═════ */
+    .nv-s{display:none;font-style:normal}.nv-l{font-style:normal}.nv-morebtn,.rp-sheet-ov{display:none}
+    @media(max-width:900px){
+      body{padding-bottom:calc(74px + env(safe-area-inset-bottom))}
+      .sidebar{position:fixed!important;left:0;right:0;bottom:0;top:auto;z-index:260;height:auto;display:grid!important;grid-template-columns:repeat(5,1fr);gap:0!important;overflow:visible!important;padding:6px 4px calc(6px + env(safe-area-inset-bottom))!important;background:rgba(10,10,10,.97)!important;border-top:1px solid rgba(200,169,110,.25);border-bottom:0!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+      .sidebar .nav-item{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:none!important;border-radius:12px!important;padding:7px 2px!important;margin:0!important;font-size:11px!important;letter-spacing:.3px;color:var(--muted);min-height:54px;box-shadow:none!important;transform:none!important;-webkit-tap-highlight-color:transparent}
+      .sidebar .nav-item span{font-size:21px;line-height:1}
+      .sidebar .nav-item.active{color:var(--accent)!important;background:rgba(200,169,110,.1)!important}
+      .sidebar .nav-item.nv-more{display:none!important}
+      .sidebar .nv-morebtn{display:flex}
+      .sidebar .nv-l{display:none}.sidebar .nv-s{display:block;white-space:nowrap}
+      .sidebar .nav-badge{position:absolute;top:3px;right:calc(50% - 22px);margin:0;font-size:9px;padding:1px 5px}
+      .rp-sheet-ov{position:fixed;inset:0;z-index:99995;background:rgba(0,0,0,.55)}
+      .rp-sheet-ov.open{display:block}
+      .rp-sheet{position:absolute;left:0;right:0;bottom:0;background:#141414;border-top:1px solid rgba(200,169,110,.3);border-radius:20px 20px 0 0;padding:10px 14px calc(16px + env(safe-area-inset-bottom));animation:rpUp .22s ease}
+      .rp-sheet:before{content:'';display:block;width:42px;height:4px;border-radius:4px;background:#444;margin:0 auto 10px}
+      .rp-sheet .sh-user{padding:6px 6px 12px;border-bottom:1px solid var(--border);margin-bottom:6px}
+      .rp-sheet .sh-user b{display:block;color:var(--text);font-size:15px}.rp-sheet .sh-user small{color:var(--muted);font-size:12px}
+      .rp-sheet button{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;color:var(--text);font:600 16px 'Barlow',sans-serif;padding:14px 8px;border-radius:12px;text-align:left;cursor:pointer}
+      .rp-sheet button:active,.rp-sheet button.on{background:rgba(200,169,110,.12);color:var(--accent)}
+      .rp-sheet button .ic{font-size:20px;color:var(--accent)}
+      .rp-sheet button.out{color:#e57373}.rp-sheet button.out .ic{color:#e57373}
+      @keyframes rpUp{from{transform:translateY(100%)}to{transform:none}}
+      #rpFabGroup{bottom:calc(84px + env(safe-area-inset-bottom))!important}
+      .page-hdr{margin-bottom:14px}.page-hdr h2{font-size:24px!important;letter-spacing:2px}
+      .stats-row{margin-bottom:12px!important}.stat-card{padding:10px 10px!important;border-radius:12px!important}.stat-val{font-size:22px!important}.stat-lbl{font-size:10px!important}
+      .order-head{padding:14px!important;gap:8px}.order-head>div:last-child{gap:8px!important}
+      .order-code{font-size:17px!important}.order-total{font-size:18px!important}
+      .track-steps{flex-direction:row!important;gap:0!important}.track-steps::before{display:block!important;left:12%;right:12%}
+      .track-lbl{font-size:10px;letter-spacing:.3px;line-height:1.2}
+      .track-code{flex-wrap:wrap}
+    }
+    .cg-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px;margin-bottom:12px}
+    .cg-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:14px}
+    .cg-code{font-family:'Bebas Neue',cursive;font-size:20px;letter-spacing:2px;color:var(--accent)}
+    .cg-sub{font-size:12px;color:var(--muted)}
+    .cg-no{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:14px;padding:10px 12px;background:var(--bg3);border-radius:12px;font-size:12px;color:var(--muted)}
+    .cg-no b{font-family:'Barlow Condensed',sans-serif;font-size:16px;letter-spacing:1px;color:var(--text);word-break:break-all}
+    .cg-no button{background:transparent;border:1px solid var(--border);color:var(--text);border-radius:999px;padding:6px 12px;font-size:12px;cursor:pointer;white-space:nowrap}
+    .cg-go{display:block;width:100%;margin-top:10px;background:var(--accent);color:#000;border:0;border-radius:999px;padding:12px;font:700 14px 'Barlow Condensed',sans-serif;letter-spacing:1.5px;cursor:pointer}
+    .cg-wait{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;border:1px solid var(--border);border-radius:12px;margin-bottom:8px;cursor:pointer;background:var(--card)}
+    .cg-h{font-family:'Barlow Condensed',sans-serif;letter-spacing:2px;font-size:13px;color:var(--muted);margin:18px 0 8px}
     .pay-due{border:1px solid #e67e22;background:rgba(230,126,34,.08);padding:14px 16px;margin-bottom:12px}
     .pay-due.late{border-color:#e63946;background:rgba(230,57,70,.08)}
     .pay-due h4{margin:0 0 8px;font-family:'Barlow Condensed',sans-serif;font-size:17px;letter-spacing:1px;color:#e67e22}
@@ -481,16 +524,18 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       <div class="user-email" id="userEmail"></div>
     </div>
     <div class="nav-lbl">Hesabım</div>
-    <div class="nav-item active" onclick="showPage('orders',this)"><span><svg class=ic data-n=cart><use href=#i-cart></use></svg></span> Siparişlerim</div>
-    <div class="nav-item" onclick="showPage('cargo',this)"><span><svg class=ic data-n=truck><use href=#i-truck></use></svg></span> Kargo Takibi</div>
-    <div class="nav-item" onclick="showPage('onay',this)"><span><svg class=ic data-n=palette><use href=#i-palette></use></svg></span> Tasarım Onayları <b id="onayBadge" class="nav-badge" style="display:none"></b></div>
-    <div class="nav-item" onclick="showPage('dijital',this)"><span><svg class=ic data-n=save><use href=#i-save></use></svg></span> Dijital Dosyalarım</div>
-    <div class="nav-item" onclick="showPage('favorites',this)"><span><svg class=ic data-n=heart><use href=#i-heart></use></svg></span> Favorilerim</div>
+    <div class="nav-item active" onclick="showPage('orders',this)"><span><svg class=ic data-n=cart><use href=#i-cart></use></svg></span> <i class=nv-l>Siparişlerim</i><i class=nv-s>Siparişler</i></div>
+    <div class="nav-item" onclick="showPage('cargo',this)"><span><svg class=ic data-n=truck><use href=#i-truck></use></svg></span> <i class=nv-l>Kargo Takibi</i><i class=nv-s>Kargo</i></div>
+    <div class="nav-item" onclick="showPage('onay',this)"><span><svg class=ic data-n=palette><use href=#i-palette></use></svg></span> <i class=nv-l>Tasarım Onayları</i><i class=nv-s>Onaylar</i> <b id="onayBadge" class="nav-badge" style="display:none"></b></div>
+    <div class="nav-item nv-more" onclick="showPage('dijital',this)"><span><svg class=ic data-n=save><use href=#i-save></use></svg></span> <i class=nv-l>Dijital Dosyalarım</i><i class=nv-s>Dijital</i></div>
+    <div class="nav-item" onclick="showPage('favorites',this)"><span><svg class=ic data-n=heart><use href=#i-heart></use></svg></span> <i class=nv-l>Favorilerim</i><i class=nv-s>Favoriler</i></div>
     <div class="nav-lbl">Ayarlar</div>
-    <div class="nav-item" onclick="showPage('addresses',this)"><span><svg class=ic data-n=pin><use href=#i-pin></use></svg></span> Adreslerim</div>
-    <div class="nav-item" onclick="showPage('profile',this)"><span><svg class=ic data-n=user><use href=#i-user></use></svg></span> Profilim</div>
+    <div class="nav-item nv-more" onclick="showPage('addresses',this)"><span><svg class=ic data-n=pin><use href=#i-pin></use></svg></span> <i class=nv-l>Adreslerim</i><i class=nv-s>Adresler</i></div>
+    <div class="nav-item nv-more" onclick="showPage('profile',this)"><span><svg class=ic data-n=user><use href=#i-user></use></svg></span> <i class=nv-l>Profilim</i><i class=nv-s>Profil</i></div>
     <button class="logout-btn" onclick="doLogout()">ÇIKIŞ YAP</button>
+    <div class="nav-item nv-morebtn" onclick="rpMoreSheet(true)"><span><svg viewBox="0 0 24 24" class=ic><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></span> <i class=nv-s>Daha</i></div>
   </aside>
+  <div class="rp-sheet-ov" id="rpMoreOv" onclick="if(event.target===this)rpMoreSheet(false)"><div class="rp-sheet" id="rpMoreSheet"></div></div>
 
   <!-- MAIN -->
   <div class="main">
@@ -661,6 +706,23 @@ function showPage(name, el) {
   if (name==='addresses') loadAddresses();
   if (name==='onay') renderOnay();
   if (name==='dijital') renderDigital();
+  rpMoreSheet(false);
+  const more = document.querySelector('.nv-morebtn'); if (more) more.classList.toggle('active', ['dijital','addresses','profile'].includes(name));
+  if (window.innerWidth <= 900) window.scrollTo({ top: 0, behavior: 'smooth' });
+  try { history.replaceState(null, '', '#' + name); } catch (e) {}
+}
+function rpMoreSheet(open) {
+  const ov = document.getElementById('rpMoreOv'); if (!ov) return;
+  if (!open) { ov.classList.remove('open'); return; }
+  const cur = (document.querySelector('.page.active') || {}).id || '';
+  const u = (typeof currentUser !== 'undefined' && currentUser) || (firebase.auth && firebase.auth().currentUser);
+  const nm = u ? (u.displayName || (u.email || '').split('@')[0]) : '';
+  const it = (p, ic, t) => `<button class="${cur === 'page-' + p ? 'on' : ''}" onclick="goPage('${p}')"><svg class=ic><use href=#i-${ic}></use></svg>${t}</button>`;
+  document.getElementById('rpMoreSheet').innerHTML =
+    (u ? `<div class="sh-user"><b>${nm.replace(/[<>&]/g, '')}</b><small>${(u.email || '').replace(/[<>&]/g, '')}</small></div>` : '') +
+    it('dijital', 'save', 'Dijital Dosyalarım') + it('addresses', 'pin', 'Adreslerim') + it('profile', 'user', 'Profilim') +
+    `<button class="out" onclick="rpMoreSheet(false);doLogout()"><svg class=ic viewBox="0 0 24 24"><path d="M10.09 15.59L11.5 17l5-5-5-5-1.41 1.41L12.67 11H3v2h9.67l-2.58 2.59zM19 3H5a2 2 0 00-2 2v4h2V5h14v14H5v-4H3v4a2 2 0 002 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"/></svg>Çıkış Yap</button>`;
+  ov.classList.add('open');
 }
 
 // ═══ ORDERS ═══
@@ -895,16 +957,15 @@ function renderOrders() {
         ${((o.items||[]).some(i=>i.id) || o.orderSource==='form')?`<div class="rp-reo"><b>↻ TEKRAR SİPARİŞ VER</b><div><button onclick="rpReorder('${o.id}',this)">Aynı adet</button><button onclick="rpReorder('${o.id}',this,20)">20 adet</button><button onclick="rpReorder('${o.id}',this,50)">50 adet</button><button onclick="rpReorder('${o.id}',this,100)">100 adet</button><button onclick="const n=parseInt(prompt('Kaç adet?','10'),10);if(n>0)rpReorder('${o.id}',this,Math.min(n,10000))">Başka…</button></div><small>${o.orderSource==='form'?'Sipariş formu önceki bilgiler ve tasarım dosyanızla açılır.':'Ürünler güncel fiyatla sepete eklenir; her ürün seçtiğiniz adette olur.'}</small></div>`:''}
         <div style="font-size:12px;color:var(--muted);display:flex;gap:16px;flex-wrap:wrap;padding-top:10px;border-top:1px solid var(--border);">
           <span><svg class=ic data-n=card><use href=#i-card></use></svg> ${payMethodLabel(o.payment?.method)}</span>
-          <span><svg class=ic data-n=truck><use href=#i-truck></use></svg> ${o.cargo?.companyName||'—'}</span>
+          <span><svg class=ic data-n=truck><use href=#i-truck></use></svg> ${o.cargo?.company||o.cargo?.companyName?rpCargoName(o.cargo):'—'}</span>
           <span><svg class=ic data-n=pin><use href=#i-pin></use></svg> ${o.address?.city||'—'}</span>
         </div>
         ${o.cargo?.trackingCode ? `
         <div class="cargo-track" style="margin-top:12px;">
           <div class="cargo-track-title">KARGO TAKİBİ</div>
           ${trackSteps(o.cargo.status)}
-          <div class="track-code"><svg class=ic data-n=search><use href=#i-search></use></svg> Takip No: <span>${o.cargo.trackingCode}</span>
-            <span onclick="openTracking('${o.cargo.company}','${o.cargo.trackingCode}')" style="color:var(--accent);font-size:11px;text-decoration:none;cursor:pointer;margin-left:8px;"><svg class=ic data-n=clipboard><use href=#i-clipboard></use></svg> Kargoda Takip Et <svg class=ic data-n=arrow-r><use href=#i-arrow-r></use></svg></span>
-          </div>
+          <div class="cg-no"><div>Takip No · ${rpCargoName(o.cargo)}<br><b>${o.cargo.trackingCode}</b></div><button onclick="rpCopyCode('${o.cargo.trackingCode}',this)">Kopyala</button></div>
+          ${o.cargo.status==='Teslim Edildi'||o.status==='tamamlandı'?'':`<button class="cg-go" onclick="openTracking('${o.cargo.company}','${o.cargo.trackingCode}')">KARGODA TAKİP ET →</button>`}
         </div>` : ''}
       </div>
     </div>`).join('');
@@ -957,24 +1018,32 @@ function toggleOrder(id) {
 }
 
 // ═══ CARGO ═══
+const RP_CARGO_NAMES = {mng:'DHL eCommerce', dhl:'DHL eCommerce', yurtici:'Yurtiçi Kargo', ptt:'PTT Kargo', surat:'Sürat Kargo', aras:'Aras Kargo'};
+function rpCargoName(c) { return (c && (c.companyName || RP_CARGO_NAMES[c.company])) || 'Kargo'; }
+function rpCopyCode(code, btn) {
+  const done = () => { if (btn) { const t = btn.textContent; btn.textContent = '✓ Kopyalandı'; setTimeout(() => btn.textContent = t, 1500); } };
+  try { navigator.clipboard.writeText(code).then(done, done); } catch (e) { done(); }
+}
 function renderCargo() {
-  const shipping = allOrders.filter(o=>o.cargo?.trackingCode);
   const el = document.getElementById('cargoList');
-  if (!shipping.length) { el.innerHTML='<div class="empty-state"><div class="empty-state-icon"><svg class=ic data-n=truck><use href=#i-truck></use></svg></div><p>Aktif kargonuz yok</p></div>'; return; }
-  el.innerHTML = shipping.map(o=>`
-    <div style="background:var(--card);border:1px solid var(--border);padding:20px;margin-bottom:2px;">
-      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px;">
-        <div>
-          <div style="font-family:'Bebas Neue',cursive;font-size:20px;letter-spacing:2px;color:var(--accent);">${o.orderCode||o.id.slice(-6).toUpperCase()}</div>
-          <div style="font-size:12px;color:var(--muted);">${formatDate(o.createdAt)} · ${o.cargo?.companyName}</div>
-        </div>
-        ${statusBadge(o.cargo?.status||o.status)}
-      </div>
+  const delivered = o => o.status === 'tamamlandı' || o.cargo?.status === 'Teslim Edildi';
+  const shipping = allOrders.filter(o => o.cargo?.trackingCode).sort((a, b) => delivered(a) - delivered(b));
+  const waiting = allOrders.filter(o => !o.cargo?.trackingCode && !['iptal', 'iade', 'tamamlandı'].includes(o.status));
+  const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  let h = shipping.map(o => {
+    const code = esc(o.cargo.trackingCode), comp = esc(o.cargo.company || '');
+    return `<div class="cg-card">
+      <div class="cg-top"><div><div class="cg-code">${esc(o.orderCode || o.id.slice(-6).toUpperCase())}</div>
+        <div class="cg-sub">${formatDate(o.createdAt)} · ${esc(rpCargoName(o.cargo))}</div></div>${statusBadge(o.cargo?.status || o.status)}</div>
       ${trackSteps(o.cargo?.status)}
-      <div class="track-code" style="margin-top:12px;"><svg class=ic data-n=search><use href=#i-search></use></svg> Takip No: <span>${o.cargo.trackingCode}</span>
-        <span onclick="openTracking('${o.cargo.company}', '${o.cargo.trackingCode}')" style="color:var(--accent);font-size:11px;text-decoration:none;margin-left:8px;cursor:pointer;">Kargoda Takip Et <svg class=ic data-n=arrow-r><use href=#i-arrow-r></use></svg></span>
-      </div>
-    </div>`).join('');
+      <div class="cg-no"><div>Takip No<br><b>${code}</b></div><button onclick="rpCopyCode('${code}',this)">Kopyala</button></div>
+      ${delivered(o) ? '' : `<button class="cg-go" onclick="openTracking('${comp}','${code}')">KARGODA TAKİP ET →</button>`}
+    </div>`;
+  }).join('');
+  if (waiting.length) h += `<div class="cg-h">KARGOYA VERİLMEYİ BEKLEYENLER</div>` + waiting.map(o =>
+    `<div class="cg-wait" onclick="goPage('orders');setTimeout(()=>{const b=document.getElementById('ob-${o.id}');if(b){b.classList.add('open');b.parentNode.scrollIntoView({behavior:'smooth',block:'start'})}},250)">
+      <div><div class="cg-code" style="font-size:17px">${esc(o.orderCode || o.id.slice(-6).toUpperCase())}</div><div class="cg-sub">${formatDate(o.createdAt)} · 1–2 iş gününde kargoda</div></div>${statusBadge(o.status)}</div>`).join('');
+  el.innerHTML = h || '<div class="empty-state"><div class="empty-state-icon"><svg class=ic data-n=truck><use href=#i-truck></use></svg></div><p>Aktif kargonuz yok</p></div>';
 }
 
 function trackSteps(status) {
