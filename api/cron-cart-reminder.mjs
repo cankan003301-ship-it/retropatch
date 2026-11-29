@@ -10,7 +10,7 @@ export default async function handler(req, res) {
   if (!cronAuthorized(req)) return res.status(401).json({ error: 'Yetkisiz' });
   const key = process.env.RESEND_API_KEY, from = process.env.EMAIL_FROM || process.env.FROM_EMAIL;
   if (!key || !from) return res.status(500).json({ error: 'RESEND_API_KEY / FROM_EMAIL tanımlı değil' });
-  const site = (process.env.SITE_URL || 'https://retropatch.vercel.app').replace(/\/+$/, '');
+  const site = (process.env.SITE_URL || 'https://www.retropatch.com.tr').replace(/\/+$/, '');
   try {
     const { db } = fb();
     const now = Date.now();

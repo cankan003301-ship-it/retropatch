@@ -50,7 +50,8 @@ async function loadOrderForConfirm(code) {
 const RESEND_API_KEY  = process.env.RESEND_API_KEY;
 const ADMIN_EMAIL     = process.env.ADMIN_EMAIL || 'admin@retropatch.com';
 const FROM_EMAIL      = process.env.FROM_EMAIL  || 'onboarding@resend.dev';
-const ALLOWED_ORIGIN  = process.env.ALLOWED_ORIGIN || 'https://retropatch.vercel.app';
+const ALLOWED_ORIGINS = [...new Set([...(process.env.ALLOWED_ORIGIN || '').split(',').map(x => x.trim()).filter(Boolean), 'https://www.retropatch.com.tr', 'https://retropatch.com.tr', 'https://retropatch.vercel.app'])];
+const ALLOWED_ORIGIN = ALLOWED_ORIGINS[0];
 
 // ── Rate limiter (IP başına dakikada maks 5 istek) ──────────
 const rateLimitMap = new Map();
@@ -89,7 +90,7 @@ const ALLOWED_TYPES = ['order_confirmed', 'cargo_updated', 'order_completed', 'p
 
 export default async function handler(req, res) {
   // CORS — sadece kendi domain
-  res.setHeader('Access-Control-Allow-Origin', ALLOWED_ORIGIN);
+  res.setHeader('Access-Control-Allow-Origin', ALLOWED_ORIGINS.includes(req.headers.origin) ? req.headers.origin : ALLOWED_ORIGIN); res.setHeader('Vary', 'Origin');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   res.setHeader('Vary', 'Origin');
@@ -98,7 +99,7 @@ export default async function handler(req, res) {
 
   // Origin kontrolü
   const origin = req.headers.origin || '';
-  if (origin && origin !== ALLOWED_ORIGIN) {
+  if (origin && !ALLOWED_ORIGINS.includes(origin)) {
     return res.status(403).json({ error: 'Yetkisiz kaynak' });
   }
 
@@ -258,12 +259,12 @@ export default async function handler(req, res) {
     </table>
 
     <div style="text-align:center;">
-      <a href="https://retropatch.vercel.app/hesap.html" class="btn">SİPARİŞLERİMİ GÖR</a>
+      <a href="https://www.retropatch.com.tr/hesap.html" class="btn">SİPARİŞLERİMİ GÖR</a>
     </div>
   </div>
   <div class="footer">
     <p>Sorularınız için: <a href="https://wa.me/${(data.whatsapp||'05375295290').replace(/\D/g,'').replace(/^0/,'90')}">WhatsApp</a></p>
-    <p style="margin-top:8px;"><a href="https://retropatch.vercel.app">retropatch.vercel.app</a></p>
+    <p style="margin-top:8px;"><a href="https://www.retropatch.com.tr">retropatch.com.tr</a></p>
     <p style="margin-top:12px;color:#333;">© 2025 RetroPatch. Tüm hakları saklıdır.</p>
   </div>
 </div>
@@ -294,7 +295,7 @@ export default async function handler(req, res) {
     </tr>`).join('')}
   </table>
   <div style="margin-top:24px;font-size:12px;color:#555;">
-    <a href="https://retropatch.vercel.app/admin.html" style="color:#c8a96e;">Admin Panele Git →</a>
+    <a href="https://www.retropatch.com.tr/admin.html" style="color:#c8a96e;">Admin Panele Git →</a>
   </div>
 </div>`
     });
@@ -352,7 +353,7 @@ export default async function handler(req, res) {
   </div>
   <div class="footer">
     <p>Sorularınız için: <a href="https://wa.me/${(data.whatsapp||'05375295290').replace(/\D/g,'').replace(/^0/,'90')}">WhatsApp</a></p>
-    <p style="margin-top:8px;"><a href="https://retropatch.vercel.app">retropatch.vercel.app</a></p>
+    <p style="margin-top:8px;"><a href="https://www.retropatch.com.tr">retropatch.com.tr</a></p>
   </div>
 </div>
 </body></html>`
@@ -398,12 +399,12 @@ export default async function handler(req, res) {
     <div class="sub">Merhaba <strong style="color:#e8e8e8;">${data.customerName}</strong>,<br>
     <strong style="color:#c8a96e;">#${data.orderCode}</strong> numaralı siparişiniz teslim edildi.<br>
     Umarız beğenirsiniz! 🏷</div>
-    <a href="https://retropatch.vercel.app/urunler.html" class="btn">YENİ ÜRÜNLERE BAK</a>
-    <a href="https://retropatch.vercel.app/hesap.html" class="btn-out">SİPARİŞLERİM</a>
+    <a href="https://www.retropatch.com.tr/urunler.html" class="btn">YENİ ÜRÜNLERE BAK</a>
+    <a href="https://www.retropatch.com.tr/hesap.html" class="btn-out">SİPARİŞLERİM</a>
   </div>
   <div class="footer">
     <p>Sorularınız için: <a href="https://wa.me/${(data.whatsapp||'05375295290').replace(/\D/g,'').replace(/^0/,'90')}">WhatsApp</a></p>
-    <p style="margin-top:8px;"><a href="https://retropatch.vercel.app">retropatch.vercel.app</a></p>
+    <p style="margin-top:8px;"><a href="https://www.retropatch.com.tr">retropatch.com.tr</a></p>
   </div>
 </div>
 </body></html>`
@@ -426,7 +427,7 @@ export default async function handler(req, res) {
     <div style="font-size:14px;color:#888;margin-bottom:24px;line-height:1.6;">Merhaba <strong style="color:#e8e8e8;">${data.customerName}</strong>, <strong style="color:#c8a96e;">#${data.orderCode}</strong> siparişiniz için tasarım önizlemesi hazırlandı. Onayınızdan sonra üretime başlayacağız.</div>
     ${data.proofUrl ? `<img src="${data.proofUrl}" alt="Tasarım önizlemesi" style="max-width:100%;max-height:360px;border:1px solid #2a2a2a;margin-bottom:20px;">` : ''}
     ${data.proofNote ? `<div style="background:#1a1a1a;border:1px solid #2a2a2a;padding:14px 18px;margin-bottom:24px;font-size:13px;color:#ccc;text-align:left;line-height:1.6;">${data.proofNote}</div>` : ''}
-    <a href="https://retropatch.vercel.app/hesap.html#onay" style="display:inline-block;background:#c8a96e;color:#000;padding:13px 32px;font-weight:700;font-size:13px;letter-spacing:2px;text-decoration:none;">TASARIMI İNCELE VE ONAYLA</a>
+    <a href="https://www.retropatch.com.tr/hesap.html#onay" style="display:inline-block;background:#c8a96e;color:#000;padding:13px 32px;font-weight:700;font-size:13px;letter-spacing:2px;text-decoration:none;">TASARIMI İNCELE VE ONAYLA</a>
     <div style="font-size:12px;color:#666;margin-top:16px;">Değişiklik isterseniz aynı sayfadan notunuzu yazabilirsiniz.</div>
   </div>
 </div></body></html>`

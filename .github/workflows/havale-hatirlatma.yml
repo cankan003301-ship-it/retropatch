@@ -10,4 +10,4 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
-      - run: curl -fsS --max-time 60 "https://retropatch.vercel.app/api/track?havale=1" || true
+      - run: curl -fsS --max-time 60 "https://www.retropatch.com.tr/api/track?havale=1" || true

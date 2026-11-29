@@ -47,7 +47,7 @@ function customerMail(o, bank, wa) {
     <table style="width:100%;border-collapse:collapse;margin:18px 0;background:#1a1a1a;border:1px solid #2a2a2a">${rows.map(r => `<tr><td style="padding:10px 14px;color:#888;font-size:12px;border-bottom:1px solid #2a2a2a">${r[0]}</td><td style="padding:10px 14px;text-align:right;border-bottom:1px solid #2a2a2a;color:#e8e8e8">${r[1]}</td></tr>`).join('')}</table>
     ${bank && bank.iban ? '' : '<p>IBAN bilgisi için WhatsApp’tan bize yazabilirsiniz.</p>'}
     ${rulesHtml(o, wa)}
-    <div style="text-align:center;margin-top:8px"><a href="https://retropatch.vercel.app/hesap.html#orders" style="display:inline-block;background:#c8a96e;color:#000;padding:12px 26px;font-weight:700;letter-spacing:2px;text-decoration:none;font-size:13px">SİPARİŞİMİ GÖR</a>
+    <div style="text-align:center;margin-top:8px"><a href="https://www.retropatch.com.tr/hesap.html#orders" style="display:inline-block;background:#c8a96e;color:#000;padding:12px 26px;font-weight:700;letter-spacing:2px;text-decoration:none;font-size:13px">SİPARİŞİMİ GÖR</a>
     &nbsp;<a href="https://wa.me/${wa}" style="display:inline-block;border:1px solid #25d366;color:#25d366;padding:11px 20px;font-weight:700;letter-spacing:1px;text-decoration:none;font-size:13px">WHATSAPP</a></div>
   </div></div></body></html>`;
 }
@@ -88,7 +88,7 @@ export async function havaleRemind(db, opts = {}) {
     await send(process.env.ADMIN_EMAIL, `⏳ ${out.length} havale siparişi 1 saattir ödeme bekliyor`,
       `<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.6"><p>Aşağıdaki siparişlerin havale ödemesi 1 saat içinde onaylanmadı. Müşterilere hatırlatma e-postası ${out.every(x => x.ok) ? 'gönderildi' : 'gönderilmeye çalışıldı'}. Ödeme hesabınıza geldiyse admin panelinden siparişi “ödendi” olarak işaretleyin.</p>
       <table style="border-collapse:collapse;font-size:13px">${out.map(x => `<tr><td style="padding:4px 10px 4px 0"><b>${esc(x.code)}</b></td><td style="padding:4px 10px">${esc(x.name)}</td><td style="padding:4px 10px">${tl(x.total)}</td><td style="padding:4px 10px">${waCell(x, bank)}</td><td style="padding:4px 0;color:${x.ok ? '#2a9d8f' : '#e63946'}">${x.ok ? 'hatırlatıldı' : (x.email ? 'e-posta gitmedi' : 'e-postası yok')}</td></tr>`).join('')}</table>
-      <p><a href="https://retropatch.vercel.app/admin.html">Admin paneline git →</a></p></div>`);
+      <p><a href="https://www.retropatch.com.tr/admin.html">Admin paneline git →</a></p></div>`);
   }
   return { reminded: out.length, emailed: out.filter(x => x.ok).length };
 }

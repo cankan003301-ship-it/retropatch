@@ -15,7 +15,8 @@ async function isAdmin(req) {
 }
 
 const IMAGEKIT_PRIVATE_KEY = process.env.IMAGEKIT_PRIVATE_KEY;
-const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || 'https://retropatch.vercel.app';
+const ALLOWED_ORIGINS = [...new Set([...(process.env.ALLOWED_ORIGIN || '').split(',').map(x => x.trim()).filter(Boolean), 'https://www.retropatch.com.tr', 'https://retropatch.com.tr', 'https://retropatch.vercel.app'])];
+const ALLOWED_ORIGIN = ALLOWED_ORIGINS[0];
 
 // Basit in-memory rate limiter (IP başına dakikada maks 10 istek)
 const rateLimitMap = new Map();
@@ -40,7 +41,7 @@ function isRateLimited(ip) {
 
 export default async function handler(req, res) {
   // CORS — sadece kendi domain'e izin ver
-  res.setHeader('Access-Control-Allow-Origin', ALLOWED_ORIGIN);
+  res.setHeader('Access-Control-Allow-Origin', ALLOWED_ORIGINS.includes(req.headers.origin) ? req.headers.origin : ALLOWED_ORIGIN); res.setHeader('Vary', 'Origin');
   res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Authorization');
   res.setHeader('Vary', 'Origin');
@@ -51,7 +52,7 @@ export default async function handler(req, res) {
 
   // Origin kontrolü
   const origin = req.headers.origin || '';
-  if (origin && origin !== ALLOWED_ORIGIN) {
+  if (origin && !ALLOWED_ORIGINS.includes(origin)) {
     return res.status(403).json({ error: 'Yetkisiz kaynak' });
   }
 

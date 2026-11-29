@@ -54,7 +54,7 @@ export async function proofAnswer(req, res) {
               '<b>' + esc(o.orderCode || orderId) + '</b> — ' + esc(o.userName || o.name || (o.address && o.address.name) || '') + '<br>' +
               (ok ? 'Müşteri tasarımı onayladı. Sipariş "Üretime alındı" aşamasına geçti.' : 'Müşteri değişiklik istedi:') +
               (note ? '<blockquote style="border-left:3px solid #c8a96e;margin:10px 0;padding:6px 12px;background:#f6f1e7">' + esc(note).replace(/\n/g, '<br>') + '</blockquote>' : '') +
-              '<a href="https://retropatch.vercel.app/admin.html">Admin paneline git →</a></div>'
+              '<a href="https://www.retropatch.com.tr/admin.html">Admin paneline git →</a></div>'
           })
         });
       }

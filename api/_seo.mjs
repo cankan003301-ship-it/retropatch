@@ -1,7 +1,7 @@
 // api/_seo.mjs — ürün sayfaları ve site haritası için ortak yardımcılar (endpoint değildir)
 import { fb } from './_fb.mjs';
 
-export const BASE = 'https://retropatch.vercel.app';
+export const BASE = 'https://www.retropatch.com.tr';
 
 const TR = { ç: 'c', ğ: 'g', ı: 'i', i: 'i', ö: 'o', ş: 's', ü: 'u', â: 'a', î: 'i', û: 'u' };
 

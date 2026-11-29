@@ -12,7 +12,7 @@ export default async function handler(req, res) {
   const key = process.env.RESEND_API_KEY, from = process.env.EMAIL_FROM || process.env.FROM_EMAIL;
   const to = process.env.ADMIN_EMAIL;
   if (!key || !from || !to) return res.status(500).json({ error: 'RESEND_API_KEY / EMAIL_FROM / ADMIN_EMAIL tanımlı değil' });
-  const site = (process.env.SITE_URL || 'https://retropatch.vercel.app').replace(/\/+$/, '');
+  const site = (process.env.SITE_URL || 'https://www.retropatch.com.tr').replace(/\/+$/, '');
   try {
     const { db } = fb();
     const now = Date.now(), week = 7 * 24 * 3600 * 1000;
