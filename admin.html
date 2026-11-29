@@ -784,7 +784,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
           <!-- Resim önizleme -->
           <div id="catImgPreviewWrap" style="display:none;margin-bottom:14px;position:relative;">
-            <img id="catImgPreview" src="" alt="" style="width:100%;max-height:200px;object-fit:cover;border:1px solid var(--border);display:block;">
+            <img id="catImgPreview" alt="" style="width:100%;max-height:200px;object-fit:cover;border:1px solid var(--border);display:block;">
             <button onclick="clearCatImg()" style="position:absolute;top:6px;right:6px;background:rgba(230,57,70,.8);border:none;color:#fff;width:26px;height:26px;cursor:pointer;font-size:13px;display:flex;align-items:center;justify-content:center;"><svg class=ic data-n=close><use href=#i-close></use></svg></button>
           </div>
 
@@ -1608,7 +1608,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
             </label>
           </div>
           <div id="gPreviewWrap" style="margin-top:10px;display:none;">
-            <img id="gPreviewImg" src="" style="width:100%;max-height:200px;object-fit:cover;border:1px solid var(--border);">
+            <img id="gPreviewImg" style="width:100%;max-height:200px;object-fit:cover;border:1px solid var(--border);">
           </div>
         </div>
 
@@ -7510,7 +7510,7 @@ function saveMarquee() {
     <div class="modal-hdr"><h3>&#10024; SÜRÜM NOTLARI</h3><button class="modal-x" onclick="closeModal('changelogModal')">&times;</button></div>
     <div class="modal-body" style="max-height:70vh;overflow:auto;font-size:13px;line-height:1.6;">
       <b style="color:var(--accent)">v4.6 · 29 Kasım 2026</b>
-      <ul style="margin:6px 0 14px 18px"><li>Şifre alanlarında göz simgesi: şifreyi göster/gizle (giriş, kayıt, Hesabım şifre değiştirme, admin girişi)</li></ul>
+      <ul style="margin:6px 0 14px 18px"><li>Düzeltme: ürün sayfalarında büyütme görselinin boş adresi (src="") gereksiz hata kaydı oluşturuyordu</li><li>Şifre alanlarında göz simgesi: şifreyi göster/gizle (giriş, kayıt, Hesabım şifre değiştirme, admin girişi)</li></ul>
       <b style="color:var(--accent)">v4.5 · 29 Kasım 2026</b>
       <ul style="margin:6px 0 14px 18px"><li>Site hızlandı: ImageKit görselleri artık göründükleri boyutta yükleniyor (ürün kartı 500 px, sepet 160 px, büyük görünüm 1000 px…). Önceden "?updatedAt=" içeren görseller ve ürün listeleri orijinal boyutta (bazıları 2–3 MB) iniyordu</li></ul>
       <b style="color:var(--accent)">v4.4 · 29 Kasım 2026</b>
