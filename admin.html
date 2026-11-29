@@ -401,7 +401,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     </nav>
     <div class="sidebar-bottom">
       <div style="font-size:11px;color:var(--muted2);margin-bottom:12px;" id="adminEmail"></div>
-      <button onclick="openChangelog()" style="width:100%;margin-bottom:8px;background:transparent;border:1px solid var(--border);color:var(--accent);padding:8px;font-family:'Barlow Condensed',sans-serif;font-weight:600;letter-spacing:1px;cursor:pointer;">&#10024; YENİLİKLER · v4.1</button>
+      <button onclick="openChangelog()" style="width:100%;margin-bottom:8px;background:transparent;border:1px solid var(--border);color:var(--accent);padding:8px;font-family:'Barlow Condensed',sans-serif;font-weight:600;letter-spacing:1px;cursor:pointer;">&#10024; YENİLİKLER · v4.2</button>
       <button class="logout-btn" onclick="doLogout()">ÇIKIŞ YAP</button>
     </div>
   </aside>
@@ -7508,6 +7508,8 @@ function saveMarquee() {
   <div class="modal-box" style="max-width:560px;">
     <div class="modal-hdr"><h3>&#10024; SÜRÜM NOTLARI</h3><button class="modal-x" onclick="closeModal('changelogModal')">&times;</button></div>
     <div class="modal-body" style="max-height:70vh;overflow:auto;font-size:13px;line-height:1.6;">
+      <b style="color:var(--accent)">v4.2 · 29 Kasım 2026</b>
+      <ul style="margin:6px 0 14px 18px"><li>Telefonda Google ile giriş düzeltildi: açılır pencereyle giriş (yönlendirme yöntemi Safari/Chrome'da oturumu kaybedip kullanıcıyı geri atıyordu); pencere açılamazsa yönlendirmeye düşer</li><li>Instagram/Facebook/TikTok uygulama içi tarayıcıda "Tarayıcıda aç" uyarısı</li></ul>
       <b style="color:var(--accent)">v4.1 · 25 Kasım 2026</b>
       <ul style="margin:6px 0 14px 18px"><li>Adres sistemi DHL'deki gibi: İl → İlçe → Mahalle listeden seçilir (81 il, 73 bin mahalle; listede olmayan mahalle yazılabilir), Cadde/Sokak, Bina/Kapı No ve Daire/Tarif ayrı alanlar — sepette ve Hesabım → Adreslerim'de</li><li>Siparişe mahalle, sokak, kapı no ayrı kaydedilir; DHL yer imi bunları doğrudan kullanır</li><li>Eski kayıtlı adresler açılınca otomatik parçalara ayrılmaya çalışılır</li></ul>
       <b style="color:var(--accent)">v4.0 · 25 Kasım 2026</b>

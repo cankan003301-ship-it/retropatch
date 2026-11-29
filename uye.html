@@ -307,11 +307,24 @@ auth.onAuthStateChanged(user => {
   }
 });
 
-auth.getRedirectResult().catch(e => {
+auth.getRedirectResult().then(r => {
+  let tried = false; try { tried = sessionStorage.getItem('rp_google_redirect') === '1'; sessionStorage.removeItem('rp_google_redirect'); } catch (_) {}
+  if (tried && !(r && r.user) && !auth.currentUser) {
+    toast('Google girişi bu tarayıcıda tamamlanamadı. Sayfayı Chrome veya Safari\'de açıp tekrar deneyin ya da e-posta ile giriş yapın.', true);
+  }
+}).catch(e => {
   if (e && e.code !== 'auth/no-auth-event') {
     toast('Google giriş hatası: ' + e.message, true);
   }
 });
+// Instagram / Facebook / TikTok uygulama içi tarayıcıda Google girişi engellenir — kullanıcıyı uyar
+(function () {
+  if (!/Instagram|FBAN|FBAV|FB_IAB|TikTok|musical_ly|Line\/|Snapchat|Twitter/i.test(navigator.userAgent || '')) return;
+  const el = document.createElement('div');
+  el.style.cssText = 'margin:0 0 14px;padding:10px 12px;border:1px solid #e67e22;background:rgba(230,126,34,.1);font-size:12px;line-height:1.5;color:#e67e22';
+  el.textContent = 'Uygulama içi tarayıcıdasınız: Google ile giriş burada çalışmayabilir. Sağ üstteki menüden "Tarayıcıda aç"ı seçin ya da e-posta ile giriş yapın.';
+  const t = document.getElementById('panelLogin'); if (t) t.insertBefore(el, t.firstChild);
+})();
 
 function switchTab(tab) {
   document.getElementById('tabLogin').classList.toggle('active', tab==='login');
@@ -384,28 +397,32 @@ function doRegister() {
 
 function doGoogle() {
   const provider = new firebase.auth.GoogleAuthProvider();
-  const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
-    (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
-
-  if (isMobile) {
-    auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL)
-      .then(() => auth.signInWithRedirect(provider))
-      .catch(e => toast('Google giriş hatası: ' + e.message, true));
-    return;
-  }
-
-  auth.signInWithPopup(provider)
-    .then(cred => {
-      const user = cred.user;
-      return db.collection('users').doc(user.uid).set({
-        name: user.displayName || '',
-        email: user.email || '',
-        phone: user.phoneNumber || '',
-        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-        role: 'customer'
-      }, { merge: true });
-    })
-    .catch(e => toast('Google giriş hatası: ' + e.message, true));
+  provider.setCustomParameters({ prompt: 'select_account' });
+  const saveUser = cred => {
+    const user = cred && cred.user; if (!user) return;
+    return db.collection('users').doc(user.uid).set({
+      name: user.displayName || '',
+      email: user.email || '',
+      phone: user.phoneNumber || '',
+      createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+      role: 'customer'
+    }, { merge: true });
+  };
+  // Telefonda da önce açılır pencere: yönlendirme (redirect) yöntemi, üçüncü taraf depolamayı
+  // engelleyen tarayıcılarda (Safari, yeni Chrome) dönüşte oturumu kaybedip kullanıcıyı geri atıyordu.
+  // Pencere açılamazsa (uygulama içi tarayıcılar vb.) yönlendirmeye düşülür.
+  auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL)
+    .then(() => auth.signInWithPopup(provider))
+    .then(saveUser)
+    .catch(e => {
+      const c = e && e.code;
+      if (c === 'auth/popup-closed-by-user' || c === 'auth/cancelled-popup-request') return;
+      if (c === 'auth/popup-blocked' || c === 'auth/operation-not-supported-in-this-environment' || c === 'auth/web-storage-unsupported') {
+        try { sessionStorage.setItem('rp_google_redirect', '1'); } catch (_) {}
+        return auth.signInWithRedirect(provider).catch(e2 => toast('Google giriş hatası: ' + e2.message, true));
+      }
+      toast('Google giriş hatası: ' + ((e && e.message) || e), true);
+    });
 }
 function doForgot() {
   const email = document.getElementById('loginEmail').value.trim();
