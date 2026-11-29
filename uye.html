@@ -339,6 +339,7 @@ function rpPeekReturn() {
 
 // Giriş yapılınca: yeni giriş ya da sayfa özellikle bir yere yönlendirme istiyorsa oraya git; aksi halde "zaten giriş yaptınız"
 auth.onAuthStateChanged(user => {
+  document.querySelectorAll('a.mm-hesap').forEach(el=>{el.href=user?'hesap.html':'uye.html';el.textContent=user?'👤 HESABIM':'GİRİŞ YAP / ÜYE OL';});
   if (user && !rpLoginJustDone() && !new URLSearchParams(location.search).get('redirect')) { rpShowAlready(user); return; }
   if (user) {
     const redirect = rpReturnTo();
