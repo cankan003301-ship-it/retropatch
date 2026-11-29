@@ -272,7 +272,7 @@ export default async function handler(req, res) {
           <div style="font-size:10px;letter-spacing:2px;text-transform:uppercase;color:#888;margin-bottom:6px;">ÖDEME YÖNTEMİ</div>
           <div style="font-size:13px;color:#e8e8e8;">${data.paymentMethod || '—'}</div>
           <div style="font-size:10px;letter-spacing:2px;text-transform:uppercase;color:#888;margin:12px 0 6px;">TAHMİNİ TESLİMAT</div>
-          <div style="font-size:13px;color:#e8e8e8;">5–10 iş günü</div>
+          <div style="font-size:13px;color:#e8e8e8;">1–2 iş gününde kargoya verilir<br><span style="color:#888;font-size:12px;">Kargo süresi 1–3 iş günü</span></div>
         </td>
       </tr>
     </table>
