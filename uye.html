@@ -287,10 +287,26 @@ firebase.initializeApp({
 const auth = firebase.auth();
 const db = firebase.firestore();
 
+// Girişten sonra nereye dönülecek: ?redirect= > geldiği sayfa (aynı site) > ana sayfa
+(function () {
+  try {
+    const r = document.referrer ? new URL(document.referrer) : null;
+    if (r && r.origin === location.origin && !/\/uye(\.html)?$/.test(r.pathname) && !sessionStorage.getItem('rp_return')) {
+      sessionStorage.setItem('rp_return', r.pathname.replace(/^\//, '') + r.search + r.hash);
+    }
+  } catch (_) {}
+})();
+function rpReturnTo() {
+  const safe = u => { try { const x = new URL(u, location.origin); return x.origin === location.origin && !/\/uye(\.html)?$/.test(x.pathname) ? x.pathname.replace(/^\//, '') + x.search + x.hash : ''; } catch (_) { return ''; } };
+  const q = new URLSearchParams(location.search).get('redirect');
+  let back = ''; try { back = sessionStorage.getItem('rp_return') || ''; sessionStorage.removeItem('rp_return'); } catch (_) {}
+  return safe(q || '') || safe(back) || 'index.html';
+}
+
 // Redirect if already logged in
 auth.onAuthStateChanged(user => {
   if (user) {
-    const defaultRedirect = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) ? 'hesap.html' : 'index.html'; const redirect = new URLSearchParams(location.search).get('redirect') || defaultRedirect;
+    const redirect = rpReturnTo();
     const go = () => { location.href = redirect; };
     // Yönlendirmeden ÖNCE üye kaydı yoksa oluştur (Google girişinde kayıt yarıda kalıyordu)
     const ref = db.collection('users').doc(user.uid);
