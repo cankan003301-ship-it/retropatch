@@ -645,6 +645,28 @@
   })();
 
 
+
+  /* ───────── SON BAKILAN ÜRÜNLER (Hesabım'da gösterilir) — ana sayfa ve tüm ürün sayfaları ───────── */
+  (function () {
+    var last = '';
+    function rec(p) {
+      try {
+        if (!p || !p.id || p.id === last) return; last = p.id;
+        var a = JSON.parse(localStorage.getItem('rp_recent') || '[]').filter(function (x) { return x && x.id !== p.id; });
+        a.unshift({ id: p.id, name: String(p.name || '').slice(0, 80), image: p.image || '', price: p.price || '', t: Date.now() });
+        localStorage.setItem('rp_recent', JSON.stringify(a.slice(0, 12)));
+      } catch (e) {}
+    }
+    window.rpRecordRecent = rec;
+    setInterval(function () {
+      try {
+        var cp = (typeof currentProduct !== 'undefined') ? currentProduct : null;
+        var open = document.querySelector('#modalOverlay.active, #modalOverlay.open');
+        if (cp && open) rec(cp); else if (!open) last = '';
+      } catch (e) {}
+    }, 700);
+  })();
+
   /* ───────── HESABIM AÇILIR MENÜ ───────── */
   (function () {
     var done = false;
