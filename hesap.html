@@ -423,6 +423,11 @@ button .ic[data-n],.btn .ic[data-n],[class*=btn] .ic[data-n],a .ic[data-n]{color
     .cg-code{font-family:'Bebas Neue',cursive;font-size:20px;letter-spacing:2px;color:var(--accent)}
     .cg-sub{font-size:12px;color:var(--muted)}
     .cg-no{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:14px;padding:10px 12px;background:var(--bg3);border-radius:12px;font-size:12px;color:var(--muted)}
+    .cg-tap{cursor:pointer;flex:1;min-width:0;-webkit-tap-highlight-color:transparent}
+    .cg-tap b{border-bottom:1px dashed var(--accent);color:var(--accent)!important}
+    .cg-tap:active b{opacity:.6}
+    .rp-trk-toast{position:fixed;right:28px;bottom:28px;z-index:99999;background:#1a1a1a;border:1px solid #c8a96e;color:#e8e8e8;padding:14px 20px;font-family:'Barlow Condensed',sans-serif;font-size:15px;letter-spacing:1px;line-height:1.6;box-shadow:0 8px 32px rgba(0,0,0,.6);border-radius:14px}
+    @media(max-width:900px){.rp-trk-toast{left:12px;right:12px;bottom:calc(86px + env(safe-area-inset-bottom));text-align:center}}
     .cg-no b{font-family:'Barlow Condensed',sans-serif;font-size:16px;letter-spacing:1px;color:var(--text);word-break:break-all}
     .cg-no button{background:transparent;border:1px solid var(--border);color:var(--text);border-radius:999px;padding:6px 12px;font-size:12px;cursor:pointer;white-space:nowrap}
     .cg-go{display:block;width:100%;margin-top:10px;background:var(--accent);color:#000;border:0;border-radius:999px;padding:12px;font:700 14px 'Barlow Condensed',sans-serif;letter-spacing:1.5px;cursor:pointer}
@@ -1036,7 +1041,7 @@ function renderOrders() {
         <div class="cargo-track" style="margin-top:12px;">
           <div class="cargo-track-title">KARGO TAKİBİ</div>
           ${trackSteps(o.cargo.status)}
-          <div class="cg-no"><div>Takip No · ${rpCargoName(o.cargo)}<br><b>${o.cargo.trackingCode}</b></div><button onclick="rpCopyCode('${o.cargo.trackingCode}',this)">Kopyala</button></div>
+          <div class="cg-no"><div class="cg-tap" onclick="openTracking('${o.cargo.company}','${o.cargo.trackingCode}')" title="Dokun: kopyala + kargo sayfasını aç">Takip No · ${rpCargoName(o.cargo)} · dokun, kopyala + aç<br><b>${o.cargo.trackingCode}</b></div><button onclick="rpCopyCode('${o.cargo.trackingCode}',this)">Kopyala</button></div>
           ${o.cargo.status==='Teslim Edildi'||o.status==='tamamlandı'?'':`<button class="cg-go" onclick="openTracking('${o.cargo.company}','${o.cargo.trackingCode}')">KARGODA TAKİP ET →</button>`}
         </div>` : ''}
       </div>
@@ -1108,7 +1113,7 @@ function renderCargo() {
       <div class="cg-top"><div><div class="cg-code">${esc(o.orderCode || o.id.slice(-6).toUpperCase())}</div>
         <div class="cg-sub">${formatDate(o.createdAt)} · ${esc(rpCargoName(o.cargo))}</div></div>${statusBadge(o.cargo?.status || o.status)}</div>
       ${trackSteps(o.cargo?.status)}
-      <div class="cg-no"><div>Takip No<br><b>${code}</b></div><button onclick="rpCopyCode('${code}',this)">Kopyala</button></div>
+      <div class="cg-no"><div class="cg-tap" onclick="openTracking('${comp}','${code}')" title="Dokun: kopyala + kargo sayfasını aç">Takip No · dokun, kopyala + aç<br><b>${code}</b></div><button onclick="rpCopyCode('${code}',this)">Kopyala</button></div>
       ${delivered(o) ? '' : `<button class="cg-go" onclick="openTracking('${comp}','${code}')">KARGODA TAKİP ET →</button>`}
     </div>`;
   }).join('');
@@ -1139,18 +1144,25 @@ function cargoTrackUrl(company, code) {
   return urls[company] || '#';
 }
 
+function rpCopyText(t) {
+  try { if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(t).catch(() => rpCopyFallback(t)); } catch (e) {}
+  rpCopyFallback(t); return Promise.resolve();
+}
+function rpCopyFallback(t) {
+  try { const a = document.createElement('textarea'); a.value = t; a.setAttribute('readonly', ''); a.style.cssText = 'position:fixed;top:0;left:0;opacity:0'; document.body.appendChild(a); a.select(); a.setSelectionRange(0, 99999); document.execCommand('copy'); a.remove(); } catch (e) {}
+}
+// Takip numarasına dokununca: numara kopyalanır + kargo sayfası açılır (web ve telefonda aynı)
 function openTracking(company, code) {
   const url = cargoTrackUrl(company, code);
-  const names = {mng:'DHL eCommerce', yurtici:'Yurtiçi Kargo', ptt:'PTT Kargo', surat:'Sürat Kargo'};
-  const label = names[company] || 'Kargo';
-  navigator.clipboard.writeText(code).then(() => {
-    const t = document.createElement('div');
-    t.innerHTML = `📋 <b>${code}</b> kopyalandı!<br><span style="font-size:11px;opacity:.8;">${label} sayfası açılıyor, numarayı yapıştırın.</span>`;
-    t.style.cssText = 'position:fixed;bottom:28px;right:28px;z-index:9999;background:#1a1a1a;border:1px solid #c8a96e;color:#e8e8e8;padding:14px 20px;font-family:Barlow Condensed,sans-serif;font-size:14px;letter-spacing:1px;line-height:1.6;box-shadow:0 8px 32px rgba(0,0,0,.6);border-radius:2px;';
-    document.body.appendChild(t);
-    setTimeout(() => { window.open(url, '_blank'); }, 400);
-    setTimeout(() => t.remove(), 4000);
-  }).catch(() => { window.open(url, '_blank'); });
+  const label = rpCargoName({ company });
+  // Telefon tarayıcıları dokunuştan hemen sonra açılmayan sekmeyi engeller → önce aç, sonra kopyala
+  if (url && url !== '#') { try { window.open(url, '_blank', 'noopener'); } catch (e) {} }
+  rpCopyText(code);
+  document.querySelectorAll('.rp-trk-toast').forEach(x => x.remove());
+  const t = document.createElement('div'); t.className = 'rp-trk-toast';
+  t.innerHTML = `📋 <b>${String(code).replace(/[<>&]/g, '')}</b> kopyalandı!<br><span style="font-size:12px;opacity:.8;">${url && url !== '#' ? label + ' sayfası açıldı, numarayı yapıştırın.' : 'Numarayı kargo firmasının sitesine yapıştırın.'}</span>`;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 4000);
 }
 
 // ═══ FAVORİLER ═══
