@@ -36,6 +36,17 @@
       "source": "/index.html",
       "destination": "/",
       "permanent": true
+    },
+    {
+      "source": "/:path((?!api/|__/).*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "retropatch.vercel.app"
+        }
+      ],
+      "destination": "https://www.retropatch.com.tr/:path",
+      "permanent": true
     }
   ]
 }
