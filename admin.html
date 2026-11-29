@@ -402,7 +402,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     </nav>
     <div class="sidebar-bottom">
       <div style="font-size:11px;color:var(--muted2);margin-bottom:12px;" id="adminEmail"></div>
-      <button onclick="openChangelog()" style="width:100%;margin-bottom:8px;background:transparent;border:1px solid var(--border);color:var(--accent);padding:8px;font-family:'Barlow Condensed',sans-serif;font-weight:600;letter-spacing:1px;cursor:pointer;">&#10024; YENİLİKLER · v5.4</button>
+      <button onclick="openChangelog()" style="width:100%;margin-bottom:8px;background:transparent;border:1px solid var(--border);color:var(--accent);padding:8px;font-family:'Barlow Condensed',sans-serif;font-weight:600;letter-spacing:1px;cursor:pointer;">&#10024; YENİLİKLER · v5.5</button>
       <button class="logout-btn" onclick="doLogout()">ÇIKIŞ YAP</button>
     </div>
   </aside>
@@ -5169,7 +5169,7 @@ function renderReviewTable() {
       <td style="font-family:sans-serif;font-weight:700;letter-spacing:1px;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${dgEsc(r.productName)}</td>
       <td style="font-size:12px;">${dgEsc(r.userName||'Anonim')}<br><span style="font-size:10px;color:var(--muted);">${dgEsc(r.userEmail||'')}</span></td>
       <td style="color:${starColor};font-size:13px;letter-spacing:1px;white-space:nowrap;">${stars}</td>
-      <td style="font-size:12px;color:var(--muted);max-width:220px;">${dgEsc(r.text||'—')}</td>
+      <td style="font-size:12px;color:var(--muted);max-width:220px;">${r.verified?'<span style="font-size:10px;color:#4ade80;border:1px solid rgba(74,222,128,.35);padding:1px 6px;border-radius:99px;">✓ Alıcı'+(r.orderCode?' · '+dgEsc(r.orderCode):'')+'</span><br>':''}${dgEsc(r.text||'—')}${(r.photos||[]).length?'<div style="display:flex;gap:4px;margin-top:6px;">'+r.photos.slice(0,3).map(u=>/^https:\/\/ik\.imagekit\.io\//.test(u)?'<a href="'+dgEsc(u)+'" target="_blank" rel="noopener"><img src="'+dgEsc(rpIk(u,120))+'" style="width:48px;height:48px;object-fit:cover;border:1px solid var(--border);"></a>':'').join('')+'</div>':''}</td>
       <td style="font-size:11px;color:var(--muted);white-space:nowrap;">${date}</td>
       <td>${statusBadge}</td>
       <td style="white-space:nowrap;display:flex;gap:4px;">
@@ -7509,6 +7509,17 @@ function saveMarquee() {
   <div class="modal-box" style="max-width:560px;">
     <div class="modal-hdr"><h3>&#10024; SÜRÜM NOTLARI</h3><button class="modal-x" onclick="closeModal('changelogModal')">&times;</button></div>
     <div class="modal-body" style="max-height:70vh;overflow:auto;font-size:13px;line-height:1.6;">
+      <b style="color:var(--accent)">v5.5 · 29 Kasım 2026</b>
+      <ul style="margin:6px 0 14px 18px">
+      <li><b>Ürünü değerlendir:</b> teslim edilen (veya kargoya verileli 3 gün olan) siparişte her ürün için yıldız + yorum + en fazla 3 fotoğraf. Sunucu siparişin gerçekten o müşteriye ait ve teslim edilmiş olduğunu kontrol eder; aynı ürün iki kez değerlendirilemez. Yorumlar Yorumlar sayfasına "BEKLEMEDE" düşer, "✓ Alıcı · sipariş kodu" etiketi ve fotoğraflarla görünür; onaylayınca ürün sayfasında "✓ Doğrulanmış alıcı" rozetiyle yayınlanır. Müşterinin adı kısaltılır (Ali V.). Siparişlerim'in üstünde "N ürünü değerlendirebilirsiniz" şeridi</li>
+      <li><b>Google yıldızları:</b> onaylı yorumu olan ürünlerin /urun/ sayfalarında puan ortalaması ve yorumlar hem görünür hem de Google için (aggregateRating) yazılıyor</li>
+      <li><b>Yardım / Sorun bildir:</b> her siparişte 8 hazır konu (kargo, adres değişikliği, hatalı/hasarlı ürün, iade, ödeme…) → WhatsApp'ta sipariş kodu, ürünler, tarih ve takip no ile hazır mesaj</li>
+      <li><b>Sipariş fişi (PDF):</b> müşteri her siparişin bilgi fişini açıp yazdırabilir / PDF kaydedebilir (fiyatsız, esnaf muafiyeti notlu)</li>
+      <li><b>Tasarımlarım:</b> müşterinin yüklediği logolar ve onaylı tasarım önizlemeleri tek sayfada; "Bu tasarımla sipariş" formu dosyayla dolu açar, "İndir"</li>
+      <li><b>Bildirim tercihleri</b> (Profilim): sepet hatırlatması, kampanya e-postası, WhatsApp kampanyası. Sepet hatırlatmasını kapatan müşteriye otomatik hatırlatma e-postası gitmez</li>
+      <li><b>Hesabımı sil</b> (KVKK): "SİL" yazarak onay; üyelik, adresler, favoriler, tercihler silinir, yorumlarda ad "Silinmiş üye" olur, siparişler yasal süre saklanır (accountDeleted işareti). Size e-posta bildirimi gelir</li>
+      <li><b>Son baktığınız ürünler:</b> ürün sayfalarında incelenen son 12 ürün Siparişlerim'in altında şerit olarak</li>
+      </ul>
       <b style="color:var(--accent)">v5.4 · 29 Kasım 2026</b>
       <ul style="margin:6px 0 14px 18px"><li>Tekrar sipariş kutusu bilgisayarda tek satır: adet seçenekleri solda, sayaç + normal boy "Sepete ekle" sağda (telefon görünümü aynı)</li></ul>
       <b style="color:var(--accent)">v5.3 · 29 Kasım 2026</b>

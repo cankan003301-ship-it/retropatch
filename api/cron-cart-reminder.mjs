@@ -20,6 +20,8 @@ export default async function handler(req, res) {
       const c = d.data(), updated = c.updatedAt.toDate().getTime();
       if (now - updated > 7 * 24 * 3600 * 1000) { await d.ref.delete(); continue; }   // çok eski
       if (c.reminded || !c.email || !(c.items || []).length) { skipped++; continue; }
+      // Müşteri Hesabım → Bildirim tercihlerinde sepet hatırlatmasını kapattıysa gönderme
+      try { const u = await db.collection('users').doc(d.id).get(); if (u.exists && u.data().notify && u.data().notify.cartEmail === false) { await d.ref.delete(); skipped++; continue; } } catch (e) {}
       // Bu sepetten sonra sipariş verildiyse hatırlatma gönderme
       const os = await db.collection('orders').where('userId', '==', d.id).get();
       const ds = await db.collection('digital_orders').where('userId', '==', d.id).get();

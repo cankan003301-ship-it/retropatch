@@ -1,6 +1,7 @@
 // api/urun.mjs — /urun/<ad>-<id> adresindeki ürün sayfasını sunucuda üretir (arama motorları için)
 // vercel.json: { "source": "/urun/:slug", "destination": "/api/urun?slug=:slug" }
 import { BASE, productPath, esc, img, allProducts } from './_seo.mjs';
+import { fb } from './_fb.mjs';
 
 const CAT_PAGES = [
   [['şapka', 'sapka', 'kep'], '/sapka.html'],
@@ -60,6 +61,16 @@ export default async function handler(req, res) {
   const title = `${p.name}${/yama|patch/i.test(p.name) ? '' : ' Nakış Yama'} — RetroPatch`;
   const cHref = catHref(p.cat);
 
+  // Onaylı yorumlar → sayfada görünür + Google için aggregateRating / review
+  let revs = [];
+  try {
+    const rs = await fb().db.collection('products').doc(p.id).collection('reviews').where('approved', '==', true).limit(200).get();
+    revs = rs.docs.map(d => d.data()).filter(r => r.rating >= 1 && r.rating <= 5)
+      .sort((a, b) => ((b.createdAt && b.createdAt._seconds) || 0) - ((a.createdAt && a.createdAt._seconds) || 0));
+  } catch (e) { console.error('[urun] reviews', e.message); }
+  const avg = revs.length ? revs.reduce((t, r) => t + r.rating, 0) / revs.length : 0;
+  const rDate = r => { try { return r.createdAt && r.createdAt.toDate ? r.createdAt.toDate().toISOString().slice(0, 10) : undefined; } catch { return undefined; } };
+
   const related = products
     .filter(x => x.id !== p.id && x.cat === p.cat)
     .sort((a, b) => (b.sales || 0) - (a.sales || 0))
@@ -88,6 +99,13 @@ export default async function handler(req, res) {
       itemCondition: 'https://schema.org/NewCondition',
       seller: { '@type': 'Organization', name: 'RetroPatch' },
     },
+    ...(revs.length ? {
+      aggregateRating: { '@type': 'AggregateRating', ratingValue: avg.toFixed(1), reviewCount: revs.length, bestRating: '5', worstRating: '1' },
+      review: revs.slice(0, 5).map(r => ({
+        '@type': 'Review', reviewRating: { '@type': 'Rating', ratingValue: r.rating, bestRating: '5' },
+        author: { '@type': 'Person', name: r.userName || 'Üye' }, datePublished: rDate(r), reviewBody: String(r.text || '').slice(0, 500)
+      }))
+    } : {}),
   };
   const ld = [...(price > 0 ? [productLd] : []), {
     '@context': 'https://schema.org',
@@ -174,6 +192,10 @@ h2{font-family:'Bebas Neue',sans-serif;font-weight:400;letter-spacing:2px;font-s
 .card:hover{border-color:var(--accent)}
 .card img{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:var(--bg3)}
 .card div{padding:10px 12px;font-size:14px}.card b{display:block;color:var(--accent);font-weight:600}
+.rv{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:10px}
+.rv-h{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;font-size:14px}.rv-s{color:var(--accent);margin-left:auto;letter-spacing:1px}
+.rv-v{font-size:11px;color:#6fcf97;border:1px solid rgba(111,207,151,.4);border-radius:99px;padding:1px 8px}
+.rv p{margin:8px 0 0;color:#cfcfcf;font-size:14px;white-space:pre-line}.rv-ph{display:flex;gap:8px;margin-top:10px}.rv-ph img{width:96px;height:96px;object-fit:cover;border-radius:8px;background:var(--bg3)}
 footer{border-top:1px solid var(--border);margin-top:64px;padding:24px;text-align:center;font-size:13px;color:var(--muted)}
 footer a{margin:0 8px;text-decoration:none}footer a:hover{color:var(--accent)}
 @media (max-width:760px){.prod{grid-template-columns:1fr;gap:20px}.grid{grid-template-columns:repeat(2,1fr)}.top{padding:12px 16px}.top nav{gap:12px;font-size:13px}main{padding:16px}.top img{height:28px;width:auto}}
@@ -202,6 +224,10 @@ footer a{margin:0 8px;text-decoration:none}footer a:hover{color:var(--accent)}
       <p class="note">Arka yüzey (ütüyle / cırt cırt) ve boyut seçeneklerini sepete eklerken seçebilirsiniz. Kendi tasarımınız için <a href="/#siparis">özel sipariş</a> verebilirsiniz.</p>
     </div>
   </article>
+  ${revs.length ? `<section><h2>Müşteri Yorumları <span style="font-size:22px;color:var(--accent)">★ ${avg.toFixed(1)} · ${revs.length} yorum</span></h2>${revs.slice(0, 6).map(r => `
+    <div class="rv"><div class="rv-h"><b>${esc(r.userName || 'Üye')}</b>${r.verified ? '<span class="rv-v">✓ Doğrulanmış alıcı</span>' : ''}<span class="rv-s">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</span></div>
+    <p>${esc(String(r.text || '').slice(0, 600))}</p>${(r.photos || []).length ? `<div class="rv-ph">${r.photos.slice(0, 3).map(u => `<img src="${esc(img(u, 240))}" alt="Müşteri fotoğrafı" loading="lazy" width="96" height="96">`).join('')}</div>` : ''}</div>`).join('')}
+    ${revs.length > 6 ? `<p class="note"><a href="${esc(shopHref)}">Tüm yorumları gör →</a></p>` : ''}</section>` : ''}
   ${related.length ? `<section><h2>Benzer Ürünler</h2><div class="grid">${related.map(r => `
     <a class="card" href="${esc(productPath(r))}"><img src="${esc(img(r.image, 400))}" alt="${esc(r.name)}" loading="lazy" decoding="async" width="400" height="400"><div>${esc(r.name)}${r.price ? `<b>₺${esc(r.price)}</b>` : ''}</div></a>`).join('')}
   </div></section>` : ''}

@@ -316,3 +316,20 @@
     }
   }
 })();
+
+/* ───────── SON BAKILAN ÜRÜNLER (Hesabım'da gösterilir) ───────── */
+(function () {
+  var last = '';
+  function rec(p) {
+    try {
+      if (!p || !p.id || p.id === last) return; last = p.id;
+      var a = JSON.parse(localStorage.getItem('rp_recent') || '[]').filter(function (x) { return x && x.id !== p.id; });
+      a.unshift({ id: p.id, name: String(p.name || '').slice(0, 80), image: p.image || '', price: p.price || '', t: Date.now() });
+      localStorage.setItem('rp_recent', JSON.stringify(a.slice(0, 12)));
+    } catch (e) {}
+  }
+  setInterval(function () {
+    try { if (typeof currentProduct !== 'undefined' && currentProduct && document.querySelector('#modalOverlay.open, #modalOverlay.active, .modal-overlay.open')) rec(currentProduct); } catch (e) {}
+  }, 800);
+  window.rpRecordRecent = rec;
+})();

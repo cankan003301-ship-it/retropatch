@@ -359,6 +359,72 @@ button .ic[data-n],.btn .ic[data-n],[class*=btn] .ic[data-n],a .ic[data-n]{color
     .trk-box summary{cursor:pointer;font-family:'Barlow Condensed',sans-serif;font-size:13px;letter-spacing:1.5px;color:var(--muted)}
     .trk-box[open] summary{color:var(--accent)}
 
+    /* ═════ HESABIM EKLERİ v5.5 ═════ */
+    .order-item .rvb{grid-column:2/-1;justify-self:start;background:transparent;border:1px solid rgba(200,169,110,.45);color:var(--accent);border-radius:999px;padding:6px 14px;font:600 12px 'Barlow',sans-serif;cursor:pointer}
+    .order-item .rvb:hover{background:rgba(200,169,110,.1)}.order-item .rvb.done{border-color:rgba(111,207,151,.35);color:#6fcf97;cursor:default;font-size:11px}
+    .oact{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px}
+    .oact button{flex:1 1 180px;display:flex;align-items:center;justify-content:center;gap:8px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12);color:var(--text);border-radius:12px;padding:11px 12px;font:600 13px 'Barlow',sans-serif;cursor:pointer}
+    .oact button:hover{border-color:rgba(200,169,110,.5)}.oact .ic{color:var(--accent);font-size:16px}
+    .rev-due{display:flex;align-items:center;gap:14px;padding:14px 16px;margin-bottom:12px;border-radius:16px;cursor:pointer;background:linear-gradient(135deg,rgba(244,197,66,.14),rgba(200,169,110,.04));border:1px solid rgba(244,197,66,.35)}
+    .rev-due-st{color:#f4c542;font-size:15px;letter-spacing:1px;white-space:nowrap}.rev-due div{flex:1;min-width:0}.rev-due b{display:block;font-size:14px}
+    .rev-due small{display:block;color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rev-due>span{color:var(--accent);font:700 13px 'Barlow Condensed',sans-serif;letter-spacing:1px;white-space:nowrap}
+    @media(max-width:520px){.rev-due-st{display:none}.rev-due>span{display:none}}
+    .hm-ov{display:none;position:fixed;inset:0;z-index:99996;background:rgba(0,0,0,.65);align-items:center;justify-content:center;padding:20px}
+    .hm-ov.open{display:flex}
+    .hm-box{width:100%;max-width:480px;max-height:90vh;overflow:auto;background:#141414;border:1px solid rgba(200,169,110,.3);border-radius:20px;padding:18px 18px 20px;box-shadow:0 30px 80px rgba(0,0,0,.7)}
+    @media(max-width:900px){.hm-ov{align-items:flex-end;padding:0}.hm-box{max-width:none;border-radius:20px 20px 0 0;padding-bottom:calc(20px + env(safe-area-inset-bottom));animation:rpUp .22s ease}}
+    .hm-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}.hm-hd b{font:700 14px 'Barlow Condensed',sans-serif;letter-spacing:2px;color:var(--accent)}
+    .hm-x{background:rgba(255,255,255,.06);border:0;color:var(--text);width:34px;height:34px;border-radius:50%;cursor:pointer;font-size:14px}
+    .hm-go{display:block;width:100%;margin-top:12px;border:0;border-radius:999px;padding:14px;background:linear-gradient(135deg,#e6c98a,#c8a96e 55%,#b08a4a);color:#111;font:800 15px 'Barlow Condensed',sans-serif;letter-spacing:1.5px;cursor:pointer;text-align:center}
+    .hm-go:disabled{opacity:.45;cursor:not-allowed}.hm-go.danger{background:#c0392b;color:#fff}
+    .hm-sec{display:block;width:100%;margin-top:8px;background:none;border:0;color:var(--muted);padding:10px;font:600 14px 'Barlow',sans-serif;cursor:pointer}
+    .hm-note{font-size:12px;color:var(--muted);line-height:1.6;margin-top:10px}
+    .hm-in{width:100%;margin-top:6px;background:#0f0f0f;border:1px solid rgba(255,255,255,.15);border-radius:12px;color:var(--text);padding:12px 14px;font:700 16px 'Barlow',sans-serif;letter-spacing:2px;text-align:center;outline:none}
+    .hm-done{text-align:center;padding:10px 4px}.hm-done-ic{width:64px;height:64px;margin:4px auto 12px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:30px;background:rgba(244,197,66,.15);color:#f4c542}
+    .hm-done b{font-size:20px}.hm-done p{color:var(--muted);font-size:14px;margin:8px 0 6px}
+    .rv-prod{display:flex;align-items:center;gap:12px;padding:10px;background:rgba(255,255,255,.03);border-radius:14px}
+    .rv-prod img,.rv-noimg{width:52px;height:52px;border-radius:10px;object-fit:cover;background:#1d1d1d;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+    .rv-prod b{display:block;font-size:14px}.rv-prod small{color:var(--muted);font-size:12px}
+    .rv-stars{display:flex;justify-content:center;gap:6px;margin:16px 0 4px}
+    .rv-stars button{background:none;border:0;font-size:40px;line-height:1;color:#3a3a3a;cursor:pointer;padding:2px;transition:transform .12s,color .12s}
+    .rv-stars button.on{color:#f4c542}.rv-stars button:active{transform:scale(1.2)}
+    .rv-lbl{text-align:center;font-size:13px;color:var(--muted);margin-bottom:12px;min-height:18px}
+    .hm-box textarea{width:100%;background:#0f0f0f;border:1px solid rgba(255,255,255,.12);border-radius:14px;color:var(--text);padding:12px 14px;font:15px/1.5 'Barlow',sans-serif;resize:vertical;outline:none}
+    .hm-box textarea:focus{border-color:var(--accent)}
+    .rv-cnt{text-align:right;font-size:11px;color:var(--muted);margin-top:4px}
+    .rv-ph{display:flex;gap:8px;flex-wrap:wrap}.rv-pi{position:relative;width:72px;height:72px}.rv-pi img{width:100%;height:100%;object-fit:cover;border-radius:10px}
+    .rv-pi span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+    .rv-pi button{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:0;background:#c0392b;color:#fff;font-size:11px;cursor:pointer}
+    .rv-add{display:block;margin-top:10px;padding:12px;border:1px dashed rgba(200,169,110,.45);border-radius:14px;text-align:center;color:var(--accent);font-weight:600;font-size:14px;cursor:pointer}
+    .rv-add small{color:var(--muted);font-weight:400}
+    .help-list{display:flex;flex-direction:column;gap:6px}
+    .help-list button{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;text-align:left;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:13px 14px;color:var(--text);font:600 15px 'Barlow',sans-serif;cursor:pointer}
+    .help-list button:hover{border-color:rgba(200,169,110,.5)}.help-list span{font-size:18px}.help-list small{flex-basis:100%;padding-left:32px;color:var(--muted);font-weight:400;font-size:12px}
+    .ds-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+    .ds-card{background:linear-gradient(160deg,#171717,#121212);border:1px solid rgba(255,255,255,.07);border-radius:16px;overflow:hidden}
+    .ds-img{display:flex;align-items:center;justify-content:center;aspect-ratio:4/3;background:#0d0d0d repeating-conic-gradient(#151515 0 25%,#0d0d0d 0 50%) 0 0/20px 20px}
+    .ds-img img{width:100%;height:100%;object-fit:contain}.ds-img span{font:800 22px 'Barlow Condensed',sans-serif;color:var(--accent);letter-spacing:2px}
+    .ds-b{padding:12px 14px}.ds-b small{display:inline-block;font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);border:1px solid var(--border);border-radius:99px;padding:1px 8px}
+    .ds-b small.ok{color:#6fcf97;border-color:rgba(111,207,151,.4)}.ds-b b{display:block;margin:6px 0 2px;font-size:14px}.ds-b>span{font-size:12px;color:var(--muted)}
+    .ds-act{display:flex;gap:8px;margin-top:10px}.ds-act button,.ds-act a{flex:1;text-align:center;border-radius:999px;padding:9px 10px;font:700 12px 'Barlow',sans-serif;cursor:pointer;text-decoration:none}
+    .ds-act button{background:var(--accent);color:#000;border:0}.ds-act a{border:1px solid var(--border);color:var(--text)}
+    .pf-wide{grid-column:1/-1}.pf-wide .btn-save{margin-top:14px}.pf-note{font-size:12px;color:var(--muted);line-height:1.6;margin:-4px 0 12px}
+    .tg{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.06);cursor:pointer}
+    .tg input{position:absolute;opacity:0;pointer-events:none}
+    .tg-s{position:relative;flex-shrink:0;width:44px;height:26px;border-radius:99px;background:#333;transition:background .2s}
+    .tg-s:after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#bbb;transition:transform .2s,background .2s}
+    .tg input:checked+.tg-s{background:rgba(200,169,110,.55)}.tg input:checked+.tg-s:after{transform:translateX(18px);background:var(--accent)}
+    .tg b{display:block;font-size:14px}.tg small{display:block;font-size:12px;color:var(--muted)}
+    .pf-danger{border-color:rgba(192,57,43,.35)!important}.pf-danger h4{color:#e57373}
+    .btn-del{background:transparent;border:1px solid rgba(229,115,115,.6);color:#e57373;border-radius:999px;padding:11px 22px;font:700 13px 'Barlow Condensed',sans-serif;letter-spacing:1.5px;cursor:pointer}
+    .btn-del:hover{background:rgba(229,115,115,.1)}
+    .rc-h{display:flex;justify-content:space-between;align-items:center;margin:26px 0 10px;font:700 13px 'Barlow Condensed',sans-serif;letter-spacing:2px;color:var(--muted)}
+    .rc-h button{background:none;border:0;color:var(--muted);font-size:12px;cursor:pointer;text-decoration:underline}
+    .rc-row{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory;scrollbar-width:thin}
+    .rc-it{flex:0 0 132px;scroll-snap-align:start;text-decoration:none;color:var(--text);background:var(--card);border:1px solid var(--border);border-radius:14px;overflow:hidden}
+    .rc-it img,.rc-ni{width:100%;aspect-ratio:1;object-fit:cover;display:flex;align-items:center;justify-content:center;background:#1a1a1a}
+    .rc-it b{display:block;font-size:12px;font-weight:600;padding:8px 10px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rc-it span{display:block;padding:0 10px 9px;color:var(--accent);font-size:13px;font-weight:700}
+
     .reo{margin:6px 0 16px;padding:16px;border-radius:18px;background:linear-gradient(155deg,rgba(200,169,110,.14),rgba(200,169,110,.03) 55%,rgba(255,255,255,.02));border:1px solid rgba(200,169,110,.28);box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
     .reo-hd{display:flex;align-items:center;gap:12px;margin-bottom:14px}
     .reo-ths{display:flex;flex-shrink:0}
@@ -561,6 +627,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     <div class="nav-item" onclick="showPage('cargo',this)"><span><svg class=ic data-n=truck><use href=#i-truck></use></svg></span> <i class=nv-l>Kargo Takibi</i><i class=nv-s>Kargo</i></div>
     <div class="nav-item" onclick="showPage('onay',this)"><span><svg class=ic data-n=palette><use href=#i-palette></use></svg></span> <i class=nv-l>Tasarım Onayları</i><i class=nv-s>Onaylar</i> <b id="onayBadge" class="nav-badge" style="display:none"></b></div>
     <div class="nav-item nv-more" onclick="showPage('dijital',this)"><span><svg class=ic data-n=save><use href=#i-save></use></svg></span> <i class=nv-l>Dijital Dosyalarım</i><i class=nv-s>Dijital</i></div>
+    <div class="nav-item nv-more" onclick="showPage('tasarimlar',this)"><span><svg class=ic data-n=image><use href=#i-image></use></svg></span> <i class=nv-l>Tasarımlarım</i><i class=nv-s>Tasarımlar</i></div>
     <div class="nav-item" onclick="showPage('favorites',this)"><span><svg class=ic data-n=heart><use href=#i-heart></use></svg></span> <i class=nv-l>Favorilerim</i><i class=nv-s>Favoriler</i></div>
     <div class="nav-lbl">Ayarlar</div>
     <div class="nav-item nv-more" onclick="showPage('addresses',this)"><span><svg class=ic data-n=pin><use href=#i-pin></use></svg></span> <i class=nv-l>Adreslerim</i><i class=nv-s>Adresler</i></div>
@@ -592,10 +659,12 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         <div class="stat-card"><div class="stat-val" id="statSpent">₺0</div><div class="stat-lbl">Toplam Harcama</div></div>
       </div>
       <div id="payDue"></div>
+      <div id="revDue"></div>
       <div id="ordSummary" class="ord-sum"></div>
       <div id="ordersList">
         <div class="empty-state"><div class="empty-state-icon"><svg class=ic data-n=cart><use href=#i-cart></use></svg></div><p>Henüz siparişiniz yok</p></div>
       </div>
+      <div id="recentBox"></div>
     </div>
 
     <!-- KARGO TAKİBİ -->
@@ -604,6 +673,13 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       <div id="cargoList">
         <div class="empty-state"><div class="empty-state-icon"><svg class=ic data-n=truck><use href=#i-truck></use></svg></div><p>Aktif kargo yok</p></div>
       </div>
+    </div>
+
+    <!-- TASARIMLARIM -->
+    <div class="page" id="page-tasarimlar">
+      <div class="page-hdr"><h2>TASARIMLARIM</h2></div>
+      <div style="font-size:13px;color:var(--muted);margin:-6px 0 16px;line-height:1.6;">Siparişlerde yüklediğiniz logo ve tasarımlar ile size gönderdiğimiz önizlemeler. Dosyayı tekrar yüklemeden aynı tasarımla yeni sipariş verebilirsiniz.</div>
+      <div id="designsList"><div class="empty-state"><p>Yükleniyor...</p></div></div>
     </div>
 
     <!-- FAVORİLER -->
@@ -688,9 +764,23 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
           <button class="btn-save" onclick="changePass()">ŞİFRE GÜNCELLE</button>
         </div>
       </div>
+      <div class="profile-card pf-wide" style="margin-top:16px">
+        <h4>BİLDİRİM TERCİHLERİ</h4>
+        <div class="pf-note">Sipariş onayı, kargo ve ödeme bildirimleri siparişinizin parçasıdır, her zaman gönderilir.</div>
+        <label class="tg"><input type="checkbox" id="nfCart"><span class="tg-s"></span><span><b>Sepet hatırlatması</b><small>Sepette ürün unutursanız 1 gün sonra e-posta</small></span></label>
+        <label class="tg"><input type="checkbox" id="nfMail"><span class="tg-s"></span><span><b>Kampanya ve yeni ürünler (e-posta)</b><small>Ayda en fazla 2 e-posta</small></span></label>
+        <label class="tg"><input type="checkbox" id="nfWa"><span class="tg-s"></span><span><b>Kampanyalar (WhatsApp)</b><small>Kayıtlı telefonunuza WhatsApp mesajı</small></span></label>
+        <button class="btn-save" onclick="saveNotify()">TERCİHLERİ KAYDET</button>
+      </div>
+      <div class="profile-card pf-wide pf-danger" style="margin-top:16px">
+        <h4>HESABIMI SİL</h4>
+        <div class="pf-note">Üyeliğiniz, kayıtlı adresleriniz, favorileriniz ve tercihleriniz kalıcı olarak silinir; yorumlarınızda adınız "Silinmiş üye" olur. Verdiğiniz siparişlerin kayıtları yasal saklama süresi boyunca tutulur (KVKK md. 7, mesafeli satış mevzuatı).</div>
+        <button class="btn-del" onclick="delAccountOpen()">HESABIMI SİL</button>
+      </div>
     </div>
 
 <div class="toast" id="toast"></div>
+<div class="hm-ov" id="hmOv" onclick="if(event.target===this)hmClose()"><div class="hm-box" id="hmBox"></div></div>
 
 <script>
 if (!firebase.apps.length) firebase.initializeApp({
@@ -715,6 +805,7 @@ auth.onAuthStateChanged(user => {
   document.getElementById('userName').textContent = user.displayName || 'Kullanıcı';
   document.getElementById('userEmail').textContent = user.email || '';
   loadOrders();
+  rpUserDoc().then(() => { if (allOrders.length) renderOrders(); });
   loadFavorites();
   loadProfile();
   if (document.getElementById('page-dijital').classList.contains('active')) renderDigital();
@@ -739,8 +830,10 @@ function showPage(name, el) {
   if (name==='addresses') loadAddresses();
   if (name==='onay') renderOnay();
   if (name==='dijital') renderDigital();
+  if (name==='tasarimlar') renderDesigns();
+  if (name==='profile') loadNotify();
   rpMoreSheet(false);
-  const more = document.querySelector('.nv-morebtn'); if (more) more.classList.toggle('active', ['dijital','addresses','profile'].includes(name));
+  const more = document.querySelector('.nv-morebtn'); if (more) more.classList.toggle('active', ['dijital','tasarimlar','addresses','profile'].includes(name));
   if (window.innerWidth <= 900) window.scrollTo({ top: 0, behavior: 'smooth' });
   try { history.replaceState(null, '', '#' + name); } catch (e) {}
 }
@@ -753,7 +846,7 @@ function rpMoreSheet(open) {
   const it = (p, ic, t) => `<button class="${cur === 'page-' + p ? 'on' : ''}" onclick="goPage('${p}')"><svg class=ic><use href=#i-${ic}></use></svg>${t}</button>`;
   document.getElementById('rpMoreSheet').innerHTML =
     (u ? `<div class="sh-user"><b>${nm.replace(/[<>&]/g, '')}</b><small>${(u.email || '').replace(/[<>&]/g, '')}</small></div>` : '') +
-    it('dijital', 'save', 'Dijital Dosyalarım') + it('addresses', 'pin', 'Adreslerim') + it('profile', 'user', 'Profilim') +
+    it('dijital', 'save', 'Dijital Dosyalarım') + it('tasarimlar', 'image', 'Tasarımlarım') + it('addresses', 'pin', 'Adreslerim') + it('profile', 'user', 'Profilim') +
     `<button class="out" onclick="rpMoreSheet(false);doLogout()"><svg class=ic viewBox="0 0 24 24"><path d="M10.09 15.59L11.5 17l5-5-5-5-1.41 1.41L12.67 11H3v2h9.67l-2.58 2.59zM19 3H5a2 2 0 00-2 2v4h2V5h14v14H5v-4H3v4a2 2 0 002 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"/></svg>Çıkış Yap</button>`;
   ov.classList.add('open');
 }
@@ -808,6 +901,239 @@ function rpProdSteps(o) {
 })();
 
 // ── Aynı siparişi tekrar sepete ekle (güncel ürün fiyatıyla)
+// ═══════════ HESABIM EKLERİ (v5.5) ═══════════
+const hx = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let _uDoc = null;   // users/{uid} (reviewed, notify)
+function rpUserDoc(force) {
+  if (_uDoc && !force) return Promise.resolve(_uDoc);
+  return db.collection('users').doc(currentUser.uid).get().then(d => (_uDoc = d.exists ? d.data() : {})).catch(() => (_uDoc = _uDoc || {}));
+}
+const _tsMs = t => { try { return t && t.toDate ? t.toDate().getTime() : (t && t.seconds ? t.seconds * 1000 : 0); } catch (e) { return 0; } };
+// Sunucudaki canReview ile aynı kural: teslim edildi ya da kargoya verileli 3 gün oldu
+function rpCanReview(o) {
+  if (!o || ['iptal', 'iade'].includes(o.status)) return false;
+  const c = o.cargo || {};
+  if (o.status === 'tamamlandı' || c.status === 'Teslim Edildi') return true;
+  const shipped = ['Kargoya Verildi', 'Dağıtımda', 'Teslim Edildi'].includes(c.status) || o.status === 'kargoda';
+  const at = _tsMs(c.shippedAt) || _tsMs(c.updatedAt) || _tsMs(o.updatedAt);
+  return shipped && (!at || Date.now() - at > 3 * 864e5);
+}
+const rpRevKey = (o, i) => o.id + '_' + i.id;
+function rpReviewed(o, i) { const r = (_uDoc && _uDoc.reviewed) || {}; return r[rpRevKey(o, i)] || (window._revLocal || {})[rpRevKey(o, i)] || 0; }
+function rpRevBtn(o, i) {
+  if (!i.id || !rpCanReview(o)) return '';
+  const done = rpReviewed(o, i);
+  return done ? `<div class="rvb done">✓ Değerlendirdiniz · ${'★'.repeat(done)}</div>`
+    : `<button type="button" class="rvb" onclick="revOpen('${o.id}','${hx(i.id)}')">★ Bu ürünü değerlendir</button>`;
+}
+function rpRevPending() {
+  const out = [];
+  allOrders.forEach(o => { if (rpCanReview(o)) (o.items || []).forEach(i => { if (i.id && !rpReviewed(o, i)) out.push([o, i]); }); });
+  return out;
+}
+function renderRevDue() {
+  const el = document.getElementById('revDue'); if (!el) return;
+  const p = rpRevPending();
+  el.innerHTML = p.length ? `<div class="rev-due" onclick="revOpen('${p[0][0].id}','${hx(p[0][1].id)}')">
+      <div class="rev-due-st">★★★★★</div><div><b>${p.length} ürünü değerlendirebilirsiniz</b><small>${hx(p[0][1].name)}${p.length > 1 ? ' ve diğerleri' : ''} · Yorumunuz diğer müşterilere yol gösterir</small></div><span>Değerlendir →</span></div>` : '';
+}
+
+// ── Ortak pencere (telefonda alttan açılır) ──
+function hmOpen(html) { document.getElementById('hmBox').innerHTML = html; document.getElementById('hmOv').classList.add('open'); document.body.style.overflow = 'hidden'; }
+function hmClose() { document.getElementById('hmOv').classList.remove('open'); document.body.style.overflow = ''; }
+
+// ── 1) Değerlendirme ──
+let _rev = null;
+function revOpen(orderId, pid) {
+  const o = allOrders.find(x => x.id === orderId); const it = o && (o.items || []).find(i => i.id === pid);
+  if (!o || !it) return;
+  _rev = { o, it, rating: 0, photos: [], busy: 0 };
+  hmOpen(`<div class="hm-hd"><b>ÜRÜNÜ DEĞERLENDİR</b><button class="hm-x" onclick="hmClose()" aria-label="Kapat">✕</button></div>
+    <div class="rv-prod">${it.image ? `<img src="${hx(rpIk(it.image, 120))}" alt="">` : '<div class="rv-noimg">🏷</div>'}<div><b>${hx(it.name)}</b><small>${hx(o.orderCode || '')} · ${formatDate(o.createdAt)}</small></div></div>
+    <div class="rv-stars" id="rvStars">${[1, 2, 3, 4, 5].map(n => `<button type="button" onclick="revStar(${n})" aria-label="${n} yıldız">★</button>`).join('')}</div>
+    <div class="rv-lbl" id="rvLbl">Puanınızı seçin</div>
+    <textarea id="rvText" maxlength="1000" rows="4" placeholder="Ürün nasıldı? Nakış kalitesi, renkler, boyut, kargo… (en az 10 karakter)" oninput="document.getElementById('rvCnt').textContent=this.value.length+'/1000'"></textarea>
+    <div class="rv-cnt" id="rvCnt">0/1000</div>
+    <div class="rv-ph" id="rvPh"></div>
+    <label class="rv-add" id="rvAdd"><input type="file" accept="image/*" multiple onchange="revFiles(this)" hidden>📷 Fotoğraf ekle <small>(isteğe bağlı, en fazla 3)</small></label>
+    <button type="button" class="hm-go" id="rvGo" onclick="revSend()">YORUMU GÖNDER</button>
+    <div class="hm-note">Yorumunuz kontrol edildikten sonra ürün sayfasında "✓ Doğrulanmış alıcı" etiketiyle yayınlanır. Adınız kısaltılarak görünür (ör. Ayşe K.).</div>`);
+}
+const RV_LBL = ['', 'Hiç beğenmedim', 'Beğenmedim', 'İdare eder', 'Beğendim', 'Çok beğendim!'];
+function revStar(n) {
+  _rev.rating = n;
+  document.querySelectorAll('#rvStars button').forEach((b, i) => b.classList.toggle('on', i < n));
+  document.getElementById('rvLbl').textContent = RV_LBL[n];
+}
+function revPhotos() {
+  document.getElementById('rvPh').innerHTML = _rev.photos.map((p, i) => `<div class="rv-pi">${p.url ? `<img src="${hx(rpIk(p.url, 160))}" alt="">` : `<img src="${p.prev}" alt="" style="opacity:.4"><span>⏳</span>`}<button type="button" onclick="_rev.photos.splice(${i},1);revPhotos()" aria-label="Kaldır">✕</button></div>`).join('');
+  document.getElementById('rvAdd').style.display = _rev.photos.length >= 3 ? 'none' : '';
+}
+async function revUpload(file) {
+  const a = await (await fetch('/api/imagekit-auth')).json();
+  const fd = new FormData();
+  fd.append('file', file); fd.append('fileName', 'yorum_' + Date.now() + '.jpg');
+  fd.append('publicKey', 'public_hy4ZT2a0P7CQW1tDB/QkgAr+Jw8='); fd.append('signature', a.signature); fd.append('expire', a.expire); fd.append('token', a.token);
+  fd.append('folder', '/retropatch/yorumlar');
+  const d = await (await fetch('https://upload.imagekit.io/api/v1/files/upload', { method: 'POST', body: fd })).json();
+  if (!d.url) throw new Error('yükleme');
+  return d.url;
+}
+// Telefondan gelen büyük fotoğraflar yüklemeden önce 1600 px'e küçültülür
+function revShrink(file) {
+  return new Promise(res => {
+    try {
+      const img = new Image(), u = URL.createObjectURL(file);
+      img.onload = () => { const k = Math.min(1, 1600 / Math.max(img.width, img.height)); const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u); c.toBlob(b => res(b || file), 'image/jpeg', .85); };
+      img.onerror = () => res(file); img.src = u;
+    } catch (e) { res(file); }
+  });
+}
+function revFiles(inp) {
+  [...inp.files].slice(0, 3 - _rev.photos.length).forEach(f => {
+    if (!/^image\//.test(f.type) || f.size > 15e6) { toast('Sadece fotoğraf (en fazla 15 MB)', true); return; }
+    const p = { prev: URL.createObjectURL(f), url: '' }; _rev.photos.push(p); _rev.busy++; revPhotos();
+    revShrink(f).then(revUpload).then(u => { p.url = u; }).catch(() => { _rev.photos.splice(_rev.photos.indexOf(p), 1); toast('Fotoğraf yüklenemedi', true); })
+      .finally(() => { _rev.busy--; revPhotos(); });
+  });
+  inp.value = '';
+}
+async function revSend() {
+  const text = document.getElementById('rvText').value.trim(), btn = document.getElementById('rvGo');
+  if (!_rev.rating) { toast('Lütfen yıldızlardan puan seçin', true); return; }
+  if (text.length < 10) { toast('Yorum en az 10 karakter olmalı', true); return; }
+  if (_rev.busy) { toast('Fotoğraflar yükleniyor, bir saniye…', true); return; }
+  btn.disabled = true; btn.textContent = 'GÖNDERİLİYOR…';
+  try {
+    const t = await currentUser.getIdToken();
+    const r = await fetch('/api/track?review=1', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t },
+      body: JSON.stringify({ orderId: _rev.o.id, productId: _rev.it.id, rating: _rev.rating, text, photos: _rev.photos.map(p => p.url).filter(Boolean) }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok && r.status !== 409) throw new Error(j.error || 'Gönderilemedi');
+    (window._revLocal = window._revLocal || {})[rpRevKey(_rev.o, _rev.it)] = _rev.rating;
+    hmOpen(`<div class="hm-done"><div class="hm-done-ic">★</div><b>Teşekkürler!</b><p>Yorumunuz alındı. Kontrol edildikten sonra ürün sayfasında yayınlanacak.</p>
+      ${rpRevPending().length ? `<button class="hm-go" onclick="const p=rpRevPending()[0];revOpen(p[0].id,p[1].id)">SIRADAKİ ÜRÜNÜ DEĞERLENDİR</button>` : ''}<button class="hm-sec" onclick="hmClose()">Kapat</button></div>`);
+    renderOrders();
+  } catch (e) { toast(e.message || 'Gönderilemedi', true); btn.disabled = false; btn.textContent = 'YORUMU GÖNDER'; }
+}
+
+// ── 2) Yardım / Sorun bildir ──
+const HELP_TOPICS = [
+  ['📦', 'Siparişim ne zaman kargoda?', 'Siparişimin ne zaman kargoya verileceğini öğrenmek istiyorum.'],
+  ['🚚', 'Kargom gelmedi / takip edemiyorum', 'Kargom henüz elime ulaşmadı, takip konusunda yardım rica ediyorum.'],
+  ['📍', 'Adres / telefon değiştirmek istiyorum', 'Teslimat bilgilerimi değiştirmek istiyorum. Yeni bilgiler: '],
+  ['⚠️', 'Ürün hatalı veya eksik geldi', 'Gelen üründe sorun var (hatalı / eksik). Fotoğrafını ekliyorum.', 1],
+  ['💥', 'Ürün hasarlı geldi', 'Ürün hasarlı ulaştı. Paket ve ürün fotoğraflarını ekliyorum.', 1],
+  ['↩️', 'İptal / iade talebi', 'Siparişimle ilgili iptal/iade talebim var. Sebebi: '],
+  ['💳', 'Ödeme / havale sorusu', 'Ödememle ilgili bir sorum var.'],
+  ['💬', 'Başka bir sorum var', '']
+];
+function helpOpen(orderId) {
+  const o = allOrders.find(x => x.id === orderId); if (!o) return;
+  hmOpen(`<div class="hm-hd"><b>YARDIM · ${hx(o.orderCode || o.id.slice(-6).toUpperCase())}</b><button class="hm-x" onclick="hmClose()" aria-label="Kapat">✕</button></div>
+    <div class="hm-note" style="margin:0 0 10px">Konuyu seçin; WhatsApp'ta sipariş bilgilerinizle hazır mesaj açılır, siz sadece gönderin.</div>
+    <div class="help-list">${HELP_TOPICS.map((t, i) => `<button type="button" onclick="helpGo('${o.id}',${i})"><span>${t[0]}</span>${t[1]}${t[3] ? '<small>Fotoğraf eklemeniz çözümü hızlandırır</small>' : ''}</button>`).join('')}</div>`);
+}
+function helpGo(orderId, i) {
+  const o = allOrders.find(x => x.id === orderId), t = HELP_TOPICS[i];
+  const items = (o.items || []).map(x => `${x.name} ×${x.qty || 1}`).join(', ') || [o.type, o.size, o.qty ? o.qty + ' adet' : ''].filter(Boolean).join(' · ');
+  const msg = `Merhaba, ${o.orderCode || o.id} numaralı siparişim hakkında yazıyorum.\nKonu: ${t[1]}\n${t[2] ? t[2] + '\n' : ''}— Sipariş: ${items}\n— Tarih: ${formatDate(o.createdAt)}${o.cargo && o.cargo.trackingCode ? '\n— Takip No: ' + o.cargo.trackingCode : ''}`;
+  const w = window.open('about:blank', '_blank');   // dokunuşla hemen açılır (telefonda engellenmez)
+  rpShopWA().then(wa => { const u = 'https://wa.me/' + wa + '?text=' + encodeURIComponent(msg); if (w) w.location.href = u; else location.href = u; });
+  hmClose();
+}
+
+// ── 3) Sipariş fişi (yazdır / PDF) ──
+function slipOpen(orderId) {
+  const o = allOrders.find(x => x.id === orderId); if (!o) return;
+  const w = window.open('', '_blank');
+  if (!w) { toast('Açılır pencereye izin verin', true); return; }
+  const a = o.address || {};
+  const items = (o.items || []).length ? o.items.map(i => `<tr><td>${hx(i.name)}${i.backType && i.backType !== 'Düz' ? ' · ' + hx(i.backType) : ''}${i.size ? ' · ' + hx(i.size) : ''}</td><td class="r">${hx(i.qty || 1)}</td></tr>`).join('')
+    : `<tr><td>${hx([o.type, o.size, o.back].filter(Boolean).join(' · ') || 'Özel tasarım')}</td><td class="r">${hx(o.qty || 1)}</td></tr>`;
+  const html = `<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sipariş Fişi ${hx(o.orderCode || '')}</title>
+<style>body{font-family:Arial,Helvetica,sans-serif;color:#111;max-width:640px;margin:0 auto;padding:24px;font-size:14px}h1{font-size:22px;margin:0}.top{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #111;padding-bottom:10px;margin-bottom:14px}
+.code{font-size:20px;font-weight:700;letter-spacing:1px}.g{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:14px 0}.box{border:1px solid #ccc;border-radius:8px;padding:10px 12px}.box b{display:block;font-size:11px;letter-spacing:1px;color:#666;margin-bottom:4px}
+table{width:100%;border-collapse:collapse;margin:10px 0}th,td{border-bottom:1px solid #ddd;padding:8px 4px;text-align:left}th{font-size:11px;letter-spacing:1px;color:#666}.r{text-align:right}.note{font-size:11px;color:#555;margin-top:16px;line-height:1.5}
+.bar{display:flex;gap:10px;margin-bottom:18px}.bar button{flex:1;padding:12px;border:0;border-radius:8px;background:#c8a96e;font-weight:700;font-size:15px;cursor:pointer}.bar .s{background:#eee}
+@media print{.bar{display:none}body{padding:0}}</style></head><body>
+<div class="bar"><button onclick="print()">🖨 Yazdır / PDF olarak kaydet</button><button class="s" onclick="close()">Kapat</button></div>
+<div class="top"><div><h1>RETROPATCH</h1><div style="font-size:12px;color:#555">Sipariş Bilgi Fişi · retropatch.com.tr</div></div><div class="code">${hx(o.orderCode || o.id.slice(-6).toUpperCase())}</div></div>
+<div class="g"><div class="box"><b>GÖNDEREN</b>RetroPatch<br>Yenişehir / Mersin</div><div class="box"><b>ALICI</b>${hx(a.name || o.name || '')}<br>${hx(a.district || '')}${a.district ? ' / ' : ''}${hx(a.city || '')}</div>
+<div class="box"><b>SİPARİŞ TARİHİ</b>${formatDate(o.createdAt)}</div><div class="box"><b>KARGO</b>${hx(o.cargo && (o.cargo.company || o.cargo.companyName) ? rpCargoName(o.cargo) : '—')}${o.cargo && o.cargo.trackingCode ? '<br>Takip: ' + hx(o.cargo.trackingCode) : ''}</div></div>
+<table><thead><tr><th>ÜRÜN</th><th class="r">ADET</th></tr></thead><tbody>${items}</tbody></table>
+<div class="note">Bu belge bilgilendirme amaçlıdır, fatura yerine geçmez. Bu ürün, GVK 9/1-10 kapsamında Esnaf Vergi Muafiyeti Belgesi ile evde üretilmiştir. Satıcı vergiden muaf esnaf olduğundan fatura düzenlenmemektedir.<br>Sorularınız için: retropatch.com.tr · Hesabım → Yardım</div>
+</body></html>`;
+  w.document.open(); w.document.write(html); w.document.close();
+}
+
+// ── 4) Tasarımlarım ──
+function rpDesigns() {
+  const out = [], seen = new Set();
+  const add = (url, o, kind) => { url = String(url || ''); if (!/^https?:\/\//.test(url) || seen.has(url)) return; seen.add(url); out.push({ url, o, kind }); };
+  allOrders.forEach(o => {
+    add(o.designFileUrl || (/^https?:/.test(o.designFile || '') ? o.designFile : ''), o, 'Yüklediğiniz dosya');
+    if (o.proof && o.proof.url) add(o.proof.url, o, o.proof.status === 'approved' ? 'Onaylı tasarım' : 'Tasarım önizlemesi');
+  });
+  return out;
+}
+function renderDesigns() {
+  const el = document.getElementById('designsList'), list = rpDesigns();
+  if (!list.length) { el.innerHTML = `<div class="empty-state"><div class="empty-state-icon"><svg class=ic><use href=#i-image></use></svg></div><p>Henüz tasarımınız yok</p><a href="index.html#siparis" class="hm-go" style="display:inline-block;width:auto;padding:12px 22px;margin-top:10px;text-decoration:none">ÖZEL SİPARİŞ VER →</a></div>`; return; }
+  el.innerHTML = `<div class="ds-grid">${list.map(d => { const isImg = /\.(png|jpe?g|webp|gif|svg)(\?|$)/i.test(d.url) || /ik\.imagekit\.io/.test(d.url) && !/\.(pdf|ai|eps|dst|emb|jef|pes)(\?|$)/i.test(d.url);
+    const ext = (d.url.split('?')[0].split('.').pop() || 'dosya').toUpperCase().slice(0, 4);
+    return `<div class="ds-card"><a class="ds-img" href="${hx(d.url)}" target="_blank" rel="noopener">${isImg ? `<img src="${hx(rpIk(d.url, 400))}" alt="" loading="lazy">` : `<span>${hx(ext)}</span>`}</a>
+      <div class="ds-b"><small class="${d.kind === 'Onaylı tasarım' ? 'ok' : ''}">${d.kind}</small><b>${hx([d.o.type, d.o.size].filter(Boolean).join(' · ') || 'Özel tasarım')}</b><span>${hx(d.o.orderCode || '')} · ${formatDate(d.o.createdAt)}</span>
+      <div class="ds-act">${d.o.orderSource === 'form' ? `<button type="button" onclick="rpReorder('${d.o.id}',this)">Bu tasarımla sipariş</button>` : ''}<a href="${hx(d.url)}" target="_blank" rel="noopener" download>İndir</a></div></div></div>`; }).join('')}</div>`;
+}
+
+// ── 5) Bildirim tercihleri ──
+function loadNotify() {
+  rpUserDoc(true).then(d => {
+    const n = d.notify || {};
+    document.getElementById('nfCart').checked = n.cartEmail !== false;
+    document.getElementById('nfMail').checked = !!n.campEmail;
+    document.getElementById('nfWa').checked = !!n.campWa;
+  });
+}
+function saveNotify() {
+  const n = { cartEmail: document.getElementById('nfCart').checked, campEmail: document.getElementById('nfMail').checked, campWa: document.getElementById('nfWa').checked, updatedAt: firebase.firestore.FieldValue.serverTimestamp(), source: 'hesap' };
+  db.collection('users').doc(currentUser.uid).set({ notify: n }, { merge: true })
+    .then(() => { toast('Tercihleriniz kaydedildi'); if (_uDoc) _uDoc.notify = n; })
+    .catch(() => toast('Kaydedilemedi, tekrar deneyin', true));
+}
+
+// ── 6) Hesabımı sil ──
+function delAccountOpen() {
+  hmOpen(`<div class="hm-hd"><b style="color:#e57373">HESABIMI SİL</b><button class="hm-x" onclick="hmClose()" aria-label="Kapat">✕</button></div>
+    <div class="hm-note" style="font-size:13px;color:var(--text);line-height:1.7">Bu işlem <b>geri alınamaz</b>. Silinecekler: üyelik ve giriş bilgileri, kayıtlı adresler, favoriler, bildirim tercihleri. Yorumlarınız "Silinmiş üye" adıyla kalır. Siparişlerinizin kayıtları yasal süre boyunca saklanır.${allOrders.some(o => !['tamamlandı', 'iptal', 'iade'].includes(o.status)) ? '<br><b style="color:#f39c12">Devam eden siparişiniz var; silerseniz Hesabım\'dan takip edemezsiniz (kargo SMS/e-postaları gelmeye devam eder).</b>' : ''}</div>
+    <label class="hm-note" style="display:block;margin-top:12px">Onaylamak için kutuya <b>SİL</b> yazın:</label>
+    <input id="delConf" class="hm-in" autocomplete="off" placeholder="SİL" oninput="document.getElementById('delGo').disabled=this.value.trim().toLocaleUpperCase('tr')!=='SİL'">
+    <button type="button" class="hm-go danger" id="delGo" disabled onclick="delAccountGo()">HESABIMI KALICI OLARAK SİL</button>
+    <button type="button" class="hm-sec" onclick="hmClose()">Vazgeç</button>`);
+}
+async function delAccountGo() {
+  const b = document.getElementById('delGo'); b.disabled = true; b.textContent = 'SİLİNİYOR…';
+  try {
+    const t = await currentUser.getIdToken(true);
+    const r = await fetch('/api/track?acct=del', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t }, body: JSON.stringify({ confirm: 'SİL' }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'Silinemedi');
+    try { ['rp_recent', 'retropatch_cart', 'rp_login_act'].forEach(k => { localStorage.removeItem(k); sessionStorage.removeItem(k); }); } catch (e) {}
+    await auth.signOut().catch(() => {});
+    hmOpen('<div class="hm-done"><div class="hm-done-ic">✓</div><b>Hesabınız silindi</b><p>Bizi tercih ettiğiniz için teşekkürler. Ana sayfaya yönlendiriliyorsunuz…</p></div>');
+    setTimeout(() => location.href = 'index.html', 2500);
+  } catch (e) { toast(e.message || 'Silinemedi', true); b.disabled = false; b.textContent = 'HESABIMI KALICI OLARAK SİL'; }
+}
+
+// ── 7) Son baktığım ürünler ──
+function renderRecent() {
+  const el = document.getElementById('recentBox'); if (!el) return;
+  let a = []; try { a = JSON.parse(localStorage.getItem('rp_recent') || '[]').filter(x => x && x.id); } catch (e) {}
+  el.innerHTML = a.length ? `<div class="rc-h"><span>SON BAKTIĞINIZ ÜRÜNLER</span><button type="button" onclick="localStorage.removeItem('rp_recent');renderRecent()">Temizle</button></div>
+    <div class="rc-row">${a.map(p => `<a class="rc-it" href="urunler.html#prod-${hx(p.id)}">${p.image ? `<img src="${hx(rpIk(p.image, 240))}" alt="" loading="lazy">` : '<div class="rc-ni">🏷</div>'}<b>${hx(p.name)}</b>${p.price ? `<span>₺${hx(p.price)}</span>` : ''}</a>`).join('')}</div>` : '';
+}
+
 // ── Tekrar sipariş (modern kart) ──
 const _reoQ = {};   // sipariş id → seçilen adet (null = aynı adet)
 function rpReoHtml(o) {
@@ -1007,7 +1333,7 @@ function renderOrders() {
     shipN ? `<a class="go" onclick="goPage('cargo')">🚚 Kargoda <b>${shipN}</b></a>` : ''
   ].join('');
   if (document.getElementById('page-onay').classList.contains('active')) renderOnay();
-  if (!allOrders.length) { el.innerHTML='<div class="empty-state"><div class="empty-state-icon"><svg class=ic data-n=cart><use href=#i-cart></use></svg></div><p>Henüz siparişiniz yok</p></div>'; return; }
+  if (!allOrders.length) { el.innerHTML='<div class="empty-state"><div class="empty-state-icon"><svg class=ic data-n=cart><use href=#i-cart></use></svg></div><p>Henüz siparişiniz yok</p></div>'; renderRevDue(); renderRecent(); return; }
   el.innerHTML = allOrders.map(o=>`
     <div class="order-card">
       <div class="order-head" onclick="toggleOrder('${o.id}')">
@@ -1028,10 +1354,15 @@ function renderOrders() {
               <div class="order-item-img">${i.image?`<img src="${rpIk(i.image,160)}" alt="${i.name}">`:'<svg class=ic data-n=tag><use href=#i-tag></use></svg>'}</div>
               <div><div class="order-item-name">${i.name}</div><div class="order-item-cat">${i.cat||''} × ${i.qty||1}</div></div>
               <div class="order-item-price">₺${((i.price||0)*(i.qty||1)).toLocaleString('tr-TR')}</div>
+              ${rpRevBtn(o,i)}
             </div>`).join('')}
         </div>
         ${o.proof && o.proof.status === 'pending' ? `<div onclick="goPage('onay')" style="cursor:pointer;margin:10px 0;padding:12px 14px;border:1px solid #f39c12;background:rgba(243,156,18,.08);font-size:13px;">🎨 <b style="color:#f39c12">Tasarımınız onayınızı bekliyor.</b> İncelemek için tıklayın →</div>` : ''}
         ${rpProdSteps(o)}
+        <div class="oact">
+          <button type="button" onclick="helpOpen('${o.id}')"><svg class=ic><use href=#i-chat></use></svg> Yardım / Sorun bildir</button>
+          <button type="button" onclick="slipOpen('${o.id}')"><svg class=ic><use href=#i-ticket></use></svg> Sipariş fişi (PDF)</button>
+        </div>
         ${rpReoHtml(o)}
         <div style="font-size:12px;color:var(--muted);display:flex;gap:16px;flex-wrap:wrap;padding-top:10px;border-top:1px solid var(--border);">
           <span><svg class=ic data-n=card><use href=#i-card></use></svg> ${payMethodLabel(o.payment?.method)}</span>
@@ -1046,7 +1377,7 @@ function renderOrders() {
           ${o.cargo.status==='Teslim Edildi'||o.status==='tamamlandı'?'':`<button class="cg-go" onclick="openTracking('${o.cargo.company}','${o.cargo.trackingCode}')">KARGODA TAKİP ET →</button>`}
         </div>` : ''}
       </div>
-    </div>`).join('');
+    </div>`).join('');  renderRevDue(); renderRecent();
 }
 
 
