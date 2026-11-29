@@ -724,6 +724,7 @@
 
 
   /* ───────── YASAL BAĞLANTILAR + BİLGİLENDİRME ÇUBUĞU ───────── */
+  (function mobileFix(){try{var st=document.createElement('style');st.id='rpMobFix';st.textContent='@media(max-width:900px){input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{font-size:16px!important}input[type=checkbox],input[type=radio]{width:20px!important;height:20px!important;min-width:20px}#rpLegal a{padding:6px 4px;margin:0 4px!important}.drawer-stock-btn,.drawer-sort-btn,.filter-clear-btn,.drawer-cat-btn,.chip,.cat-chip{min-height:40px}}';(document.head||document.documentElement).appendChild(st);}catch(e){}})();
   function legalFooter() {
     try {
       if (/yasal(\.html)?$/i.test(location.pathname) || document.getElementById('rpLegal')) return;

@@ -992,9 +992,11 @@ function renderCart() {
   if (!cart.length) {
     container.innerHTML = `<div class="cart-empty"><div class="cart-empty-icon"><svg class=ic data-n=cart><use href=#i-cart></use></svg></div><p>SEPETİNİZ BOŞ</p><a href="urunler.html" style="background:var(--accent);color:#000;padding:10px 24px;font-family:'Bebas Neue',cursive;font-size:16px;letter-spacing:2px;text-decoration:none;display:inline-block;">ÜRÜNLERE GİT <svg class=ic data-n=arrow-r><use href=#i-arrow-r></use></svg></a></div>`;
     document.getElementById('checkoutBtn').disabled = true;
+    document.querySelectorAll('.order-summary').forEach(x => x.style.display = 'none');
     updateSummary();
     return;
   }
+  document.querySelectorAll('.order-summary').forEach(x => x.style.display = '');
   document.getElementById('checkoutBtn').disabled = false;
   container.innerHTML = cart.map((item,i) => `
     <div class="cart-item">
