@@ -402,7 +402,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     </nav>
     <div class="sidebar-bottom">
       <div style="font-size:11px;color:var(--muted2);margin-bottom:12px;" id="adminEmail"></div>
-      <button onclick="openChangelog()" style="width:100%;margin-bottom:8px;background:transparent;border:1px solid var(--border);color:var(--accent);padding:8px;font-family:'Barlow Condensed',sans-serif;font-weight:600;letter-spacing:1px;cursor:pointer;">&#10024; YENİLİKLER · v4.7</button>
+      <button onclick="openChangelog()" style="width:100%;margin-bottom:8px;background:transparent;border:1px solid var(--border);color:var(--accent);padding:8px;font-family:'Barlow Condensed',sans-serif;font-weight:600;letter-spacing:1px;cursor:pointer;">&#10024; YENİLİKLER · v4.8</button>
       <button class="logout-btn" onclick="doLogout()">ÇIKIŞ YAP</button>
     </div>
   </aside>
@@ -7509,6 +7509,8 @@ function saveMarquee() {
   <div class="modal-box" style="max-width:560px;">
     <div class="modal-hdr"><h3>&#10024; SÜRÜM NOTLARI</h3><button class="modal-x" onclick="closeModal('changelogModal')">&times;</button></div>
     <div class="modal-body" style="max-height:70vh;overflow:auto;font-size:13px;line-height:1.6;">
+      <b style="color:var(--accent)">v4.8 · 29 Kasım 2026</b>
+      <ul style="margin:6px 0 14px 18px"><li>Giriş ve Hesabım sayfalarının mobil menüsünde eksik olan "Giriş Yap / Hesabım" satırı eklendi</li></ul>
       <b style="color:var(--accent)">v4.7 · 29 Kasım 2026</b>
       <ul style="margin:6px 0 14px 18px"><li>Giriş sayfası zaten giriş yapmış kişiyi geri atmıyor: "Zaten giriş yaptınız" + Hesabıma git / Alışverişe devam / Farklı hesapla giriş</li><li>Mobil menüdeki "Giriş Yap / Hesabım" ve üst menü bağlantısı giriş yapılmışsa doğrudan Hesabım'a gider (tüm sayfalarda)</li></ul>
       <b style="color:var(--accent)">v4.6 · 29 Kasım 2026</b>
