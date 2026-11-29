@@ -308,8 +308,10 @@ function rpReturnTo() {
 let _rpLoginAct = false;
 function rpMarkLogin() { _rpLoginAct = true; try { sessionStorage.setItem('rp_login_act', String(Date.now())); } catch (_) {} }
 function rpLoginJustDone() {
-  if (_rpLoginAct) return true;
-  try { const t = +sessionStorage.getItem('rp_login_act') || 0; sessionStorage.removeItem('rp_login_act'); return t && Date.now() - t < 10 * 60e3; } catch (_) { return false; }
+  // İşaret bir kez okunur ve hemen silinir (kalırsa sonraki açılışta sayfa yine yönlendirir)
+  let t = 0; try { t = +sessionStorage.getItem('rp_login_act') || 0; sessionStorage.removeItem('rp_login_act'); } catch (_) {}
+  const act = _rpLoginAct; _rpLoginAct = false;
+  return act || (t > 0 && Date.now() - t < 10 * 60e3);
 }
 // Zaten giriş yapmış biri sayfayı açtıysa atma: seçenek göster
 function rpShowAlready(user) {
