@@ -3013,7 +3013,7 @@ firebase.auth().onAuthStateChanged(user => {
   const navHesap = document.getElementById('navHesap');
   const navSepetLi = document.getElementById('navSepetLi');
   if (navHesap) {
-    navHesap.textContent = user ? '👤 Hesabım' : 'Giriş Yap';
+    if (window.rpAuthMenu) rpAuthMenu(user); else navHesap.textContent = user ? '👤 Hesabım' : 'Giriş Yap';
     navHesap.href = user ? 'hesap.html' : 'uye.html';
     navHesap.classList.toggle('nav-cta', !user);
   }

@@ -846,7 +846,7 @@ loadKargoSettings();
 
 auth.onAuthStateChanged(user => {
   currentUser = user;
-  document.getElementById('navHesap').textContent = user ? '👤 Hesabım' : 'Giriş Yap';
+  if (window.rpAuthMenu) rpAuthMenu(user); else document.getElementById('navHesap').textContent = user ? '👤 Hesabım' : 'Giriş Yap';
   document.getElementById('navHesap').href = user ? 'hesap.html' : 'uye.html';
   loadCart();
   if (user) prefillAddress(user);

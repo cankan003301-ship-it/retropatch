@@ -338,8 +338,33 @@ function rpPeekReturn() {
 }
 
 // Giriş yapılınca: yeni giriş ya da sayfa özellikle bir yere yönlendirme istiyorsa oraya git; aksi halde "zaten giriş yaptınız"
+function rpAuthMenu(u) {
+  try {
+    var nm = u ? String(u.displayName || (u.email || '').split('@')[0] || 'Hesabım').trim() : '';
+    var sh = nm.length > 18 ? nm.slice(0, 17) + '…' : nm;
+    document.querySelectorAll('a.mm-hesap, #navHesap').forEach(function (a) {
+      a.setAttribute('href', u ? 'hesap.html' : 'uye.html');
+      if (a.classList.contains('mm-hesap')) a.textContent = u ? '👤 ' + nm.toLocaleUpperCase('tr-TR') : 'GİRİŞ YAP / ÜYE OL';
+      else a.textContent = u ? '👤 ' + sh : 'Giriş Yap';
+      if (u) a.title = (u.displayName ? u.displayName + ' · ' : '') + (u.email || '');
+    });
+    document.querySelectorAll('a.mm-hesap').forEach(function (a) {
+      var li = a.closest('li'); if (!li || !li.parentNode) return;
+      var nx = li.nextElementSibling, has = nx && nx.classList.contains('mm-out-li');
+      if (u && !has) {
+        var o = document.createElement('li'); o.className = 'mm-out-li';
+        o.innerHTML = '<button type="button" class="mm-btn" style="color:#e57373">ÇIKIŞ YAP</button>';
+        o.firstChild.onclick = function () {
+          if (!confirm('Çıkış yapılsın mı?')) return;
+          try { firebase.auth().signOut().then(function () { location.href = 'index.html'; }); } catch (e) { location.href = 'index.html'; }
+        };
+        li.parentNode.insertBefore(o, li.nextSibling);
+      } else if (!u && has) nx.remove();
+    });
+  } catch (e) {}
+}
 auth.onAuthStateChanged(user => {
-  document.querySelectorAll('a.mm-hesap').forEach(el=>{el.href=user?'hesap.html':'uye.html';el.textContent=user?'👤 HESABIM':'GİRİŞ YAP / ÜYE OL';});
+  rpAuthMenu(user);
   if (user && !rpLoginJustDone() && !new URLSearchParams(location.search).get('redirect')) { rpShowAlready(user); return; }
   if (user) {
     const redirect = rpReturnTo();

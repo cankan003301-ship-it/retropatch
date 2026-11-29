@@ -327,18 +327,38 @@
     } catch (e) {}
   }
   window.rpCartSync = function () { lastCartSig = ''; cartSync(); };
+  window.rpAuthMenu = function(u) {
+  try {
+    var nm = u ? String(u.displayName || (u.email || '').split('@')[0] || 'Hesabım').trim() : '';
+    var sh = nm.length > 18 ? nm.slice(0, 17) + '…' : nm;
+    document.querySelectorAll('a.mm-hesap, #navHesap').forEach(function (a) {
+      a.setAttribute('href', u ? 'hesap.html' : 'uye.html');
+      if (a.classList.contains('mm-hesap')) a.textContent = u ? '👤 ' + nm.toLocaleUpperCase('tr-TR') : 'GİRİŞ YAP / ÜYE OL';
+      else a.textContent = u ? '👤 ' + sh : 'Giriş Yap';
+      if (u) a.title = (u.displayName ? u.displayName + ' · ' : '') + (u.email || '');
+    });
+    document.querySelectorAll('a.mm-hesap').forEach(function (a) {
+      var li = a.closest('li'); if (!li || !li.parentNode) return;
+      var nx = li.nextElementSibling, has = nx && nx.classList.contains('mm-out-li');
+      if (u && !has) {
+        var o = document.createElement('li'); o.className = 'mm-out-li';
+        o.innerHTML = '<button type="button" class="mm-btn" style="color:#e57373">ÇIKIŞ YAP</button>';
+        o.firstChild.onclick = function () {
+          if (!confirm('Çıkış yapılsın mı?')) return;
+          try { firebase.auth().signOut().then(function () { location.href = 'index.html'; }); } catch (e) { location.href = 'index.html'; }
+        };
+        li.parentNode.insertBefore(o, li.nextSibling);
+      } else if (!u && has) nx.remove();
+    });
+  } catch (e) {}
+}
+;
   (function waitAuth() {
     if (typeof firebase !== 'undefined' && firebase.auth && typeof db !== 'undefined') {
       firebase.auth().onAuthStateChanged(function (u) {
         setTimeout(cartSync, 1500);
         // Giriş yapılmışsa menüdeki "Giriş Yap" bağlantıları Hesabım'a gitsin (giriş sayfası açılıp geri atmasın)
-        try {
-          document.querySelectorAll('a.mm-hesap, #navHesap').forEach(function (a) {
-            a.setAttribute('href', u ? 'hesap.html' : 'uye.html');
-            if (a.classList.contains('mm-hesap')) a.textContent = u ? '👤 HESABIM' : 'GİRİŞ YAP / ÜYE OL';
-            else a.textContent = u ? '👤 Hesabım' : 'Giriş Yap';
-          });
-        } catch (e) {}
+        rpAuthMenu(u); setTimeout(function () { rpAuthMenu(u); }, 400);
         if (u) setTimeout(function () { payDueBar(u); }, 1200);
         // Üye kaydı yoksa oluştur (Google girişinde kayıt eksik kalabiliyordu); admin üye listesi bu kayıttan okur
         if (u) {
