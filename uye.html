@@ -905,5 +905,31 @@ window.addEventListener('resize', () => { if (window.innerWidth > 768) closeMobi
 </div>
 
 <!-- Cloudflare Web Analytics (çerezsiz) --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ede77b3777cb4744873f2ed46976f3a1"}'></script><!-- End Cloudflare Web Analytics -->
+<script>
+/* Şifre alanlarına göster/gizle düğmesi */
+(function () {
+  var EYE = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+  var OFF = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
+  function add(inp) {
+    if (inp.dataset.eye) return; inp.dataset.eye = '1';
+    var w = document.createElement('span'); w.style.cssText = 'position:relative;display:block';
+    inp.parentNode.insertBefore(w, inp); w.appendChild(inp);
+    inp.style.paddingRight = '44px'; inp.style.width = '100%'; inp.style.boxSizing = 'border-box';
+    var b = document.createElement('button'); b.type = 'button'; b.tabIndex = 0;
+    b.setAttribute('aria-label', 'Şifreyi göster'); b.title = 'Şifreyi göster';
+    b.style.cssText = 'position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;padding:6px;cursor:pointer;color:#888;line-height:0';
+    b.innerHTML = EYE;
+    b.addEventListener('click', function () {
+      var show = inp.type === 'password'; inp.type = show ? 'text' : 'password';
+      b.innerHTML = show ? OFF : EYE; b.style.color = show ? '#c8a96e' : '#888';
+      b.setAttribute('aria-label', show ? 'Şifreyi gizle' : 'Şifreyi göster'); b.title = b.getAttribute('aria-label');
+      try { inp.focus({ preventScroll: true }); var n = inp.value.length; inp.setSelectionRange(n, n); } catch (_) {}
+    });
+    w.appendChild(b);
+  }
+  function run() { document.querySelectorAll('input[type="password"]').forEach(add); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
+})();
+</script>
 </body>
 </html>
