@@ -95,6 +95,7 @@
     '.rp-cust{display:block;padding:12px 14px;border:1px solid rgba(255,255,255,.08);border-radius:12px;color:var(--muted,#aaa);text-decoration:none;line-height:1.5}',
     '.rp-cust b{color:var(--accent,#c8a96e)}.rp-cust:hover{border-color:rgba(200,169,110,.45)}',
     '.rp-share{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-top:10px;font-size:12px;color:var(--muted,#888)}',
+    '.rp-more{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;padding:10px;margin-top:4px;border:1px solid var(--border,#2a2a2a);border-radius:12px;background:var(--bg2,#111)}',
     '.rp-share a{color:var(--text,#ddd);text-decoration:none;border:1px solid var(--border,#2a2a2a);border-radius:99px;padding:5px 12px}.rp-share a:hover{border-color:var(--accent,#c8a96e)}',
     '.rp-thumbs img.cust{border-color:rgba(46,204,113,.6)}',
     '.rp-thumbs img.cust.on{border-color:#2ecc71}'
@@ -510,7 +511,9 @@
     // 6) özel istek + 8) paylaş
     var cu = document.createElement('div'); cu.id = 'rpCustom';
     cu.innerHTML = '<a href="#" class="rp-cust">✂️ Farklı ölçü, renk ya da kendi logonuzla mı istiyorsunuz? <b>Özel sipariş verin →</b></a>' +
-      '<div class="rp-share"><span>Paylaş:</span><a href="#" data-s="wa">WhatsApp</a><a href="#" data-s="copy">Bağlantıyı kopyala</a>' + (navigator.share ? '<a href="#" data-s="native">Diğer…</a>' : '') + '</div>';
+      '<div class="rp-share"><span>Paylaş:</span><a href="#" data-s="wa">WhatsApp</a><a href="#" data-s="copy">Bağlantıyı kopyala</a><a href="#" data-s="more">Diğer…</a>' +
+      '<div class="rp-more rp-hide">' + (navigator.share ? '<a href="#" data-s="native">📱 Telefonun paylaş menüsü</a>' : '') +
+      '<a href="#" data-s="fb">Facebook</a><a href="#" data-s="x">X (Twitter)</a><a href="#" data-s="tg">Telegram</a><a href="#" data-s="pin">Pinterest</a><a href="#" data-s="mail">E-posta</a></div></div>';
     mb.appendChild(cu);
     cu.addEventListener('click', function (e) {
       var a = e.target.closest && e.target.closest('a'); if (!a) return; e.preventDefault();
@@ -519,12 +522,26 @@
         try { sessionStorage.setItem('rp_reorder', JSON.stringify({ notes: 'Referans ürün: ' + p.name + ' (' + url + ')\nİstediğim değişiklik (ölçü / renk / yazı): ', designFileUrl: p.image || '', designFile: 'Referans görsel: ' + p.name, msg: '✂️ ' + p.name + ' referans olarak eklendi; istediğiniz değişikliği yazıp gönderin.' })); } catch (x) {}
         location.href = 'index.html#siparis'; return;
       }
-      var s = a.getAttribute('data-s'), txt = p.name + ' — RetroPatch';
-      if (s === 'wa') window.open('https://wa.me/?text=' + encodeURIComponent(txt + '\n' + url), '_blank');
-      else if (s === 'native') navigator.share({ title: txt, url: url }).catch(function () {});
-      else { try { navigator.clipboard.writeText(url).then(function () { showToast('✓ Bağlantı kopyalandı'); }); } catch (x) {} }
+      var s = a.getAttribute('data-s'), txt = p.name + ' — RetroPatch', U = encodeURIComponent(url), T = encodeURIComponent(txt);
+      var more = cu.querySelector('.rp-more');
+      var go = function (u) { var w = window.open(u, '_blank', 'noopener'); if (!w) location.href = u; };
+      if (s === 'more') { more.classList.toggle('rp-hide'); return; }
+      if (more) more.classList.add('rp-hide');
+      if (s === 'wa') go('https://wa.me/?text=' + encodeURIComponent(txt + '\n' + url));
+      else if (s === 'fb') go('https://www.facebook.com/sharer/sharer.php?u=' + U);
+      else if (s === 'x') go('https://twitter.com/intent/tweet?text=' + T + '&url=' + U);
+      else if (s === 'tg') go('https://t.me/share/url?url=' + U + '&text=' + T);
+      else if (s === 'pin') go('https://pinterest.com/pin/create/button/?url=' + U + '&description=' + T + (p.image ? '&media=' + encodeURIComponent(p.image) : ''));
+      else if (s === 'mail') location.href = 'mailto:?subject=' + T + '&body=' + encodeURIComponent(txt + '\n' + url);
+      else if (s === 'native') { try { navigator.share({ title: txt, text: txt, url: url }).catch(function (er) { if (er && er.name !== 'AbortError') { try { showToast('Paylaşım menüsü açılamadı, bağlantı kopyalandı'); navigator.clipboard.writeText(url); } catch (x) {} } }); } catch (x) {} }
+      else rpCopy(url);
     });
     rpUpd();
+  }
+  function rpCopy(t) {
+    var ok = function () { try { showToast('✓ Bağlantı kopyalandı'); } catch (e) {} };
+    var fb = function () { try { var a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;top:0;left:0;opacity:0'; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); ok(); } catch (e) { prompt('Bağlantıyı kopyalayın:', t); } };
+    try { if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(ok, fb); else fb(); } catch (e) { fb(); }
   }
   // 7) müşteri fotoğrafları galeriye
   function addCustPhotos() {
