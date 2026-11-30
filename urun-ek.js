@@ -27,7 +27,7 @@
     '.rp-stock.out{color:#e63946}.rp-stock.out i{background:#e63946}',
     '.rp-stock small{font-family:"Barlow",sans-serif;font-weight:400;letter-spacing:0;color:var(--muted,#888);font-size:12px}',
     '@keyframes rpPulse{50%{box-shadow:0 0 0 7px rgba(243,156,18,0)}}',
-    '.modal-order-btn.rp-dis{background:#333!important;color:#888!important;cursor:not-allowed}',
+    '.modal-order-btn.rp-dis,.modal-order-btn-main.rp-dis{background:#333!important;color:#888!important;cursor:not-allowed}',
     '.rp-sec{margin-top:16px;border-top:1px solid var(--border,#2a2a2a);padding-top:14px}',
     '.rp-sec>b{display:block;font-family:"Barlow Condensed",sans-serif;font-size:11px;letter-spacing:2.5px;color:var(--accent,#c8a96e);margin-bottom:10px}',
     '.rp-info{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:12px}',
@@ -90,7 +90,7 @@
     /* özellik tablosu → küçük etiketler */
     '#modalOverlay .modal.rp-desk .modal-specs{display:flex;flex-wrap:wrap;gap:6px;border:0!important;padding:0!important;margin:0 0 16px!important}',
     '#modalOverlay .modal.rp-desk .modal-spec{display:inline-flex;align-items:center;gap:6px;padding:5px 11px!important;border-radius:99px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);font-size:12px}',
-    '#modalOverlay .modal.rp-desk .modal-spec:nth-child(2),#modalOverlay .modal.rp-desk .modal-spec:nth-child(4){display:none}',
+    '#modalOverlay .modal.rp-desk .modal-spec:nth-child(n+2){display:none}',
     '#modalOverlay .modal.rp-desk .modal-spec-key{font-size:10px;letter-spacing:1px;text-transform:uppercase}',
     /* fiyat + stok yan yana */
     '#modalOverlay .modal.rp-desk .modal-price{display:inline-block;font-size:44px!important;line-height:1;margin:0 14px 0 0!important;vertical-align:middle}',
@@ -101,15 +101,21 @@
     /* arka yüzey: yuvarlak segment */
     '#modalOverlay .modal.rp-desk .back-opt{border-radius:12px;padding:9px 4px!important;line-height:1.25}',
     '#modalOverlay .modal.rp-desk .back-opt small{opacity:.75}',
-    '#modalOverlay .modal.rp-desk .modal-order-btn{border-radius:12px;min-height:52px;font-size:20px!important;box-shadow:0 10px 26px rgba(200,169,110,.25)}',
-    '#modalOverlay .modal.rp-desk #modalFavBtn{border-radius:12px;width:52px!important;height:52px!important;align-self:stretch}',
+    '#modalOverlay .modal.rp-desk .modal-order-btn,#modalOverlay .modal.rp-desk .modal-order-btn-main{border-radius:12px;min-height:52px;font-size:20px!important;box-shadow:0 10px 26px rgba(200,169,110,.25)}',
+    '#modalOverlay .modal.rp-desk #modalFavBtn,#modalOverlay .modal.rp-desk .modal-fav-btn{border-radius:12px;width:52px!important;height:52px!important;align-self:stretch}',
     '#modalOverlay .modal.rp-desk .modal-zoom-btn{display:none!important}',
     '#rpTrust{display:flex;flex-wrap:wrap;gap:6px 14px;margin:12px 0 4px;font-size:12px;color:var(--muted,#999)}',
+    '#modalOverlay .modal.rp-desk #rpLCol #rpExtra .rp-sec{margin-top:12px}',
     '#modalOverlay .modal.rp-desk #rpExtra .rp-sec{margin-top:16px;padding:14px;border:1px solid rgba(255,255,255,.07);border-radius:14px;background:rgba(255,255,255,.02)}',
     '#modalOverlay .modal.rp-desk #rpExtra .rp-set img{width:52px;height:52px;border-radius:8px}',
     '#modalOverlay .modal.rp-desk #rpExtra .rp-set-f button{border-radius:10px}',
     /* alt: sekmeler + benzer ürünler */
     '#modalOverlay .modal.rp-desk #rpBottom{grid-area:bot;padding:6px 18px 20px;min-width:0}',
+    '#rpStats{display:flex;flex-wrap:wrap;gap:6px 16px;margin:14px 2px 0;font-size:12px;color:var(--muted,#999)}#rpStats b{color:var(--text,#ddd)}',
+    '#modalOverlay .modal.rp-desk .modal-body .rp-tabs{margin-top:14px}',
+    '#modalOverlay .modal.rp-desk .modal-body .rp-pane{max-height:260px;padding:14px 16px}',
+    '#modalOverlay .modal.rp-desk .modal-body .rp-pane .rp-info{grid-template-columns:96px 1fr;gap:7px 12px;font-size:12.5px}',
+    '#modalOverlay .modal.rp-desk .modal-body .rp-pane .review-list{grid-template-columns:1fr}',
     '.rp-tabs{border:1px solid rgba(255,255,255,.08);border-radius:14px;background:rgba(255,255,255,.015);overflow:hidden}',
     '.rp-tabh{display:flex;border-bottom:1px solid rgba(255,255,255,.08)}',
     '.rp-tabh button{flex:1;background:none;border:0;border-bottom:2px solid transparent;color:var(--muted,#888);padding:13px 10px;font:700 12px "Barlow Condensed",sans-serif;letter-spacing:2px;cursor:pointer}',
@@ -273,7 +279,7 @@
     if (isOut(p)) el.innerHTML = '<i></i>TÜKENDİ <small>Bu ürün şu an satışta değil. Benzerlerine aşağıdan bakabilirsiniz.</small>', el.className = 'rp-stock out';
     else if (p.status === 'Son 3') el.innerHTML = '<i></i>SON 3 ADET! <small>Tükenmeden alın.</small>', el.className = 'rp-stock low';
     else el.innerHTML = '<i></i>STOKTA <small>Hazır ürün, hızlı kargo.</small>', el.className = 'rp-stock ok';
-    var b = document.querySelector('#modalOverlay .modal-order-btn');
+    var b = document.querySelector('#modalOverlay .modal-order-btn, #modalOverlay .modal-order-btn-main');
     if (b) { b.classList.toggle('rp-dis', isOut(p)); b.disabled = isOut(p); if (!b.dataset.html) b.dataset.html = b.innerHTML; b.innerHTML = isOut(p) ? 'TÜKENDİ' : b.dataset.html; }
   }
 
@@ -296,7 +302,7 @@
       // güven rozetleri (Sepete ekle'nin altına)
       var tr = document.getElementById('rpTrust');
       if (!tr) { tr = document.createElement('div'); tr.id = 'rpTrust'; tr.innerHTML = '<span>🚚 1–2 iş gününde kargoda</span><span>🔁 Hatalı üründe ücretsiz değişim</span><span>🔒 Güvenli ödeme</span>'; }
-      var row = mb.querySelector('.modal-order-btn'); row = row && row.parentElement;
+      var row = mb.querySelector('.modal-order-btn, .modal-order-btn-main'); row = row && row.parentElement;
       if (row) row.insertAdjacentElement('afterend', tr);
       // sekmeler
       var p = cur() || {}, nrev = parseInt(p.reviews, 10) || 0;
@@ -309,10 +315,19 @@
         tb.querySelectorAll('.rp-tabh button').forEach(function (x) { x.classList.toggle('on', x === b); });
         tb.querySelectorAll('.rp-pane').forEach(function (x) { x.classList.toggle('on', x.getAttribute('data-t') === b.getAttribute('data-t')); });
       });
-      bot.appendChild(tb);
+      // sayaçlar (satış · yorum · favori) → sağ sütunun altında, sekmelerin üstünde
+      var stt = document.getElementById('rpStats'); if (stt) stt.remove();
+      var nS = parseInt(p.sales, 10) || 0, nF = parseInt(p.favorites, 10) || 0, parts = [];
+      if (nS) parts.push('<span>🔥 <b>' + nS + '</b> kişi aldı</span>');
+      if (nrev) parts.push('<span>★ <b>' + nrev + '</b> yorum</span>');
+      if (nF) parts.push('<span>♥ <b>' + nF + '</b> favori</span>');
+      if (parts.length) { stt = document.createElement('div'); stt.id = 'rpStats'; stt.innerHTML = parts.join(''); mb.appendChild(stt); }
+      mb.appendChild(tb);
       if (sm) bot.appendChild(sm);
       if (lf) lf.remove();
       m.classList.add('rp-desk');
+      rpBalance();
+      var im0 = img && img.querySelector('img'); if (im0 && !im0.complete) im0.addEventListener('load', rpBalance, { once: true });
     } else {
       // telefonda eski sıra: set → benzer → boyut → bilgiler → yorumlar
       if (img) m.insertBefore(img, m.firstChild);
@@ -326,6 +341,16 @@
       if (bot) bot.remove(); if (lc) lc.remove();
       m.classList.remove('rp-desk');
     }
+  }
+  // Sütun dengesi: sağ taraf soldan belirgin uzunsa "Set olarak al" sola (gerçek boyutun altına) geçer
+  function rpBalance() {
+    var m = document.querySelector('#modalOverlay .modal.rp-desk'); if (!m) return;
+    var lc = document.getElementById('rpLCol'), mb = m.querySelector('.modal-body'), ex = document.getElementById('rpExtra');
+    if (!lc || !mb || !ex || !ex.innerHTML.trim()) return;
+    var anchor = document.getElementById('rpStats') || mb.querySelector('.rp-tabs');
+    if (ex.parentNode !== mb) { if (anchor) mb.insertBefore(ex, anchor); else mb.appendChild(ex); }
+    var diff = mb.offsetHeight - lc.offsetHeight;
+    if (diff > ex.offsetHeight * 0.9) lc.appendChild(ex);
   }
   try { DESK.addEventListener('change', rpPlace); } catch (e) { try { DESK.addListener(rpPlace); } catch (e2) {} }
 
