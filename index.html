@@ -2872,7 +2872,7 @@ function submitForm(e) {
       if (img && /\.(png|jpe?g|webp|gif|svg)(\?|$)/i.test(r.designFileUrl)) img.src = r.designFileUrl;
     }
     const sec = document.getElementById('siparis'); if (sec) setTimeout(() => sec.scrollIntoView({ behavior: 'smooth' }), 300);
-    if (typeof showToast === 'function') showToast('↻ Önceki siparişin bilgileri yüklendi, kontrol edip gönderin.');
+    if (typeof showToast === 'function') showToast(r.msg || '↻ Önceki siparişin bilgileri yüklendi, kontrol edip gönderin.');
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fill); else setTimeout(fill, 0);
 })();

@@ -454,7 +454,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     </nav>
     <div class="sidebar-bottom">
       <div style="font-size:11px;color:var(--muted2);margin-bottom:12px;" id="adminEmail"></div>
-      <button onclick="openChangelog()" style="width:100%;margin-bottom:8px;background:transparent;border:1px solid var(--border);color:var(--accent);padding:8px;font-family:'Barlow Condensed',sans-serif;font-weight:600;letter-spacing:1px;cursor:pointer;">&#10024; YENİLİKLER · v6.1</button>
+      <button onclick="openChangelog()" style="width:100%;margin-bottom:8px;background:transparent;border:1px solid var(--border);color:var(--accent);padding:8px;font-family:'Barlow Condensed',sans-serif;font-weight:600;letter-spacing:1px;cursor:pointer;">&#10024; YENİLİKLER · v6.2</button>
       <button class="logout-btn" onclick="doLogout()">ÇIKIŞ YAP</button>
     </div>
   </aside>
@@ -3644,9 +3644,15 @@ function inlineUpdatePrice(id, val) {
     .catch(() => toast('Fiyat güncellenemedi!', 'err'));
 }
 
+// Ürün stoka girince "haber ver" diyen müşterilere e-posta (sunucu ürün stokta mı, bekleyen var mı kendisi bakar)
+function rpAlertPing(id, status) {
+  if (!id || status === 'Tükendi') return;
+  try { firebase.auth().currentUser.getIdToken().then(t => fetch('/api/track?alertSend=1', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t }, body: JSON.stringify({ productId: id }) }))
+    .then(r => r && r.json()).then(j => { if (j && j.sent) toast('📧 Stok bildirimi gönderildi: ' + j.sent + ' müşteri', 'ok'); }).catch(() => {}); } catch (e) {}
+}
 function inlineUpdateStatus(id, status) {
   db.collection('products').doc(id).update({ status })
-    .then(() => toast('Durum: ' + status, 'ok'))
+    .then(() => { toast('Durum: ' + status, 'ok'); rpAlertPing(id, status); })
     .catch(() => toast('Hata!', 'err'));
 }
 
@@ -4088,6 +4094,7 @@ function saveQuickEdit() {
   db.collection('products').doc(id).update(data)
     .then(() => {
       toast('✓ Ürün güncellendi: ' + name, 'ok');
+      rpAlertPing(id, data.status);
       closeModal('quickEditModal');
       addActivity('⚡', name + ' hızlı düzenlendi');
     })
@@ -4214,6 +4221,7 @@ function saveProd() {
     : db.collection('products').add({ ...data, sales: 0, favorites: 0, reviews: 0, views: 0, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
   prom.then(() => {
     toast(editId ? 'Ürün güncellendi' : 'Ürün eklendi', 'ok');
+    if (editId) rpAlertPing(editId, data.status);
     closeModal('prodModal');
     addActivity('🏷', `Ürün ${editId ? 'güncellendi' : 'eklendi'}: ${name}`);
   }).catch(() => toast('Hata oluştu!', 'err'));
@@ -7604,6 +7612,19 @@ function saveMarquee() {
   <div class="modal-box" style="max-width:560px;">
     <div class="modal-hdr"><h3>&#10024; SÜRÜM NOTLARI</h3><button class="modal-x" onclick="closeModal('changelogModal')">&times;</button></div>
     <div class="modal-body" style="max-height:70vh;overflow:auto;font-size:13px;line-height:1.6;">
+      <b style="color:var(--accent)">v6.2 · 30 Kasım 2026</b>
+      <ul style="margin:6px 0 14px 18px">
+      <li><b>Adet seçimi:</b> ürün penceresinde − 1 + sayacı; toplam canlı görünür (3 × ₺150 = ₺450), seçilen adet kadar sepete eklenir</li>
+      <li><b>Sepette otomatik kampanyalar</b> ürün penceresinde listelenir (Kampanya ve Kuponlar'da "otomatik" işaretli olanlar); seçilen adetle uygulanacaksa ✓ yeşil, değilse "→ 3 adet yap" kısayolu</li>
+      <li><b>Ücretsiz kargoya kalan tutar:</b> sepet + bu ürün hesaplanır, ilerleme çubuğuyla ("₺450 daha ekleyin, kargo ücretsiz")</li>
+      <li><b>Tahmini kargo tarihi:</b> "Bugün sipariş verirseniz en geç 2 Aralık Çarşamba kargoda" (1–2 iş günü, hafta sonu atlanır)</li>
+      <li><b>Stoka girince haber ver:</b> tükenmiş üründe e-posta kutusu. Ürünü admin'de tekrar Stokta yaptığınızda (tablo durum menüsü, hızlı düzenle veya ürün düzenle) bekleyenlere otomatik e-posta gider, size "📧 Stok bildirimi gönderildi: N müşteri" çıkar; ayrıca her gece kaçan olursa gönderilir. Kayıtlar: Firestore stock_alerts</li>
+      <li><b>Özel sipariş bağlantısı:</b> "Farklı ölçü, renk ya da kendi logonuzla mı?" → özel sipariş formu ürün görseli referans olarak ekli açılır</li>
+      <li><b>Müşteri fotoğrafları:</b> onaylı yorumlardaki fotoğraflar ürün galerisine yeşil çerçeveli küçük resim olarak eklenir</li>
+      <li><b>Paylaş:</b> WhatsApp / Bağlantıyı kopyala (telefonda "Diğer…" paylaşım menüsü); bağlantı fotoğraflı /urun/ sayfasına gider</li>
+      <li><b>Arka yüzey "?"</b> açıklaması: Düz / Ütüyle / Cırt cırt nasıl uygulanır</li>
+      <li>Güven satırı: Hatalı üründe ücretsiz değişim · Güvenli ödeme · Özenle paketlenir. Tükenmiş üründe adet, arka yüzey ve kargo çubuğu gizlenir</li>
+      </ul>
       <b style="color:var(--accent)">v6.1 · 30 Kasım 2026</b>
       <ul style="margin:6px 0 14px 18px"><li>Düzeltme: ürün penceresinde art arda ürün açınca (ör. benzer ürünlere tıklayınca) Ürün Bilgileri ve Gerçek Boyut kutuları birikip 2–3 kez görünüyordu, fotoğraf da aşağı kayıyordu. Artık her açılışta önceki ürünün bölümleri temizleniyor</li></ul>
       <b style="color:var(--accent)">v6.0 · 30 Kasım 2026</b>

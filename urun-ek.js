@@ -64,7 +64,40 @@
     '#lbImg.rp-z{transform:scale(2.5);cursor:zoom-out}',
     '.rp-lbn{position:absolute;top:50%;transform:translateY(-50%);z-index:5;background:rgba(0,0,0,.6);color:#fff;border:1px solid #444;width:42px;height:56px;font-size:24px;cursor:pointer}',
     '.rp-lbn.p{left:8px}.rp-lbn.n{right:8px}',
-    '.rp-lbh{text-align:center;font-size:11px;color:#888;margin-top:6px;letter-spacing:1px}'
+    '.rp-lbh{text-align:center;font-size:11px;color:#888;margin-top:6px;letter-spacing:1px}',
+    /* v6.2 ekleri */
+    '.rp-hide{display:none!important}',
+    '#rpQtyRow{display:flex;align-items:center;gap:12px;margin:12px 0 10px;flex-wrap:wrap}',
+    '#rpQtyRow .lb{font-family:"Barlow Condensed",sans-serif;font-size:11px;font-weight:600;letter-spacing:2px;color:var(--muted2,#999)}',
+    '.rp-qty{display:flex;align-items:center;border:1px solid var(--border,#2a2a2a);border-radius:10px;overflow:hidden;background:var(--bg2,#111)}',
+    '.rp-qty button{width:38px;height:38px;background:none;border:0;color:var(--accent,#c8a96e);font-size:20px;cursor:pointer}',
+    '.rp-qty button:active{background:rgba(200,169,110,.15)}',
+    '.rp-qty input{width:48px;height:38px;background:none;border:0;color:var(--text,#ddd);text-align:center;font:700 16px "Barlow",sans-serif;outline:none;-moz-appearance:textfield}',
+    '.rp-qty input::-webkit-inner-spin-button,.rp-qty input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}',
+    '#rpQtyTot{font-size:13px;color:var(--muted,#999)}#rpQtyTot b{color:var(--accent,#c8a96e);font-size:15px}',
+    '#rpCamps{margin:0 0 12px;padding:10px 12px;border:1px dashed rgba(230,57,70,.45);border-radius:10px;background:rgba(230,57,70,.05);font-size:13px;line-height:1.7}',
+    '#rpCamps>b{display:block;font-family:"Barlow Condensed",sans-serif;font-size:11px;letter-spacing:2px;color:#ff6b6b;margin-bottom:2px}',
+    '#rpCamps .ok{color:#2ecc71}#rpCamps small{font-size:11px;opacity:.8}#rpCamps a{color:var(--accent,#c8a96e);font-size:12px}',
+    '#rpFree{margin:4px 0 14px;font-size:13px;color:var(--text,#ddd)}#rpFree small{color:var(--muted,#888);font-size:11px}',
+    '#rpFree i{display:block;height:6px;border-radius:9px;background:rgba(255,255,255,.08);margin-top:7px;overflow:hidden}',
+    '#rpFree s{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#c8a96e,#e6c98a);transition:width .3s}',
+    '#rpFree.done{color:#2ecc71}#rpFree.done s{background:#2ecc71}',
+    '#rpEta{margin:10px 0 0;font-size:13px;color:var(--text,#ddd)}#rpEta b{color:#2ecc71}',
+    '#rpNotify{margin:12px 0 14px;padding:14px;border:1px solid rgba(200,169,110,.35);border-radius:12px;background:rgba(200,169,110,.06)}',
+    '#rpNotify>b{font-family:"Barlow Condensed",sans-serif;font-size:12px;letter-spacing:2px;color:var(--accent,#c8a96e)}',
+    '.rp-nf{display:flex;gap:8px;margin:10px 0 6px}.rp-nf input{flex:1;min-width:0;background:var(--bg2,#111);border:1px solid var(--border,#2a2a2a);color:var(--text,#ddd);border-radius:10px;padding:11px 12px;font-size:16px;outline:none}',
+    '.rp-nf button{background:var(--accent,#c8a96e);color:#000;border:0;border-radius:10px;padding:0 16px;font:700 13px "Barlow Condensed",sans-serif;letter-spacing:1.5px;cursor:pointer;white-space:nowrap}',
+    '#rpNotify small{font-size:11px;color:var(--muted,#888)}#rpNotify.done{border-color:rgba(46,204,113,.45);background:rgba(46,204,113,.06)}',
+    '.rp-q{width:18px;height:18px;border-radius:50%;border:1px solid var(--accent,#c8a96e);background:none;color:var(--accent,#c8a96e);font-size:11px;line-height:1;cursor:pointer;margin-left:6px;vertical-align:middle;padding:0}',
+    '#rpBackHelp{margin:4px 0 10px;padding:10px 12px;border-radius:10px;background:var(--bg2,#111);border:1px solid var(--border,#2a2a2a);font-size:12.5px;line-height:1.55;color:var(--text,#ccc);letter-spacing:0;text-transform:none}',
+    '#rpBackHelp div+div{margin-top:6px}#rpBackHelp b{color:var(--accent,#c8a96e)}',
+    '#rpCustom{margin-top:16px;font-size:13px}',
+    '.rp-cust{display:block;padding:12px 14px;border:1px solid rgba(255,255,255,.08);border-radius:12px;color:var(--muted,#aaa);text-decoration:none;line-height:1.5}',
+    '.rp-cust b{color:var(--accent,#c8a96e)}.rp-cust:hover{border-color:rgba(200,169,110,.45)}',
+    '.rp-share{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-top:10px;font-size:12px;color:var(--muted,#888)}',
+    '.rp-share a{color:var(--text,#ddd);text-decoration:none;border:1px solid var(--border,#2a2a2a);border-radius:99px;padding:5px 12px}.rp-share a:hover{border-color:var(--accent,#c8a96e)}',
+    '.rp-thumbs img.cust{border-color:rgba(46,204,113,.6)}',
+    '.rp-thumbs img.cust.on{border-color:#2ecc71}'
   ].join('');
   document.head.appendChild(st);
   var st2 = document.createElement('style');
@@ -236,9 +269,10 @@
     try {
       db.collection('coupons').where('public', '==', true).get().then(function (s) {
         autoCamps = s.docs.map(function (d) { var o = d.data(); o.id = d.id; return o; }).filter(function (c) {
-          return c.auto === true && c.active !== false && (c.type === 'xpay' || c.type === 'nthpct') && !(c.expiry && new Date(c.expiry + 'T23:59:59') < new Date());
+          return c.auto === true && c.active !== false && !(c.expiry && new Date(c.expiry + 'T23:59:59') < new Date());
         });
         var el = document.getElementById('rpSetCamp'); if (el) el.innerHTML = campNote();
+        try { rpUpd(); } catch (e) {}
       }).catch(function () {});
     } catch (e) {}
   }
@@ -301,7 +335,7 @@
       m.appendChild(bot); bot.innerHTML = '';
       // güven rozetleri (Sepete ekle'nin altına)
       var tr = document.getElementById('rpTrust');
-      if (!tr) { tr = document.createElement('div'); tr.id = 'rpTrust'; tr.innerHTML = '<span>🚚 1–2 iş gününde kargoda</span><span>🔁 Hatalı üründe ücretsiz değişim</span><span>🔒 Güvenli ödeme</span>'; }
+      if (!tr) { tr = document.createElement('div'); tr.id = 'rpTrust'; tr.innerHTML = '<span>🔁 Hatalı üründe ücretsiz değişim</span><span>🔒 Güvenli ödeme</span><span>📦 Özenle paketlenir</span>'; }
       var row = mb.querySelector('.modal-order-btn, .modal-order-btn-main'); row = row && row.parentElement;
       if (row) row.insertAdjacentElement('afterend', tr);
       // sekmeler
@@ -323,6 +357,7 @@
       if (nF) parts.push('<span>♥ <b>' + nF + '</b> favori</span>');
       if (parts.length) { stt = document.createElement('div'); stt.id = 'rpStats'; stt.innerHTML = parts.join(''); mb.appendChild(stt); }
       mb.appendChild(tb);
+      var cuX = document.getElementById('rpCustom'); if (cuX) mb.appendChild(cuX);
       if (sm) bot.appendChild(sm);
       if (lf) lf.remove();
       m.classList.add('rp-desk');
@@ -337,6 +372,7 @@
       if (sizeSec) lf.appendChild(sizeSec); if (infoSec) lf.appendChild(infoSec);
       mb.appendChild(lf);
       if (rev) mb.appendChild(rev);
+      var cuM = document.getElementById('rpCustom'); if (cuM) mb.insertBefore(cuM, ex || sm || null);
       var t2 = document.getElementById('rpTrust'); if (t2) t2.remove();
       if (bot) bot.remove(); if (lc) lc.remove();
       m.classList.remove('rp-desk');
@@ -354,6 +390,175 @@
   }
   try { DESK.addEventListener('change', rpPlace); } catch (e) { try { DESK.addListener(rpPlace); } catch (e2) {} }
 
+  /* ═════════ ÜRÜN PENCERESİ EKLERİ (v6.2) ═════════ */
+  var Q = 1, KARGO = null;
+  function unitPrice() { var p = cur() || {}; var ex = 0; try { ex = (BACK_PRICES[selectedBack] || 0); } catch (e) {} return (parseFloat(p.price) || 0) + ex; }
+  function cartSum() { try { return JSON.parse(localStorage.getItem('retropatch_cart') || '[]').reduce(function (t, i) { return t + (parseFloat(i.price) || 0) * (parseInt(i.qty, 10) || 1); }, 0); } catch (e) { return 0; } }
+  function loadKargo(cb) {
+    if (KARGO) return cb(KARGO);
+    try { db.collection('settings').doc('kargo').get().then(function (d) { KARGO = d.exists ? d.data() : {}; cb(KARGO); }).catch(function () { KARGO = {}; cb(KARGO); }); } catch (e) { KARGO = {}; cb(KARGO); }
+  }
+  // 4) tahmini kargoya veriliş: hafta içi 16:00'dan önce → o gün sayılır; 1–2 iş günü
+  var GUN = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'], AY = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+  function addBiz(d, n) { d = new Date(d); while (n > 0) { d.setDate(d.getDate() + 1); if (d.getDay() !== 0 && d.getDay() !== 6) n--; } return d; }
+  function etaText() {
+    var now = new Date(), wk = now.getDay() === 0 || now.getDay() === 6;
+    var last = addBiz(now, 2);   // "1–2 iş gününde kargoya verilir" → en geç 2. iş günü
+    var f = function (d) { return d.getDate() + ' ' + AY[d.getMonth()] + ' ' + GUN[d.getDay()]; };
+    return (wk ? 'Şimdi' : now.getHours() >= 16 ? 'Bu akşam' : 'Bugün') + ' sipariş verirseniz en geç <b>' + f(last) + '</b> kargoda';
+  }
+  function slug(s) { var m = { 'ç': 'c', 'ğ': 'g', 'ı': 'i', 'i': 'i', 'ö': 'o', 'ş': 's', 'ü': 'u', 'â': 'a', 'î': 'i', 'û': 'u' }; return (String(s || '').toLocaleLowerCase('tr').replace(/[çğıiöşüâîû]/g, function (c) { return m[c] || c; }).normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80)) || 'urun'; }
+  function prodUrl(p) { return 'https://www.retropatch.com.tr/urun/' + slug(p.name) + '-' + p.id; }
+  function campLabel(c) {
+    var t = c.type;
+    if (t === 'xpay') return esc(c.buy) + ' al ' + esc(c.pay) + ' öde';
+    if (t === 'nthpct') return esc(c.buy) + '. ürüne %' + esc(c.value) + ' indirim';
+    if (t === 'freeship') return 'Ücretsiz kargo' + (c.minCart ? ' (₺' + esc(c.minCart) + ' üzeri)' : '');
+    if (t === 'percent') return '%' + esc(c.value) + ' indirim' + (c.minCart ? ' (₺' + esc(c.minCart) + ' üzeri)' : '');
+    return '₺' + esc(c.value) + ' indirim' + (c.minCart ? ' (₺' + esc(c.minCart) + ' üzeri)' : '');
+  }
+  function campOk(c, qty, total) {
+    if (c.active === false) return false;
+    if (c.expiry && new Date(c.expiry + 'T23:59:59') < new Date()) return null;
+    if (c.minCart && total < c.minCart) return false;
+    if (c.type === 'xpay' || c.type === 'nthpct') return qty >= (parseInt(c.buy, 10) || 99);
+    return true;
+  }
+  function rpUpd() {
+    var p = cur(); if (!p) return;
+    var u = unitPrice(), tot = u * Q, inCart = cartSum(), all = inCart + tot;
+    var qv = document.getElementById('rpQtyV'); if (qv) qv.value = Q;
+    var tl = document.getElementById('rpQtyTot'); if (tl) tl.innerHTML = Q > 1 ? Q + ' × ₺' + u.toLocaleString('tr-TR') + ' = <b>₺' + tot.toLocaleString('tr-TR') + '</b>' : '';
+    // 2) kampanyalar
+    var cb = document.getElementById('rpCamps');
+    if (cb) {
+      var cs = (autoCamps || []).filter(function (c) { return c.active !== false && !(c.expiry && new Date(c.expiry + 'T23:59:59') < new Date()) && !(c.limit && (c.used || 0) >= c.limit); });
+      cb.innerHTML = cs.length ? '<b>🔥 SEPETTE OTOMATİK KAMPANYALAR</b>' + cs.map(function (c) {
+        var ok = campOk(c, Q, all);
+        var hint = !ok && (c.type === 'xpay' || c.type === 'nthpct') ? ' <a href="#" data-q="' + esc(c.buy) + '">→ ' + esc(c.buy) + ' adet yap</a>' : '';
+        return '<div class="' + (ok ? 'ok' : '') + '">' + (ok ? '✓ ' : '• ') + campLabel(c) + (ok ? ' <small>uygulanır</small>' : hint) + '</div>';
+      }).join('') : '';
+      cb.style.display = cs.length ? '' : 'none';
+    }
+    // 3) ücretsiz kargoya kalan
+    var fb = document.getElementById('rpFree');
+    if (fb && isOut(p)) fb.style.display = 'none';
+    else if (fb && KARGO) {
+      var lim = Number(KARGO.limit) || 0;
+      if (lim > 0) {
+        var left = lim - all, pct = Math.max(4, Math.min(100, all / lim * 100));
+        fb.innerHTML = (left > 0 ? '🚚 <b>₺' + Math.ceil(left).toLocaleString('tr-TR') + '</b> daha ekleyin, <b>kargo ücretsiz</b>' + (inCart ? ' <small>(sepetinizde ₺' + Math.round(inCart).toLocaleString('tr-TR') + ')</small>' : '') : '✓ <b>Kargo ücretsiz!</b> <small>(₺' + lim.toLocaleString('tr-TR') + ' üzeri)</small>') +
+          '<i><s style="width:' + pct + '%"></s></i>';
+        fb.className = left > 0 ? '' : 'done'; fb.style.display = '';
+      } else fb.style.display = 'none';
+    }
+  }
+  window.rpUpd = rpUpd;
+  function rpExtras(p) {
+    var mb = document.querySelector('#modalOverlay .modal-body'); if (!mb) return;
+    ['rpQtyRow', 'rpCamps', 'rpFree', 'rpEta', 'rpNotify', 'rpCustom', 'rpBackHelp'].forEach(function (id) { var o = document.getElementById(id); if (o) o.remove(); });
+    Q = 1;
+    var btn = mb.querySelector('.modal-order-btn, .modal-order-btn-main'), row = btn && btn.parentElement;
+    var out = isOut(p);
+    if (row) row.classList.toggle('rp-hide', out);
+    // 1) adet
+    if (row && !out) {
+      var qr = document.createElement('div'); qr.id = 'rpQtyRow';
+      qr.innerHTML = '<span class="lb">ADET</span><div class="rp-qty"><button type="button" data-d="-1" aria-label="Azalt">−</button><input id="rpQtyV" type="number" inputmode="numeric" min="1" max="999" value="1" aria-label="Adet"><button type="button" data-d="1" aria-label="Artır">+</button></div><span id="rpQtyTot"></span>';
+      row.parentNode.insertBefore(qr, row);
+      qr.addEventListener('click', function (e) { var d = e.target.getAttribute && e.target.getAttribute('data-d'); if (d) { Q = Math.max(1, Math.min(999, Q + (+d))); rpUpd(); } });
+      qr.querySelector('input').addEventListener('input', function () { Q = Math.max(1, Math.min(999, parseInt(this.value, 10) || 1)); rpUpd(); });
+      var cbx = document.createElement('div'); cbx.id = 'rpCamps'; cbx.style.display = 'none';
+      row.parentNode.insertBefore(cbx, row);
+      cbx.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('[data-q]'); if (a) { e.preventDefault(); Q = +a.getAttribute('data-q') || Q; rpUpd(); } });
+    }
+    // 3) kargo çubuğu (kargo notunun yerine)
+    var note = mb.querySelector('.rp-ship-note');
+    var fr = document.createElement('div'); fr.id = 'rpFree'; fr.style.display = 'none';
+    if (note) note.insertAdjacentElement('afterend', fr);
+    else { var anc = document.getElementById('rpStock') || mb.querySelector('.modal-price'); if (anc) anc.insertAdjacentElement('afterend', fr); }
+    if (out) fr.classList.add('rp-hide');
+    loadKargo(function (k) { if (note && Number(k.limit) > 0) note.style.display = 'none'; rpUpd(); });
+    // 4) tahmini tarih
+    if (row && !out) { var et = document.createElement('div'); et.id = 'rpEta'; et.innerHTML = '📦 ' + etaText(); row.insertAdjacentElement('afterend', et); }
+    // 5) gelince haber ver
+    if (out) {
+      var nt = document.createElement('div'); nt.id = 'rpNotify';
+      var em = ''; try { em = (firebase.auth().currentUser || {}).email || ''; } catch (e) {}
+      nt.innerHTML = '<b>🔔 STOKA GİRİNCE HABER VER</b><div class="rp-nf"><input type="email" placeholder="E-posta adresiniz" value="' + esc(em) + '" autocomplete="email"><button type="button">HABER VER</button></div><small>Ürün tekrar satışa çıktığında tek seferlik e-posta gönderilir.</small>';
+      var stk = document.getElementById('rpStock'); (stk || mb.querySelector('.modal-price')).insertAdjacentElement('afterend', nt);
+      nt.querySelector('button').addEventListener('click', function () {
+        var b = this, v = nt.querySelector('input').value.trim();
+        if (!/^\S+@\S+\.\S+$/.test(v)) { try { showToast('Geçerli bir e-posta yazın'); } catch (e) {} return; }
+        b.disabled = true; b.textContent = '...';
+        fetch('/api/track?alert=1', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ productId: p.id, email: v }) })
+          .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'Hata'); return j; }); })
+          .then(function () { nt.innerHTML = '<b>🔔 TAMAM!</b><div style="font-size:13px;margin-top:6px">Ürün stoka girince <b>' + esc(v) + '</b> adresine haber vereceğiz.</div>'; nt.classList.add('done'); })
+          .catch(function (e) { b.disabled = false; b.textContent = 'HABER VER'; try { showToast(e.message || 'Kaydedilemedi'); } catch (x) {} });
+      });
+    }
+    // 9) arka yüzey açıklaması
+    var lbl = [].filter.call(mb.querySelectorAll('div'), function (d) { return /^\s*ARKA YÜZEY\s*\??\s*$/i.test(d.textContent) && !d.querySelector('div'); })[0];
+    if (lbl) { lbl.classList.toggle('rp-hide', out); if (lbl.nextElementSibling) lbl.nextElementSibling.classList.toggle('rp-hide', out); }
+    if (lbl && !out) {
+      lbl.innerHTML = 'ARKA YÜZEY <button type="button" class="rp-q" aria-label="Arka yüzey seçenekleri nedir?">?</button>';
+      var hp = document.createElement('div'); hp.id = 'rpBackHelp'; hp.style.display = 'none';
+      hp.innerHTML = '<div><b>Düz</b> — Arkası kumaş. İğne iplikle veya dikiş makinesiyle dikilir; en kalıcı yöntem.</div><div><b>Ütüyle yapışan</b> — Arkasında ısıyla eriyen yapışkan tabaka var. Üstüne ince bir bez koyup ütüyle 20–30 sn bastırın; makinede yıkanacaksa kenarlarından birkaç dikiş önerilir.</div><div><b>Cırt cırt</b> — Arkasına cırt (velcro) dikilir, karşı parçası da birlikte gelir. Yamayı çantadan çantaya takıp çıkarabilirsiniz.</div>';
+      lbl.insertAdjacentElement('afterend', hp);
+      lbl.querySelector('.rp-q').addEventListener('click', function (e) { e.stopPropagation(); hp.style.display = hp.style.display === 'none' ? '' : 'none'; });
+    }
+    // 6) özel istek + 8) paylaş
+    var cu = document.createElement('div'); cu.id = 'rpCustom';
+    cu.innerHTML = '<a href="#" class="rp-cust">✂️ Farklı ölçü, renk ya da kendi logonuzla mı istiyorsunuz? <b>Özel sipariş verin →</b></a>' +
+      '<div class="rp-share"><span>Paylaş:</span><a href="#" data-s="wa">WhatsApp</a><a href="#" data-s="copy">Bağlantıyı kopyala</a>' + (navigator.share ? '<a href="#" data-s="native">Diğer…</a>' : '') + '</div>';
+    mb.appendChild(cu);
+    cu.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('a'); if (!a) return; e.preventDefault();
+      var url = prodUrl(p);
+      if (a.classList.contains('rp-cust')) {
+        try { sessionStorage.setItem('rp_reorder', JSON.stringify({ notes: 'Referans ürün: ' + p.name + ' (' + url + ')\nİstediğim değişiklik (ölçü / renk / yazı): ', designFileUrl: p.image || '', designFile: 'Referans görsel: ' + p.name, msg: '✂️ ' + p.name + ' referans olarak eklendi; istediğiniz değişikliği yazıp gönderin.' })); } catch (x) {}
+        location.href = 'index.html#siparis'; return;
+      }
+      var s = a.getAttribute('data-s'), txt = p.name + ' — RetroPatch';
+      if (s === 'wa') window.open('https://wa.me/?text=' + encodeURIComponent(txt + '\n' + url), '_blank');
+      else if (s === 'native') navigator.share({ title: txt, url: url }).catch(function () {});
+      else { try { navigator.clipboard.writeText(url).then(function () { showToast('✓ Bağlantı kopyalandı'); }); } catch (x) {} }
+    });
+    rpUpd();
+  }
+  // 7) müşteri fotoğrafları galeriye
+  function addCustPhotos() {
+    var p = cur(); if (!p) return;
+    var list = []; try { list = (_rvAll || []); } catch (e) { return; }
+    var urls = []; list.forEach(function (r) { (r.photos || []).forEach(function (u) { if (/^https:\/\/ik\.imagekit\.io\//.test(u) && urls.indexOf(u) < 0) urls.push(u); }); });
+    var box = document.getElementById('modalImg'); if (!box || !urls.length) return;
+    var th = box.querySelector('.rp-thumbs');
+    if (!th) {
+      th = document.createElement('div'); th.className = 'rp-thumbs';
+      th.innerHTML = gal.map(function (u, k) { return '<img src="' + esc(thumb(u, 150)) + '" data-k="' + k + '"' + (k ? '' : ' class="on"') + ' alt="">'; }).join('');
+      th.addEventListener('click', function (e) { e.stopPropagation(); var k = e.target.getAttribute && e.target.getAttribute('data-k'); if (k != null) showImg(+k); });
+      box.appendChild(th);
+    }
+    urls.forEach(function (u) { if (gal.indexOf(u) >= 0) return; gal.push(u); th.insertAdjacentHTML('beforeend', '<img class="cust" src="' + esc(thumb(u, 150)) + '" data-k="' + (gal.length - 1) + '" alt="Müşteri fotoğrafı" title="Müşteri fotoğrafı">'); });
+  }
+  if (typeof window.renderReviewList === 'function') {
+    var origRL = window.renderReviewList;
+    window.renderReviewList = function () { var r = origRL.apply(this, arguments); try { addCustPhotos(); } catch (e) {} return r; };
+  }
+  if (typeof window.onBackChoice === 'function') {
+    var origBC = window.onBackChoice;
+    window.onBackChoice = function () { var r = origBC.apply(this, arguments); try { rpUpd(); } catch (e) {} return r; };
+  }
+  // sepete eklerken seçilen adet kadar
+  if (typeof window.addToCartFromModal === 'function') {
+    var origATC = window.addToCartFromModal;
+    window.addToCartFromModal = function () {
+      var n = Q, oAdd = window.addToCart;
+      if (n > 1 && typeof oAdd === 'function') window.addToCart = function () { for (var i = 0; i < n; i++) oAdd.apply(this, arguments); };
+      try { return origATC.apply(this, arguments); } finally { window.addToCart = oAdd; Q = 1; }
+    };
+  }
+
   /* ───────── openModal sarmalayıcı ───────── */
   var origOpen = window.openModal;
   window.openModal = function (id) {
@@ -362,6 +567,7 @@
     try {
       setupGallery(p);
       stockLine(p);
+      rpExtras(p);
       loadCamps();
       var old = document.getElementById('rpExtra'); if (old) old.remove();
       var sims = similar(p, 8);

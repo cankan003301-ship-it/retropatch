@@ -3,6 +3,7 @@
 import { fb } from './_fb.mjs';
 import { campaignCron } from './_campaign.mjs';
 import { havaleRemind } from './_havale.mjs';
+import { alertSweep } from './_stockalert.mjs';
 
 export function cronAuthorized(req) {
   const sec = process.env.CRON_SECRET;
@@ -29,6 +30,8 @@ export default async function handler(req, res) {
     try { campaign = await campaignCron(db); } catch (e) { console.error('[cron-cleanup] kampanya', e); campaign = { error: e.message }; }
     let havale = null;
     try { havale = await havaleRemind(db, { force: true }); } catch (e) { havale = { error: e.message }; }
-    res.status(200).json({ cancelled: n, campaign, havale });
+    let stock = null;
+    try { stock = await alertSweep(); } catch (e) { stock = { error: e.message }; }
+    res.status(200).json({ cancelled: n, campaign, havale, stock });
   } catch (e) { console.error('[cron-cleanup]', e); res.status(500).json({ error: 'Sunucu hatası' }); }
 }

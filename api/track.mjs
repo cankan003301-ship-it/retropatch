@@ -9,6 +9,7 @@ import { campaignApi } from './_campaign.mjs';
 import { havaleApi } from './_havale.mjs';
 import { addrUpdate } from './_addr.mjs';
 import { reviewSubmit, accountDelete } from './_account.mjs';
+import { alertAdd, alertSend } from './_stockalert.mjs';
 
 const hits = new Map();   // basit IP sınırlayıcı (sunucu örneği başına)
 function limited(ip) {
@@ -28,7 +29,9 @@ export default async function handler(req, res) {
   if (req.method === 'POST' && req.query && req.query.proof) return proofAnswer(req, res);   // tasarım onayı (müşteri)
   if (req.method === 'POST' && req.query && req.query.addr) return addrUpdate(req, res);   // müşteri adres değişikliği → açık siparişler
   if (req.method === 'POST' && req.query && req.query.review) return reviewSubmit(req, res);   // Hesabım: doğrulanmış alıcı yorumu
-  if (req.method === 'POST' && req.query && req.query.acct) return accountDelete(req, res);   // Hesabım: hesabı sil
+  if (req.method === 'POST' && req.query && req.query.acct) return accountDelete(req, res);
+  if (req.method === 'POST' && req.query && req.query.alert) return alertAdd(req, res);   // ürün: stoka girince haber ver
+  if (req.method === 'POST' && req.query && req.query.alertSend) return alertSend(req, res);   // admin: stoka girdi → bildir   // Hesabım: hesabı sil
   if (req.method === 'POST') return req.headers.authorization ? adminErrors(req, res) : logError(req, res);
   if (req.query && req.query.errors) return adminErrors(req, res);
   if (req.method !== 'GET') return res.status(405).json({ error: 'GET gerekli' });
