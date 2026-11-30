@@ -64,7 +64,24 @@
     '#lbImg.rp-z{transform:scale(2.5);cursor:zoom-out}',
     '.rp-lbn{position:absolute;top:50%;transform:translateY(-50%);z-index:5;background:rgba(0,0,0,.6);color:#fff;border:1px solid #444;width:42px;height:56px;font-size:24px;cursor:pointer}',
     '.rp-lbn.p{left:8px}.rp-lbn.n{right:8px}',
-    '.rp-lbh{text-align:center;font-size:11px;color:#888;margin-top:6px;letter-spacing:1px}'
+    '.rp-lbh{text-align:center;font-size:11px;color:#888;margin-top:6px;letter-spacing:1px}',
+    /* bilgisayar: sağlı sollu düzen */
+    '@media(min-width:769px){',
+    '#modalOverlay .modal.rp-desk{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;grid-template-areas:"lcol body" "bot bot";grid-template-rows:auto auto;align-items:start;max-width:1120px!important;width:100%!important;max-height:92vh!important;overflow-y:auto!important;overflow-x:hidden!important}',
+    '#modalOverlay .modal.rp-desk #rpLCol{grid-area:lcol;min-width:0}',
+    '#modalOverlay .modal.rp-desk .modal-img{width:100%!important;min-width:0!important;max-width:none!important;height:auto!important;min-height:0!important;aspect-ratio:auto!important;display:block;position:relative!important}',
+    '#modalOverlay .modal.rp-desk .modal-img>img,#modalOverlay .modal.rp-desk .modal-img img.rp-main{position:static!important;width:100%!important;height:auto!important;max-height:540px;object-fit:contain!important;display:block}',
+    '#modalOverlay .modal.rp-desk .modal-body{grid-area:body;align-self:stretch;overflow:visible!important;max-height:none!important;padding:28px 32px 24px!important;border-left:1px solid var(--border,#2a2a2a)}',
+    '#modalOverlay .modal.rp-desk #rpLeft{padding:4px 26px 24px}',
+    '#modalOverlay .modal.rp-desk #rpLeft .rp-sec:first-child{border-top:0}',
+    '#modalOverlay .modal.rp-desk #rpBottom{grid-area:bot;padding:4px 32px 30px;border-top:1px solid var(--border,#2a2a2a)}',
+    '#modalOverlay .modal.rp-desk #rpBottom .rp-sec{border-top:0}',
+    '#modalOverlay .modal.rp-desk #rpBottom .rp-sim a{flex:0 0 160px}#modalOverlay .modal.rp-desk #rpBottom .rp-sim img{height:140px}',
+    '#modalOverlay .modal.rp-desk #rpBottom .reviews-section{margin-top:18px;border-top:1px solid var(--border,#2a2a2a);padding-top:16px}',
+    '#modalOverlay .modal.rp-desk #rpBottom .review-list{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}',
+    '#modalOverlay .modal.rp-desk #rpBottom .review-list>div[style*="text-align:center"]{grid-column:1/-1}',
+    '#modalOverlay .modal.rp-desk .modal-zoom-btn{display:none!important}',
+    '}'
   ].join('');
   document.head.appendChild(st);
 
@@ -215,6 +232,39 @@
     if (b) { b.classList.toggle('rp-dis', isOut(p)); b.disabled = isOut(p); if (!b.dataset.html) b.dataset.html = b.innerHTML; b.innerHTML = isOut(p) ? 'TÜKENDİ' : b.dataset.html; }
   }
 
+  /* ───────── Yerleşim: bilgisayarda sağlı sollu, telefonda alt alta ───────── */
+  var DESK = window.matchMedia('(min-width: 769px)');
+  function rpPlace() {
+    var m = document.querySelector('#modalOverlay .modal'), mb = m && m.querySelector('.modal-body');
+    if (!m || !mb) return;
+    var ex = document.getElementById('rpExtra'), lf = document.getElementById('rpLeft'), sm = document.getElementById('rpSim');
+    var rev = m.querySelector('.reviews-section');
+    var bot = document.getElementById('rpBottom');
+    var img = document.getElementById('modalImg'), lc = document.getElementById('rpLCol');
+    if (DESK.matches) {
+      if (!bot) { bot = document.createElement('div'); bot.id = 'rpBottom'; }
+      if (!lc) { lc = document.createElement('div'); lc.id = 'rpLCol'; }
+      m.insertBefore(lc, m.firstChild);
+      if (img) lc.appendChild(img);
+      if (lf) lc.appendChild(lf);
+      m.appendChild(bot);
+      if (sm) bot.appendChild(sm);
+      if (rev) bot.appendChild(rev);
+      m.classList.add('rp-desk');
+    } else {
+      // telefonda eski sıra: set → benzer → boyut → bilgiler → yorumlar (hepsi kaydırılan gövdede)
+      if (ex) mb.appendChild(ex);
+      if (sm) mb.appendChild(sm);
+      if (lf) mb.appendChild(lf);
+      if (rev) mb.appendChild(rev);
+      if (img) m.insertBefore(img, m.firstChild);
+      if (bot) bot.remove();
+      if (lc) lc.remove();
+      m.classList.remove('rp-desk');
+    }
+  }
+  try { DESK.addEventListener('change', rpPlace); } catch (e) { try { DESK.addListener(rpPlace); } catch (e2) {} }
+
   /* ───────── openModal sarmalayıcı ───────── */
   var origOpen = window.openModal;
   window.openModal = function (id) {
@@ -226,15 +276,19 @@
       loadCamps();
       var old = document.getElementById('rpExtra'); if (old) old.remove();
       var sims = similar(p, 8);
+      ['rpLeft', 'rpSim'].forEach(function (id) { var o = document.getElementById(id); if (o) o.remove(); });
       var ex = document.createElement('div'); ex.id = 'rpExtra';
-      ex.innerHTML = setBlock(p, sims) + similarBlock(sims) + sizeViz(p) + infoBlock(p);
-      var rev = document.querySelector('#modalOverlay .reviews-section');
-      if (rev) rev.parentNode.insertBefore(ex, rev); else { var mb = document.querySelector('#modalOverlay .modal-body'); if (mb) mb.appendChild(ex); }
-      ex.addEventListener('click', function (e) {
+      ex.innerHTML = setBlock(p, sims);
+      var lf = document.createElement('div'); lf.id = 'rpLeft'; lf.innerHTML = sizeViz(p) + infoBlock(p);
+      var sm = document.createElement('div'); sm.id = 'rpSim'; sm.innerHTML = similarBlock(sims);
+      var mb0 = document.querySelector('#modalOverlay .modal-body'); if (mb0) mb0.appendChild(ex);
+      document.querySelector('#modalOverlay .modal').appendChild(lf); document.querySelector('#modalOverlay .modal').appendChild(sm);
+      rpPlace();
+      [ex, sm].forEach(function (box) { box.addEventListener('click', function (e) {
         var a = e.target.closest && e.target.closest('[data-open]');
         if (a) { e.preventDefault(); var mid = a.getAttribute('data-open'); window.openModal(mid); var m = document.querySelector('#modalOverlay .modal'); if (m) m.scrollTop = 0; var ov = document.getElementById('modalOverlay'); if (ov) ov.scrollTop = 0; return; }
         if (e.target.id === 'rpSetBtn') addSet();
-      });
+      }); });
     } catch (e) { console.warn('[urun-ek]', e); }
   };
 

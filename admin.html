@@ -454,7 +454,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     </nav>
     <div class="sidebar-bottom">
       <div style="font-size:11px;color:var(--muted2);margin-bottom:12px;" id="adminEmail"></div>
-      <button onclick="openChangelog()" style="width:100%;margin-bottom:8px;background:transparent;border:1px solid var(--border);color:var(--accent);padding:8px;font-family:'Barlow Condensed',sans-serif;font-weight:600;letter-spacing:1px;cursor:pointer;">&#10024; YENİLİKLER · v5.7</button>
+      <button onclick="openChangelog()" style="width:100%;margin-bottom:8px;background:transparent;border:1px solid var(--border);color:var(--accent);padding:8px;font-family:'Barlow Condensed',sans-serif;font-weight:600;letter-spacing:1px;cursor:pointer;">&#10024; YENİLİKLER · v5.8</button>
       <button class="logout-btn" onclick="doLogout()">ÇIKIŞ YAP</button>
     </div>
   </aside>
@@ -7604,6 +7604,8 @@ function saveMarquee() {
   <div class="modal-box" style="max-width:560px;">
     <div class="modal-hdr"><h3>&#10024; SÜRÜM NOTLARI</h3><button class="modal-x" onclick="closeModal('changelogModal')">&times;</button></div>
     <div class="modal-body" style="max-height:70vh;overflow:auto;font-size:13px;line-height:1.6;">
+      <b style="color:var(--accent)">v5.8 · 30 Kasım 2026</b>
+      <ul style="margin:6px 0 14px 18px"><li>Ürün penceresi bilgisayarda sağlı sollu: solda fotoğraf + gerçek boyut + ürün bilgileri, sağda ad/fiyat/arka yüzey/Sepete ekle/set; altta tam genişlikte benzer ürünler ve iki sütunlu yorumlar. Pencere 1120 px'e genişledi, aşağı kaydırma yaklaşık yarıya indi. "Tam Ekran Gör" düğmesi bilgisayarda kaldırıldı (fotoğrafa tıklamak yeterli). Ürünler, Şapka, Tişört-Sweatshirt, Çanta-Anahtarlık sayfaları; telefon görünümü aynı</li></ul>
       <b style="color:var(--accent)">v5.7 · 30 Kasım 2026</b>
       <ul style="margin:6px 0 14px 18px"><li><b>Admin paneli telefona uyarlandı:</b> sol menü ☰ ile açılan çekmece (seçince kapanır); altta sabit çubuk: Panel · Siparişler · Üretim · Kargo · Menü (bekleyen sayılar rozet olarak; Menü rozeti = mesaj + yorum + dijital + hata)</li><li>Tüm tablolar (siparişler, kargo, müşteriler, üyeler, yorumlar, ürünler…) telefonda kart görünümünde: her satır bir kart, her bilginin yanında başlığı</li><li>Pencereler (sipariş detayı, toplu işlemler…) telefonda alttan açılır, tam genişlik; kutulara dokununca iPhone yakınlaştırma yapmaz; sayfa değişince başa kayar</li><li>Sayfa başlıkları Türkçe (CALCULATOR / PAYMENTS yerine Fiyat Hesaplayıcı / Ödemeler); İstatistik dönem düğmeleri taşmıyor</li><li>Bilgisayar görünümü değişmedi</li></ul>
       <b style="color:var(--accent)">v5.6 · 29 Kasım 2026</b>
