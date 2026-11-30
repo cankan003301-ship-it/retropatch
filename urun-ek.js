@@ -64,26 +64,71 @@
     '#lbImg.rp-z{transform:scale(2.5);cursor:zoom-out}',
     '.rp-lbn{position:absolute;top:50%;transform:translateY(-50%);z-index:5;background:rgba(0,0,0,.6);color:#fff;border:1px solid #444;width:42px;height:56px;font-size:24px;cursor:pointer}',
     '.rp-lbn.p{left:8px}.rp-lbn.n{right:8px}',
-    '.rp-lbh{text-align:center;font-size:11px;color:#888;margin-top:6px;letter-spacing:1px}',
-    /* bilgisayar: sağlı sollu düzen */
-    '@media(min-width:769px){',
-    '#modalOverlay .modal.rp-desk{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;grid-template-areas:"lcol body" "bot bot";grid-template-rows:auto auto;align-items:start;max-width:1120px!important;width:100%!important;max-height:92vh!important;overflow-y:auto!important;overflow-x:hidden!important}',
-    '#modalOverlay .modal.rp-desk #rpLCol{grid-area:lcol;min-width:0}',
-    '#modalOverlay .modal.rp-desk .modal-img{width:100%!important;min-width:0!important;max-width:none!important;height:auto!important;min-height:0!important;aspect-ratio:auto!important;display:block;position:relative!important}',
-    '#modalOverlay .modal.rp-desk .modal-img>img,#modalOverlay .modal.rp-desk .modal-img img.rp-main{position:static!important;width:100%!important;height:auto!important;max-height:540px;object-fit:contain!important;display:block}',
-    '#modalOverlay .modal.rp-desk .modal-body{grid-area:body;align-self:stretch;overflow:visible!important;max-height:none!important;padding:28px 32px 24px!important;border-left:1px solid var(--border,#2a2a2a)}',
-    '#modalOverlay .modal.rp-desk #rpLeft{padding:4px 26px 24px}',
-    '#modalOverlay .modal.rp-desk #rpLeft .rp-sec:first-child{border-top:0}',
-    '#modalOverlay .modal.rp-desk #rpBottom{grid-area:bot;padding:4px 32px 30px;border-top:1px solid var(--border,#2a2a2a)}',
-    '#modalOverlay .modal.rp-desk #rpBottom .rp-sec{border-top:0}',
-    '#modalOverlay .modal.rp-desk #rpBottom .rp-sim a{flex:0 0 160px}#modalOverlay .modal.rp-desk #rpBottom .rp-sim img{height:140px}',
-    '#modalOverlay .modal.rp-desk #rpBottom .reviews-section{margin-top:18px;border-top:1px solid var(--border,#2a2a2a);padding-top:16px}',
-    '#modalOverlay .modal.rp-desk #rpBottom .review-list{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}',
-    '#modalOverlay .modal.rp-desk #rpBottom .review-list>div[style*="text-align:center"]{grid-column:1/-1}',
-    '#modalOverlay .modal.rp-desk .modal-zoom-btn{display:none!important}',
-    '}'
+    '.rp-lbh{text-align:center;font-size:11px;color:#888;margin-top:6px;letter-spacing:1px}'
   ].join('');
   document.head.appendChild(st);
+  var st2 = document.createElement('style');
+  st2.textContent = '@media(min-width:769px){' + [
+    '#modalOverlay{padding:24px!important}',
+    '#modalOverlay .modal.rp-desk{display:grid!important;grid-template-columns:minmax(0,46fr) minmax(0,54fr)!important;grid-template-areas:"lcol body" "bot bot";align-items:start;max-width:1040px!important;width:100%!important;max-height:calc(100vh - 48px)!important;overflow-y:auto!important;overflow-x:hidden!important;border-radius:18px;border-color:rgba(200,169,110,.22)!important;box-shadow:0 40px 120px rgba(0,0,0,.7)}',
+    '#modalOverlay .modal.rp-desk #rpLCol{grid-area:lcol;min-width:0;padding:18px 0 18px 18px}',
+    '#modalOverlay .modal.rp-desk .modal-img{width:100%!important;min-width:0!important;max-width:none!important;height:auto!important;min-height:0!important;aspect-ratio:auto!important;display:block!important;position:relative!important;border-radius:14px;background:#151515!important;overflow:hidden}',
+    '#modalOverlay .modal.rp-desk .modal-img>img,#modalOverlay .modal.rp-desk .modal-img img.rp-main{position:static!important;width:100%!important;height:auto!important;max-height:500px;object-fit:contain!important;display:block;margin:0 auto}',
+    '#modalOverlay .modal.rp-desk .modal-img .modal-zoom-hint{bottom:auto!important;top:12px;right:12px}',
+    '#modalOverlay .modal.rp-desk #rpLCol .rp-size{margin-top:12px;padding:14px 16px;border:1px solid rgba(255,255,255,.07);border-radius:14px;background:rgba(255,255,255,.02)}',
+    '#modalOverlay .modal.rp-desk #rpLCol .rp-size>b{margin-bottom:6px}',
+    '#modalOverlay .modal.rp-desk #rpLCol .rp-size>svg{max-width:300px;margin:0 auto}',
+    '#modalOverlay .modal.rp-desk #rpLCol .rp-size div{text-align:center}',
+    '#modalOverlay .modal.rp-desk .modal-img .rp-thumbs{flex:0 0 auto;width:100%;background:rgba(0,0,0,.35);justify-content:center}',
+    '#modalOverlay .modal.rp-desk .modal-img .rp-thumbs img{width:48px!important;height:48px!important;border-radius:8px}',
+    '#modalOverlay .modal.rp-desk .modal-zoom-hint{border-radius:99px;bottom:12px;right:12px}',
+    '#modalOverlay .modal.rp-desk .modal-body{grid-area:body;overflow:visible!important;max-height:none!important;padding:26px 28px 18px!important;min-width:0}',
+    '#modalOverlay .modal.rp-desk .modal-close{top:14px!important;right:14px!important;width:36px!important;height:36px!important;border-radius:50%;z-index:6}',
+    '#modalOverlay .modal.rp-desk .modal-cat{margin-bottom:4px}',
+    '#modalOverlay .modal.rp-desk .modal-name{font-size:34px!important;line-height:1.05;margin:0 40px 8px 0!important;letter-spacing:1.5px}',
+    '#modalOverlay .modal.rp-desk .modal-desc{margin-bottom:12px!important;font-size:13px}',
+    /* özellik tablosu → küçük etiketler */
+    '#modalOverlay .modal.rp-desk .modal-specs{display:flex;flex-wrap:wrap;gap:6px;border:0!important;padding:0!important;margin:0 0 16px!important}',
+    '#modalOverlay .modal.rp-desk .modal-spec{display:inline-flex;align-items:center;gap:6px;padding:5px 11px!important;border-radius:99px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);font-size:12px}',
+    '#modalOverlay .modal.rp-desk .modal-spec:nth-child(2),#modalOverlay .modal.rp-desk .modal-spec:nth-child(4){display:none}',
+    '#modalOverlay .modal.rp-desk .modal-spec-key{font-size:10px;letter-spacing:1px;text-transform:uppercase}',
+    /* fiyat + stok yan yana */
+    '#modalOverlay .modal.rp-desk .modal-price{display:inline-block;font-size:44px!important;line-height:1;margin:0 14px 0 0!important;vertical-align:middle}',
+    '#modalOverlay .modal.rp-desk #rpStock{display:inline-flex!important;vertical-align:middle;margin:0!important;padding:6px 12px;border-radius:99px;background:rgba(46,204,113,.08)}',
+    '#modalOverlay .modal.rp-desk #rpStock.low{background:rgba(243,156,18,.1)}#modalOverlay .modal.rp-desk #rpStock.out{background:rgba(230,57,70,.1)}',
+    '#modalOverlay .modal.rp-desk #rpStock small{display:none}',
+    '#modalOverlay .modal.rp-desk .rp-ship-note{margin:10px 0 16px!important}',
+    /* arka yüzey: yuvarlak segment */
+    '#modalOverlay .modal.rp-desk .back-opt{border-radius:12px;padding:9px 4px!important;line-height:1.25}',
+    '#modalOverlay .modal.rp-desk .back-opt small{opacity:.75}',
+    '#modalOverlay .modal.rp-desk .modal-order-btn{border-radius:12px;min-height:52px;font-size:20px!important;box-shadow:0 10px 26px rgba(200,169,110,.25)}',
+    '#modalOverlay .modal.rp-desk #modalFavBtn{border-radius:12px;width:52px!important;height:52px!important;align-self:stretch}',
+    '#modalOverlay .modal.rp-desk .modal-zoom-btn{display:none!important}',
+    '#rpTrust{display:flex;flex-wrap:wrap;gap:6px 14px;margin:12px 0 4px;font-size:12px;color:var(--muted,#999)}',
+    '#modalOverlay .modal.rp-desk #rpExtra .rp-sec{margin-top:16px;padding:14px;border:1px solid rgba(255,255,255,.07);border-radius:14px;background:rgba(255,255,255,.02)}',
+    '#modalOverlay .modal.rp-desk #rpExtra .rp-set img{width:52px;height:52px;border-radius:8px}',
+    '#modalOverlay .modal.rp-desk #rpExtra .rp-set-f button{border-radius:10px}',
+    /* alt: sekmeler + benzer ürünler */
+    '#modalOverlay .modal.rp-desk #rpBottom{grid-area:bot;padding:6px 18px 20px;min-width:0}',
+    '.rp-tabs{border:1px solid rgba(255,255,255,.08);border-radius:14px;background:rgba(255,255,255,.015);overflow:hidden}',
+    '.rp-tabh{display:flex;border-bottom:1px solid rgba(255,255,255,.08)}',
+    '.rp-tabh button{flex:1;background:none;border:0;border-bottom:2px solid transparent;color:var(--muted,#888);padding:13px 10px;font:700 12px "Barlow Condensed",sans-serif;letter-spacing:2px;cursor:pointer}',
+    '.rp-tabh button.on{color:var(--accent,#c8a96e);border-bottom-color:var(--accent,#c8a96e);background:rgba(200,169,110,.05)}',
+    '.rp-pane{display:none;padding:16px 18px;max-height:340px;overflow-y:auto}.rp-pane.on{display:block}',
+    '.rp-pane .rp-sec{margin:0!important;border:0!important;padding:0!important}.rp-pane .rp-sec>b{display:none}',
+    '.rp-pane .rp-info{grid-template-columns:140px 1fr;font-size:13px;gap:8px 18px}',
+    '.rp-pane .rp-size{display:flex;align-items:center;gap:24px}.rp-pane .rp-size>svg{max-width:320px}',
+    '.rp-pane .reviews-section{margin:0!important;padding:0!important;border:0!important}.rp-pane .reviews-title{display:none}',
+    '.rp-pane .review-list{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}',
+    '.rp-pane .review-list>div[style*="text-align:center"]{grid-column:1/-1}',
+    '#modalOverlay .modal.rp-desk #rpSim .rp-sec{margin-top:14px;border:0;padding:0}',
+    '#modalOverlay .modal.rp-desk #rpSim .rp-sim{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;overflow:hidden}',
+    '#modalOverlay .modal.rp-desk #rpSim .rp-sim a{border-radius:10px;overflow:hidden}',
+    '#modalOverlay .modal.rp-desk #rpSim .rp-sim a:nth-child(n+7){display:none}',
+    '#modalOverlay .modal.rp-desk #rpSim .rp-sim img{height:auto;aspect-ratio:1/1}'
+  ].join('') + '}';
+  document.head.appendChild(st2);
+
 
   /* ───────── Galeri ───────── */
   var gal = [], gi = 0;
@@ -238,28 +283,47 @@
     var m = document.querySelector('#modalOverlay .modal'), mb = m && m.querySelector('.modal-body');
     if (!m || !mb) return;
     var ex = document.getElementById('rpExtra'), lf = document.getElementById('rpLeft'), sm = document.getElementById('rpSim');
-    var rev = m.querySelector('.reviews-section');
-    var bot = document.getElementById('rpBottom');
-    var img = document.getElementById('modalImg'), lc = document.getElementById('rpLCol');
+    var rev = m.querySelector('.reviews-section'), img = document.getElementById('modalImg');
+    var lc = document.getElementById('rpLCol'), bot = document.getElementById('rpBottom');
+    var secs = lf ? lf.querySelectorAll('.rp-sec') : [];
+    var sizeSec = lf && lf.querySelector('.rp-size'), infoSec = [].filter.call(secs, function (x) { return !x.classList.contains('rp-size'); })[0];
     if (DESK.matches) {
-      if (!bot) { bot = document.createElement('div'); bot.id = 'rpBottom'; }
       if (!lc) { lc = document.createElement('div'); lc.id = 'rpLCol'; }
-      m.insertBefore(lc, m.firstChild);
-      if (img) lc.appendChild(img);
-      if (lf) lc.appendChild(lf);
-      m.appendChild(bot);
+      if (!bot) { bot = document.createElement('div'); bot.id = 'rpBottom'; }
+      m.insertBefore(lc, m.firstChild); if (img) lc.appendChild(img);
+      if (sizeSec) lc.appendChild(sizeSec);
+      m.appendChild(bot); bot.innerHTML = '';
+      // güven rozetleri (Sepete ekle'nin altına)
+      var tr = document.getElementById('rpTrust');
+      if (!tr) { tr = document.createElement('div'); tr.id = 'rpTrust'; tr.innerHTML = '<span>🚚 1–2 iş gününde kargoda</span><span>🔁 Hatalı üründe ücretsiz değişim</span><span>🔒 Güvenli ödeme</span>'; }
+      var row = mb.querySelector('.modal-order-btn'); row = row && row.parentElement;
+      if (row) row.insertAdjacentElement('afterend', tr);
+      // sekmeler
+      var p = cur() || {}, nrev = parseInt(p.reviews, 10) || 0;
+      var tabs = [['info', 'ÜRÜN BİLGİLERİ', infoSec], ['rev', 'YORUMLAR' + (nrev ? ' (' + nrev + ')' : ''), rev]].filter(function (t) { return t[2]; });
+      var tb = document.createElement('div'); tb.className = 'rp-tabs';
+      tb.innerHTML = '<div class="rp-tabh">' + tabs.map(function (t, k) { return '<button type="button" data-t="' + t[0] + '"' + (k ? '' : ' class="on"') + '>' + t[1] + '</button>'; }).join('') + '</div>';
+      tabs.forEach(function (t, k) { var pn = document.createElement('div'); pn.className = 'rp-pane' + (k ? '' : ' on'); pn.setAttribute('data-t', t[0]); pn.appendChild(t[2]); tb.appendChild(pn); });
+      tb.querySelector('.rp-tabh').addEventListener('click', function (e) {
+        var b = e.target.closest('button'); if (!b) return;
+        tb.querySelectorAll('.rp-tabh button').forEach(function (x) { x.classList.toggle('on', x === b); });
+        tb.querySelectorAll('.rp-pane').forEach(function (x) { x.classList.toggle('on', x.getAttribute('data-t') === b.getAttribute('data-t')); });
+      });
+      bot.appendChild(tb);
       if (sm) bot.appendChild(sm);
-      if (rev) bot.appendChild(rev);
+      if (lf) lf.remove();
       m.classList.add('rp-desk');
     } else {
-      // telefonda eski sıra: set → benzer → boyut → bilgiler → yorumlar (hepsi kaydırılan gövdede)
+      // telefonda eski sıra: set → benzer → boyut → bilgiler → yorumlar
+      if (img) m.insertBefore(img, m.firstChild);
       if (ex) mb.appendChild(ex);
       if (sm) mb.appendChild(sm);
-      if (lf) mb.appendChild(lf);
+      if (!lf) { lf = document.createElement('div'); lf.id = 'rpLeft'; }
+      if (sizeSec) lf.appendChild(sizeSec); if (infoSec) lf.appendChild(infoSec);
+      mb.appendChild(lf);
       if (rev) mb.appendChild(rev);
-      if (img) m.insertBefore(img, m.firstChild);
-      if (bot) bot.remove();
-      if (lc) lc.remove();
+      var t2 = document.getElementById('rpTrust'); if (t2) t2.remove();
+      if (bot) bot.remove(); if (lc) lc.remove();
       m.classList.remove('rp-desk');
     }
   }
