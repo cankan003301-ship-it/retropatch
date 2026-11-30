@@ -296,7 +296,7 @@
     if (DESK.matches) {
       if (!lc) { lc = document.createElement('div'); lc.id = 'rpLCol'; }
       if (!bot) { bot = document.createElement('div'); bot.id = 'rpBottom'; }
-      m.insertBefore(lc, m.firstChild); if (img) lc.appendChild(img);
+      m.insertBefore(lc, m.firstChild); if (img) lc.insertBefore(img, lc.firstChild);
       if (sizeSec) lc.appendChild(sizeSec);
       m.appendChild(bot); bot.innerHTML = '';
       // güven rozetleri (Sepete ekle'nin altına)
@@ -365,6 +365,10 @@
       loadCamps();
       var old = document.getElementById('rpExtra'); if (old) old.remove();
       var sims = similar(p, 8);
+      // önceki ürünün parçalarını temizle (yorumlar bölümü korunur, gövdeye geri alınır)
+      var mbC = document.querySelector('#modalOverlay .modal-body'), revC = document.querySelector('#modalOverlay .reviews-section');
+      if (mbC && revC && revC.parentNode !== mbC) mbC.appendChild(revC);
+      document.querySelectorAll('#modalOverlay .rp-tabs, #rpStats, #rpLCol .rp-sec, #modalOverlay .modal-body > .rp-sec').forEach(function (o) { o.remove(); });
       ['rpLeft', 'rpSim'].forEach(function (id) { var o = document.getElementById(id); if (o) o.remove(); });
       var ex = document.createElement('div'); ex.id = 'rpExtra';
       ex.innerHTML = setBlock(p, sims);

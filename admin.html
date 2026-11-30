@@ -454,7 +454,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     </nav>
     <div class="sidebar-bottom">
       <div style="font-size:11px;color:var(--muted2);margin-bottom:12px;" id="adminEmail"></div>
-      <button onclick="openChangelog()" style="width:100%;margin-bottom:8px;background:transparent;border:1px solid var(--border);color:var(--accent);padding:8px;font-family:'Barlow Condensed',sans-serif;font-weight:600;letter-spacing:1px;cursor:pointer;">&#10024; YENİLİKLER · v6.0</button>
+      <button onclick="openChangelog()" style="width:100%;margin-bottom:8px;background:transparent;border:1px solid var(--border);color:var(--accent);padding:8px;font-family:'Barlow Condensed',sans-serif;font-weight:600;letter-spacing:1px;cursor:pointer;">&#10024; YENİLİKLER · v6.1</button>
       <button class="logout-btn" onclick="doLogout()">ÇIKIŞ YAP</button>
     </div>
   </aside>
@@ -7604,6 +7604,8 @@ function saveMarquee() {
   <div class="modal-box" style="max-width:560px;">
     <div class="modal-hdr"><h3>&#10024; SÜRÜM NOTLARI</h3><button class="modal-x" onclick="closeModal('changelogModal')">&times;</button></div>
     <div class="modal-body" style="max-height:70vh;overflow:auto;font-size:13px;line-height:1.6;">
+      <b style="color:var(--accent)">v6.1 · 30 Kasım 2026</b>
+      <ul style="margin:6px 0 14px 18px"><li>Düzeltme: ürün penceresinde art arda ürün açınca (ör. benzer ürünlere tıklayınca) Ürün Bilgileri ve Gerçek Boyut kutuları birikip 2–3 kez görünüyordu, fotoğraf da aşağı kayıyordu. Artık her açılışta önceki ürünün bölümleri temizleniyor</li></ul>
       <b style="color:var(--accent)">v6.0 · 30 Kasım 2026</b>
       <ul style="margin:6px 0 14px 18px"><li>Ürün penceresi (bilgisayar): satış/yorum/favori sayaçları üstten kalktı, sağ sütunda sekmelerin üstüne ince satır olarak geldi (sıfır olanlar yazılmaz). Ürün Bilgileri | Yorumlar sekmeleri sağ sütuna taşındı, sağdaki boşluk doldu. Otomatik denge: fotoğraf yataysa "Set olarak al" sol sütuna, gerçek boyutun altına geçer</li><li>Düzeltme: Şapka, Tişört-Sweatshirt, Çanta-Anahtarlık sayfalarında tükenmiş ürünün "Sepete ekle" düğmesi pasif olmuyordu; artık "TÜKENDİ" yazıyor ve eklenmiyor</li></ul>
       <b style="color:var(--accent)">v5.9 · 30 Kasım 2026</b>
