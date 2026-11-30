@@ -210,6 +210,58 @@
     .heatmap{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;}
     .hm-cell{aspect-ratio:1;border-radius:2px;transition:opacity .2s;cursor:default;position:relative;}
     .hm-cell:hover::after{content:attr(data-tip);position:absolute;top:-28px;left:50%;transform:translateX(-50%);background:#000;color:var(--accent);font-family:'Barlow Condensed',sans-serif;font-size:10px;padding:2px 7px;white-space:nowrap;border:1px solid var(--border);z-index:10;}
+
+    /* ═════════ TELEFON (v5.7) ═════════ */
+    .adm-burger,.adm-tabs,.adm-ov{display:none}
+    @media(max-width:900px){
+      html,body{overflow-x:hidden}
+      .sidebar{width:min(84vw,300px);transform:translateX(-102%);transition:transform .25s ease;z-index:400;box-shadow:20px 0 60px rgba(0,0,0,.6)}
+      body.adm-nav .sidebar{transform:none}
+      .adm-ov{display:block;position:fixed;inset:0;z-index:390;background:rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:opacity .25s}
+      body.adm-nav .adm-ov{opacity:1;pointer-events:auto}
+      .sidebar .nav-item{padding-top:12px;padding-bottom:12px}
+      .main{margin-left:0!important}
+      .topbar{padding:0 12px!important;height:54px;gap:10px}
+      .topbar-title{font-size:20px!important;letter-spacing:2px!important;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .topbar-time{display:none}.topbar-right{gap:8px}
+      .adm-burger{display:flex;flex-direction:column;justify-content:center;gap:5px;width:40px;height:40px;background:none;border:0;padding:8px;cursor:pointer;flex-shrink:0}
+      .adm-burger span{display:block;height:2px;background:var(--text);border-radius:2px}
+      .adm-tabs{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:350;background:rgba(10,10,10,.97);border-top:1px solid var(--border);padding:5px 4px calc(5px + env(safe-area-inset-bottom));backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+      .adm-tabs button{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;color:var(--muted);padding:6px 0;border-radius:10px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+      .adm-tabs button .ic{font-size:21px;width:21px;height:21px}.adm-tabs i{font-style:normal;font-size:10.5px;letter-spacing:.3px}
+      .adm-tabs button.on{color:var(--accent);background:rgba(200,169,110,.1)}
+      .adm-bd{position:absolute;top:2px;left:calc(50% + 6px);min-width:16px;height:16px;padding:0 4px;border-radius:99px;background:#e74c3c;color:#fff;font:700 9px/16px 'Barlow',sans-serif;display:none}
+      .adm-bd.on{display:block}
+      .page{padding:14px 12px calc(84px + env(safe-area-inset-bottom))!important}
+      .section-hdr{flex-wrap:wrap;gap:10px}
+      .stat-grid,.kpi-row{grid-template-columns:repeat(2,1fr)!important;gap:8px!important}
+      .stat-card{padding:14px!important}.stat-value{font-size:30px!important}
+      .stats-grid2,.stats-grid3,.charts-row,.settings-grid{grid-template-columns:1fr!important}
+      .page [style*="grid-template-columns"]:not(.stat-grid):not(.kpi-row){grid-template-columns:1fr!important}
+      .page [style*="min-width:"]{min-width:0!important}
+      input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),select,textarea{font-size:16px!important;max-width:100%}
+      .modal-ov{padding:0!important;align-items:flex-end!important}
+      .modal-box{max-width:none!important;width:100%!important;max-height:92vh!important;border-radius:18px 18px 0 0;padding-bottom:env(safe-area-inset-bottom)}
+      .period-btn{flex:1 1 auto}.period-btn,.ord-tab{white-space:nowrap}
+      .page :has(>.period-btn){flex-wrap:wrap!important;gap:6px!important}
+      .ord-tab{padding:9px 12px!important;font-size:11px!important;letter-spacing:1px!important}
+      /* Tablolar → kartlar */
+      .tbl-wrap{background:none!important;border:0!important;overflow:visible!important}
+      table.rpm thead{display:none}
+      table.rpm,table.rpm tbody{display:block;width:100%;min-width:0!important}
+      table.rpm tr{display:block;background:var(--bg2);border:1px solid var(--border);border-radius:14px;margin:0 0 10px;padding:6px 14px}
+      table.rpm td{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 0!important;border:0!important;border-bottom:1px solid rgba(255,255,255,.05)!important;text-align:right;word-break:break-word;max-width:none!important;white-space:normal!important}
+      table.rpm td:last-child{border-bottom:0!important}
+      table.rpm td::before{content:attr(data-l);flex-shrink:0;max-width:40%;text-align:left;font:600 10px 'Barlow',sans-serif;letter-spacing:1.4px;text-transform:uppercase;color:var(--muted)}
+      table.rpm td[data-l=""]::before,table.rpm td:not([data-l])::before{display:none}
+      table.rpm td[data-l=""],table.rpm td:not([data-l]){justify-content:flex-end}
+      table.rpm td:empty{display:none}
+      table.rpm td[colspan]{display:block;text-align:center}
+      table.rpm td{flex-wrap:wrap}table.rpm td>*{max-width:100%;min-width:0}
+      table.rpm td>div,table.rpm td>select{max-width:100%}
+      table.rpm td select{width:auto}
+      table.rpm tr td:first-child{font-weight:700}
+    }
     @media(max-width:1024px){.kpi-row{grid-template-columns:repeat(2,1fr);}.stats-grid2{grid-template-columns:1fr;}.stats-grid3{grid-template-columns:1fr 1fr;}}
 
     /* TOAST */
@@ -402,13 +454,22 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     </nav>
     <div class="sidebar-bottom">
       <div style="font-size:11px;color:var(--muted2);margin-bottom:12px;" id="adminEmail"></div>
-      <button onclick="openChangelog()" style="width:100%;margin-bottom:8px;background:transparent;border:1px solid var(--border);color:var(--accent);padding:8px;font-family:'Barlow Condensed',sans-serif;font-weight:600;letter-spacing:1px;cursor:pointer;">&#10024; YENİLİKLER · v5.6</button>
+      <button onclick="openChangelog()" style="width:100%;margin-bottom:8px;background:transparent;border:1px solid var(--border);color:var(--accent);padding:8px;font-family:'Barlow Condensed',sans-serif;font-weight:600;letter-spacing:1px;cursor:pointer;">&#10024; YENİLİKLER · v5.7</button>
       <button class="logout-btn" onclick="doLogout()">ÇIKIŞ YAP</button>
     </div>
   </aside>
 
+  <div class="adm-ov" id="admOv" onclick="admNav(false)"></div>
+  <nav class="adm-tabs" id="admTabs">
+    <button data-p="dashboard" onclick="admGo('dashboard')"><svg class=ic><use href=#i-bars></use></svg><i>Panel</i></button>
+    <button data-p="orders" onclick="admGo('orders')"><svg class=ic><use href=#i-cart></use></svg><i>Siparişler</i><b class="adm-bd" id="tabBdOrders"></b></button>
+    <button data-p="board" onclick="admGo('board')"><svg class=ic><use href=#i-factory></use></svg><i>Üretim</i><b class="adm-bd" id="tabBdBoard"></b></button>
+    <button data-p="cargo" onclick="admGo('cargo')"><svg class=ic><use href=#i-truck></use></svg><i>Kargo</i></button>
+    <button data-p="_menu" onclick="admNav(true)"><svg class=ic viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg><i>Menü</i><b class="adm-bd" id="tabBdMenu"></b></button>
+  </nav>
   <div class="main">
     <div class="topbar">
+      <button class="adm-burger" onclick="admNav(true)" aria-label="Menü"><span></span><span></span><span></span></button>
       <div class="topbar-title" id="pageTitle">DASHBOARD</div>
       <div class="topbar-right">
         <div class="live-badge"><div class="live-dot"></div>CANLI</div>
@@ -4797,14 +4858,48 @@ function changePass() {
 }
 
 // ============ UTILS ============
+// ═════════ TELEFON: menü çekmecesi, alt çubuk, tablo→kart (v5.7) ═════════
+function admNav(open) { document.body.classList.toggle('adm-nav', !!open); }
+function admGo(name) {
+  showPage(name);
+  const nav = [...document.querySelectorAll('.sidebar .nav-item')].find(n => (n.getAttribute('onclick') || '').includes("'" + name + "'"));
+  if (nav) nav.classList.add('active');
+}
+function admSync() {
+  const cur = (document.querySelector('.page.active') || {}).id || '';
+  document.querySelectorAll('#admTabs button').forEach(b => b.classList.toggle('on', cur === 'page-' + b.dataset.p || (b.dataset.p === '_menu' && !['dashboard', 'orders', 'board', 'cargo'].some(p => cur === 'page-' + p))));
+  const bd = (id, src) => { const t = document.getElementById(id), s = document.getElementById(src); const v = s && s.style.display !== 'none' ? (s.textContent || '').trim() : ''; if (t) { t.textContent = v; t.classList.toggle('on', !!v && v !== '0'); } };
+  bd('tabBdOrders', 'badgeOrders'); bd('tabBdBoard', 'badgeBoard');
+  const other = ['badgeMsg', 'badgeReviews', 'badgeDigital', 'badgeErr'].reduce((t, id) => { const s = document.getElementById(id); return t + (s && s.style.display !== 'none' ? (parseInt(s.textContent, 10) || 0) : 0); }, 0);
+  const m = document.getElementById('tabBdMenu'); if (m) { m.textContent = other || ''; m.classList.toggle('on', other > 0); }
+}
+function admLabelTables() {
+  document.querySelectorAll('#app table').forEach(t => {
+    const hr = t.tHead && t.tHead.rows[t.tHead.rows.length - 1]; if (!hr) return;
+    if (!t.classList.contains('rpm')) t.classList.add('rpm');
+    const lb = [...hr.cells].flatMap(c => Array(c.colSpan || 1).fill((c.textContent || '').trim()));
+    [...t.tBodies].forEach(tb => [...tb.rows].forEach(r => { let i = 0; [...r.cells].forEach(c => { const l = lb[i] || ''; if (c.dataset.l !== l && !(c.colSpan > 1)) c.dataset.l = l; i += c.colSpan || 1; }); }));
+  });
+}
+(function () {
+  let tm = 0;
+  const run = () => { tm = 0; try { admLabelTables(); admSync(); } catch (e) {} };
+  const mo = new MutationObserver(() => { if (!tm) tm = setTimeout(run, 120); });
+  const start = () => { const app = document.getElementById('app'); if (app) { mo.observe(app, { childList: true, subtree: true, characterData: true }); run(); } };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+  // menüden bir sayfa seçilince çekmece kapanır
+  document.addEventListener('click', e => { if (e.target.closest('.sidebar .nav-item')) setTimeout(() => admNav(false), 60); });
+})();
 function showPage(name) {
   if (name === 'gallery' || name === 'slides') name = 'media';
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
   document.getElementById('page-'+name).classList.add('active');
-  event.currentTarget?.classList.add('active');
+  try { window.event?.currentTarget?.classList?.add('active'); } catch (e) {}
+  if (window.innerWidth <= 900) window.scrollTo(0, 0);
   const titles = {board:'ÜRETİM PANOSU',customers:'MÜŞTERİLER',dashboard:'DASHBOARD',orders:'SİPARİŞLER',cargo:'KARGO YÖNETİMİ',messages:'MESAJLAR',products:'ÜRÜNLER',members:'ÜYELER',coupons:'KAMPANYA VE KUPONLAR',gallery:'GALERİ YÖNETİMİ',sitemanage:'SİTE YÖNETİMİ',errors:'SİTE HATALARI',settings:'AYARLAR',stats:'İSTATİSTİKLER',reviews:'YORUM YÖNETİMİ',categories:'KATEGORİLER',media:'MEDYA',digital:'DİJİTAL DOSYALAR',announcements:'DUYURULAR'};
-  document.getElementById('pageTitle').textContent = titles[name] || name.toUpperCase();
+  const navTxt = (() => { const n = [...document.querySelectorAll('.sidebar .nav-item')].find(x => (x.getAttribute('onclick') || '').includes("'" + name + "'")); return n ? n.textContent.replace(/\d+/g, '').trim().toLocaleUpperCase('tr-TR') : ''; })();
+  document.getElementById('pageTitle').textContent = titles[name] || navTxt || name.toUpperCase();
   if (name === 'orders') renderOrders('cart', document.getElementById('orderFilter')?.value || 'all');
   if (name === 'products') renderProducts();
   if (name === 'messages') renderMessages();
@@ -7509,6 +7604,8 @@ function saveMarquee() {
   <div class="modal-box" style="max-width:560px;">
     <div class="modal-hdr"><h3>&#10024; SÜRÜM NOTLARI</h3><button class="modal-x" onclick="closeModal('changelogModal')">&times;</button></div>
     <div class="modal-body" style="max-height:70vh;overflow:auto;font-size:13px;line-height:1.6;">
+      <b style="color:var(--accent)">v5.7 · 30 Kasım 2026</b>
+      <ul style="margin:6px 0 14px 18px"><li><b>Admin paneli telefona uyarlandı:</b> sol menü ☰ ile açılan çekmece (seçince kapanır); altta sabit çubuk: Panel · Siparişler · Üretim · Kargo · Menü (bekleyen sayılar rozet olarak; Menü rozeti = mesaj + yorum + dijital + hata)</li><li>Tüm tablolar (siparişler, kargo, müşteriler, üyeler, yorumlar, ürünler…) telefonda kart görünümünde: her satır bir kart, her bilginin yanında başlığı</li><li>Pencereler (sipariş detayı, toplu işlemler…) telefonda alttan açılır, tam genişlik; kutulara dokununca iPhone yakınlaştırma yapmaz; sayfa değişince başa kayar</li><li>Sayfa başlıkları Türkçe (CALCULATOR / PAYMENTS yerine Fiyat Hesaplayıcı / Ödemeler); İstatistik dönem düğmeleri taşmıyor</li><li>Bilgisayar görünümü değişmedi</li></ul>
       <b style="color:var(--accent)">v5.6 · 29 Kasım 2026</b>
       <ul style="margin:6px 0 14px 18px"><li>Hesabım → müşteri "Sipariş fişi (PDF)" kaldırıldı</li><li>Yardım artık ayrı sekme (bilgisayarda sol menü, telefonda Daha menüsü): önce sipariş seçilir (veya "Siparişle ilgili değil"), sonra konu → WhatsApp'ta hazır mesaj; altta sık sorulanlar. Sipariş kartlarındaki yardım düğmeleri kaldırıldı</li><li>Düzeltme: "Son baktığınız ürünler" ana sayfada ve /urun/ sayfalarında bakılan ürünleri kaydetmiyordu, artık tüm sayfalarda kaydediyor; liste boşken "Ürünlere göz at" yönlendirmesi çıkıyor</li></ul>
       <b style="color:var(--accent)">v5.5 · 29 Kasım 2026</b>
