@@ -32,7 +32,9 @@ function feedItem(p) {
   const sizeTxt = size ? (/\d\s*[x×]\s*\d/i.test(size) ? size + ' cm' : size) : '';
   const name = String(p.name || '').replace(/(\s*cm)+\s*$/i, ' cm').trim();
   const title = name + (sizeTxt && !name.includes(size) ? ' ' + sizeTxt : '');
-  const desc = [String(p.desc || '').trim() || (p.name + ' — makine nakışı patch / arma.'), sizeTxt ? 'Ölçü: ' + sizeTxt + '.' : '', BACK_TXT, 'Kenarları overlok, kumaş zemin. Türkiye\'de üretilir; 1–2 iş gününde kargoda.'].filter(Boolean).join(' ');
+  const d0 = String(p.desc || '').trim(), rich = /Arka yüzey/i.test(d0);
+  const desc = (rich ? [d0, 'Türkiye\'de üretilir; 1–2 iş gününde kargoda.']
+    : [d0 || (p.name + ' — makine nakışı patch / arma.'), sizeTxt ? 'Ölçü: ' + sizeTxt + '.' : '', BACK_TXT, 'Kenarları overlok, kumaş zemin. Türkiye\'de üretilir; 1–2 iş gününde kargoda.']).filter(Boolean).join(' ').replace(/\s*\n+\s*/g, ' ');
   const t = (k, v) => v === '' || v == null ? '' : `<g:${k}>${esc(v)}</g:${k}>`;
   return `<item>
 ${t('id', p.id)}

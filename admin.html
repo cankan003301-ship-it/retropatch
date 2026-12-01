@@ -456,7 +456,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     </nav>
     <div class="sidebar-bottom">
       <div style="font-size:11px;color:var(--muted2);margin-bottom:12px;" id="adminEmail"></div>
-      <button onclick="openChangelog()" style="width:100%;margin-bottom:8px;background:transparent;border:1px solid var(--border);color:var(--accent);padding:8px;font-family:'Barlow Condensed',sans-serif;font-weight:600;letter-spacing:1px;cursor:pointer;">&#10024; YENİLİKLER · v6.9</button>
+      <button onclick="openChangelog()" style="width:100%;margin-bottom:8px;background:transparent;border:1px solid var(--border);color:var(--accent);padding:8px;font-family:'Barlow Condensed',sans-serif;font-weight:600;letter-spacing:1px;cursor:pointer;">&#10024; YENİLİKLER · v7.0</button>
       <button class="logout-btn" onclick="doLogout()">ÇIKIŞ YAP</button>
     </div>
   </aside>
@@ -7635,6 +7635,8 @@ function saveMarquee() {
   <div class="modal-box" style="max-width:560px;">
     <div class="modal-hdr"><h3>&#10024; SÜRÜM NOTLARI</h3><button class="modal-x" onclick="closeModal('changelogModal')">&times;</button></div>
     <div class="modal-body" style="max-height:70vh;overflow:auto;font-size:13px;line-height:1.6;">
+      <b style="color:var(--accent)">v7.0 · 1 Aralık 2026</b>
+      <ul style="margin:6px 0 14px 18px"><li><b>258 ürüne yeni açıklama</b> (Google ve müşteriler için): kısa tanıtım + ölçü, teknik, arka yüzey seçenekleri ve kullanım alanı. "Adet fiyatıdır", "2/3/4/6 adet set" ve "hediye patch" notları korundu. Eski açıklamalar her üründe "descOld" alanında yedekli</li><li>Ürün penceresinde açıklamanın satırları artık alt alta görünür</li><li>Kategori düzeltmeleri: Kuromorimine → Anime, Monolith (2) → Oyun, Sırbistan Sırt Yaması → Bayrak; "Static-X Logo Patch" adı düzeltildi</li><li>Google listesinde açıklama sonuna eklenen "arka yüzey" bilgisi artık iki kez yazılmaz</li></ul>
       <b style="color:var(--accent)">v6.9 · 1 Aralık 2026</b>
       <ul style="margin:6px 0 14px 18px"><li><b>Boyut hatası düzeltildi:</b> ürün her kaydedildiğinde boyutun sonuna bir "cm" daha ekleniyordu ("8x8 cm cm cm"). Artık tek "cm" kalır; harfli boyutlar (XXL gibi) "cm" almaz. Mevcut ürünlerdeki tekrarlar temizlendi</li><li><b>Ürün gizleme:</b> ürün düzenleme ekranında "Sitede: Görünür / Gizli" seçeneği. Gizli ürün mağazada, aramada, Google listesinde ve ürün sayfasında görünmez; admin listesinde kırmızı GİZLİ etiketiyle durur</li><li>Ürün düzeltmeleri: "almayınız" yazan 2 ürün gizlendi, Elite açıklaması, yanlış kategorideki ürünler, "Gölgelerin gücü adına" yazımı</li></ul>
       <b style="color:var(--accent)">v6.8 · 1 Aralık 2026</b>
