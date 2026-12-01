@@ -1,6 +1,6 @@
 // api/urun.mjs — /urun/<ad>-<id> adresindeki ürün sayfasını sunucuda üretir (arama motorları için)
 // vercel.json: { "source": "/urun/:slug", "destination": "/api/urun?slug=:slug" }
-import { BASE, productPath, esc, img, allProducts } from './_seo.mjs';
+import { BASE, productPath, catPath, slugify, esc, img, allProducts } from './_seo.mjs';
 import { fb } from './_fb.mjs';
 
 const CAT_PAGES = [
@@ -11,8 +11,50 @@ const CAT_PAGES = [
 function catHref(cat) {
   const c = String(cat || '').toLocaleLowerCase('tr');
   for (const [keys, href] of CAT_PAGES) if (keys.some(k => c.includes(k))) return href;
-  return '/urunler.html?cat=' + encodeURIComponent(cat || '');
+  return cat ? catPath(cat) : '/urunler.html';
 }
+
+const CSS = `:root{--bg:#0a0a0a;--bg2:#121212;--bg3:#1a1a1a;--border:#262626;--text:#e8e8e8;--muted:#9a9a9a;--accent:#c8a96e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:'Barlow',system-ui,sans-serif;line-height:1.6}
+a{color:inherit}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 24px;border-bottom:1px solid var(--border)}
+.top img{height:34px;width:auto;display:block}
+.top nav{display:flex;gap:20px;font-family:'Barlow Condensed',sans-serif;font-weight:600;letter-spacing:1.5px;font-size:14px}
+.top nav a{text-decoration:none;color:var(--muted);white-space:nowrap}.top nav a:hover{color:var(--accent)}
+main{max-width:1120px;margin:0 auto;padding:24px}
+.crumb{font-size:13px;color:var(--muted);margin-bottom:20px}
+.crumb a{text-decoration:none}.crumb a:hover{color:var(--accent)}
+.prod{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:start}
+.pimg{background:var(--bg3);border:1px solid var(--border);border-radius:12px;overflow:hidden;aspect-ratio:1}
+.pimg img{width:100%;height:100%;object-fit:cover;display:block}
+.cat{font-family:'Barlow Condensed',sans-serif;letter-spacing:2px;text-transform:uppercase;color:var(--accent);font-size:13px}
+h1{font-family:'Bebas Neue',sans-serif;font-weight:400;font-size:clamp(34px,5vw,52px);letter-spacing:1.5px;line-height:1.05;margin:6px 0 12px}
+.price{font-family:'Bebas Neue',sans-serif;font-size:40px;color:var(--accent);letter-spacing:1px}
+.badge{display:inline-block;margin-left:12px;padding:3px 10px;border:1px solid var(--border);border-radius:99px;font-size:12px;vertical-align:middle}
+.badge.out{color:#e06c6c;border-color:#5a2a2a}
+.desc{color:#cfcfcf;white-space:pre-line;margin:16px 0}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;margin:18px 0;font-size:15px}
+dt{color:var(--muted)}dd{margin:0}
+.btns{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
+.btn{display:inline-flex;align-items:center;justify-content:center;padding:14px 22px;border-radius:10px;font-family:'Barlow Condensed',sans-serif;font-weight:700;letter-spacing:2px;font-size:15px;text-decoration:none}
+.btn-p{background:var(--accent);color:#000}.btn-s{border:1px solid var(--border);color:var(--text)}
+.btn-s:hover{border-color:var(--accent)}
+.note{font-size:13px;color:var(--muted);margin-top:14px}
+h2{font-family:'Bebas Neue',sans-serif;font-weight:400;letter-spacing:2px;font-size:32px;margin:56px 0 18px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.card{text-decoration:none;background:var(--bg2);border:1px solid var(--border);border-radius:10px;overflow:hidden;display:block}
+.card:hover{border-color:var(--accent)}
+.card img{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:var(--bg3)}
+.card div{padding:10px 12px;font-size:14px}.card b{display:block;color:var(--accent);font-weight:600}
+.rv{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:10px}
+.rv-h{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;font-size:14px}.rv-s{color:var(--accent);margin-left:auto;letter-spacing:1px}
+.rv-v{font-size:11px;color:#6fcf97;border:1px solid rgba(111,207,151,.4);border-radius:99px;padding:1px 8px}
+.rv p{margin:8px 0 0;color:#cfcfcf;font-size:14px;white-space:pre-line}.rv-ph{display:flex;gap:8px;margin-top:10px}.rv-ph img{width:96px;height:96px;object-fit:cover;border-radius:8px;background:var(--bg3)}
+footer{border-top:1px solid var(--border);margin-top:64px;padding:24px;text-align:center;font-size:13px;color:var(--muted)}
+footer a{margin:0 8px;text-decoration:none}footer a:hover{color:var(--accent)}
+@media (max-width:760px){.prod{grid-template-columns:1fr;gap:20px}.grid{grid-template-columns:repeat(2,1fr)}.top{padding:12px 16px}.top nav{gap:12px;font-size:13px}main{padding:16px}.top img{height:28px;width:auto}}
+@media (max-width:420px){.hide-s{display:none}}`;
 
 const AVAIL = { 'Tükendi': 'https://schema.org/OutOfStock', 'Son 3': 'https://schema.org/LimitedAvailability' };
 
@@ -35,7 +77,90 @@ function notFound(res) {
 <body><div><h1>Ürün bulunamadı</h1><p>Bu ürün kaldırılmış olabilir. <a href="/urunler.html">Tüm ürünlere göz atın</a>.</p></div></body></html>`);
 }
 
+// ── Kategori sayfası: /kategori/<slug>  (vercel.json → /api/urun?kat=<slug>) ──
+const GA = `<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}(function(){var ok=null;try{ok=localStorage.getItem('rp_consent');}catch(e){}gtag('consent','default',{analytics_storage:ok==='granted'?'granted':'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});})();gtag('js',new Date());gtag('config','G-FYYNJKZTVL');</script><script async src="https://www.googletagmanager.com/gtag/js?id=G-FYYNJKZTVL"></script>`;
+async function renderCat(req, res) {
+  const want = String(req.query.kat || '');
+  let products;
+  try { products = await allProducts(); }
+  catch (e) { console.error('[kategori]', e); res.status(503).setHeader('Retry-After', '60'); return res.end('Geçici hata'); }
+  const live = products.filter(p => p.active !== false && p.hidden !== true && p.cat);
+  const cats = [...new Set(live.map(p => p.cat))];
+  const cat = cats.find(c => slugify(c) === want);
+  if (!cat) return notFound(res);
+  const list = live.filter(p => p.cat === cat).sort((a, b) => (a.status === 'Tükendi') - (b.status === 'Tükendi') || (Number(b.sales) || 0) - (Number(a.sales) || 0));
+  const prices = list.map(p => Number(p.price) || 0).filter(Boolean);
+  const lo = prices.length ? Math.min(...prices) : 0, hi = prices.length ? Math.max(...prices) : 0;
+  const url = BASE + catPath(cat);
+  const name = /patch|yama|arma/i.test(cat) ? cat : cat + ' Patch';
+  const title = `${name} Modelleri ve Fiyatları — RetroPatch`;
+  const metaDesc = `${list.length} model ${name.toLocaleLowerCase('tr')}${lo ? (hi > lo ? `, ₺${lo}–₺${hi} arası fiyatlarla` : `, ₺${lo} fiyatla`) : ''}. Makine nakışı, ütüyle yapışan veya cırtlı arka yüzey seçeneği, 1–2 iş gününde kargo.`;
+  const ld = [
+    { '@context': 'https://schema.org', '@type': 'CollectionPage', name: title, url, description: metaDesc,
+      mainEntity: { '@type': 'ItemList', numberOfItems: list.length, itemListElement: list.slice(0, 50).map((p, k) => ({ '@type': 'ListItem', position: k + 1, url: BASE + productPath(p), name: p.name })) } },
+    { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Ana Sayfa', item: BASE + '/' },
+      { '@type': 'ListItem', position: 2, name: 'Ürünler', item: BASE + '/urunler.html' },
+      { '@type': 'ListItem', position: 3, name: cat, item: url }] }
+  ];
+  const others = cats.filter(c => c !== cat).map(c => [c, live.filter(p => p.cat === c).length]).sort((a, b) => b[1] - a[1]);
+  const html = `<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(metaDesc)}">
+<link rel="canonical" href="${esc(url)}">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta property="og:type" content="website"><meta property="og:url" content="${esc(url)}"><meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(metaDesc)}"><meta property="og:image" content="${esc(img(list[0] && list[0].image, 1200) || BASE + '/og-image.jpg')}">
+<meta property="og:locale" content="tr_TR"><meta property="og:site_name" content="RetroPatch">
+<link rel="icon" href="/favicon.ico" sizes="any"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="theme-color" content="#0a0a0a">
+<link rel="preconnect" href="https://ik.imagekit.io"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>
+<style>
+${CSS}
+.intro{color:#cfcfcf;max-width:780px;margin:0 0 26px}.intro b{color:var(--text)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips a{text-decoration:none;border:1px solid var(--border);border-radius:99px;padding:6px 14px;font-size:14px;color:var(--muted)}.chips a:hover{border-color:var(--accent);color:var(--accent)}
+.card .out{color:#e06c6c;font-size:12px;font-weight:400}
+.faq details{border-bottom:1px solid var(--border);padding:12px 0}.faq summary{cursor:pointer;font-weight:600}.faq p{color:#cfcfcf;margin:8px 0 0}
+</style>
+${GA}
+</head>
+<body>
+<header class="top">
+  <a href="/" aria-label="RetroPatch ana sayfa"><img src="/retro_logo.png" alt="RetroPatch" width="164" height="34"></a>
+  <nav><a href="/urunler.html">ÜRÜNLER</a><a href="/#siparis" class="hide-s">ÖZEL SİPARİŞ</a><a href="/sepet.html">SEPET</a></nav>
+</header>
+<main>
+  <nav class="crumb" aria-label="Sayfa yolu"><a href="/">Ana Sayfa</a> › <a href="/urunler.html">Ürünler</a> › <span>${esc(cat)}</span></nav>
+  <h1>${esc(name)} Modelleri</h1>
+  <p class="intro"><b>${list.length} model</b> ${esc(name.toLocaleLowerCase('tr'))}${lo ? (hi > lo ? `, <b>₺${esc(lo)}–₺${esc(hi)}</b> arası fiyatlarla` : `, <b>₺${esc(lo)}</b> fiyatla`) : ''}. Tüm ürünler Mersin'deki atölyemizde endüstriyel makine nakışıyla üretilir; kenarları overlok ile bitirilir. Sepete eklerken arka yüzeyi seçebilirsiniz: <b>düz</b> (dikilerek), <b>ütüyle yapışan</b> veya <b>cırt cırtlı</b>. Hazır ürünler 1–2 iş gününde kargoya verilir. Aradığınız model yoksa kendi tasarımınızla <a href="/#siparis" style="color:var(--accent)">özel sipariş</a> verebilirsiniz.</p>
+  <div class="grid">${list.map(p => `
+    <a class="card" href="${esc(productPath(p))}"><img src="${esc(img(p.image, 400))}" alt="${esc(p.name)} nakış patch" loading="lazy" decoding="async" width="400" height="400"><div>${esc(p.name)}${p.price ? `<b>₺${esc(p.price)}${p.status === 'Tükendi' ? ' <span class="out">· Tükendi</span>' : ''}</b>` : ''}</div></a>`).join('')}
+  </div>
+  <section class="faq"><h2>Sık Sorulanlar</h2>
+    <details><summary>Patch nasıl uygulanır?</summary><p>Düz arka yüzeyli patch iğne iplikle veya dikiş makinesiyle dikilir. Ütüyle yapışan patch, üstüne ince bir bez konup 20–30 saniye ütüyle bastırılarak yapıştırılır. Cırt cırtlı patch, karşı parçası dikilen yüzeye takılıp çıkarılabilir.</p></details>
+    <details><summary>Kaç günde kargoya verilir?</summary><p>Stoktaki ürünler 1–2 iş gününde kargoya verilir, kargo süresi 1–3 iş günüdür.</p></details>
+    <details><summary>Farklı ölçü veya kendi logomla yaptırabilir miyim?</summary><p>Evet. <a href="/#siparis" style="color:var(--accent)">Özel sipariş</a> formundan tasarımınızı yükleyin; tek adetten toplu siparişe kadar üretiyoruz.</p></details>
+  </section>
+  ${others.length ? `<section><h2>Diğer Kategoriler</h2><div class="chips">${others.map(([c, n]) => `<a href="${esc(catHref(c))}">${esc(c)} (${n})</a>`).join('')}</div></section>` : ''}
+</main>
+<footer>
+  <a href="/urunler.html">Tüm Ürünler</a><a href="/dijital-dosyalar.html">Dijital Dosyalar</a><a href="/yasal.html#sozlesme">Mesafeli Satış Sözleşmesi</a><a href="/yasal.html#iade">İade</a><a href="/yasal.html#kvkk">KVKK</a>
+  <p>RetroPatch · Mersin</p>
+</footer>
+</body>
+</html>`;
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, s-maxage=600, stale-while-revalidate=86400');
+  res.status(200).end(html);
+}
+
 export default async function handler(req, res) {
+  if (req.query && req.query.kat) return renderCat(req, res);
   const slug = String(req.query.slug || '');
   const id = slug.slice(slug.lastIndexOf('-') + 1);
   if (!/^[A-Za-z0-9]{6,40}$/.test(id)) return notFound(res);
@@ -159,47 +284,7 @@ ${price ? `<meta property="product:price:amount" content="${price.toFixed(2)}">\
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
 <script type="application/ld+json">${ldJson}</script>
 <style>
-:root{--bg:#0a0a0a;--bg2:#121212;--bg3:#1a1a1a;--border:#262626;--text:#e8e8e8;--muted:#9a9a9a;--accent:#c8a96e}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font-family:'Barlow',system-ui,sans-serif;line-height:1.6}
-a{color:inherit}
-.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 24px;border-bottom:1px solid var(--border)}
-.top img{height:34px;width:auto;display:block}
-.top nav{display:flex;gap:20px;font-family:'Barlow Condensed',sans-serif;font-weight:600;letter-spacing:1.5px;font-size:14px}
-.top nav a{text-decoration:none;color:var(--muted);white-space:nowrap}.top nav a:hover{color:var(--accent)}
-main{max-width:1120px;margin:0 auto;padding:24px}
-.crumb{font-size:13px;color:var(--muted);margin-bottom:20px}
-.crumb a{text-decoration:none}.crumb a:hover{color:var(--accent)}
-.prod{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:start}
-.pimg{background:var(--bg3);border:1px solid var(--border);border-radius:12px;overflow:hidden;aspect-ratio:1}
-.pimg img{width:100%;height:100%;object-fit:cover;display:block}
-.cat{font-family:'Barlow Condensed',sans-serif;letter-spacing:2px;text-transform:uppercase;color:var(--accent);font-size:13px}
-h1{font-family:'Bebas Neue',sans-serif;font-weight:400;font-size:clamp(34px,5vw,52px);letter-spacing:1.5px;line-height:1.05;margin:6px 0 12px}
-.price{font-family:'Bebas Neue',sans-serif;font-size:40px;color:var(--accent);letter-spacing:1px}
-.badge{display:inline-block;margin-left:12px;padding:3px 10px;border:1px solid var(--border);border-radius:99px;font-size:12px;vertical-align:middle}
-.badge.out{color:#e06c6c;border-color:#5a2a2a}
-.desc{color:#cfcfcf;white-space:pre-line;margin:16px 0}
-dl{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;margin:18px 0;font-size:15px}
-dt{color:var(--muted)}dd{margin:0}
-.btns{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
-.btn{display:inline-flex;align-items:center;justify-content:center;padding:14px 22px;border-radius:10px;font-family:'Barlow Condensed',sans-serif;font-weight:700;letter-spacing:2px;font-size:15px;text-decoration:none}
-.btn-p{background:var(--accent);color:#000}.btn-s{border:1px solid var(--border);color:var(--text)}
-.btn-s:hover{border-color:var(--accent)}
-.note{font-size:13px;color:var(--muted);margin-top:14px}
-h2{font-family:'Bebas Neue',sans-serif;font-weight:400;letter-spacing:2px;font-size:32px;margin:56px 0 18px}
-.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
-.card{text-decoration:none;background:var(--bg2);border:1px solid var(--border);border-radius:10px;overflow:hidden;display:block}
-.card:hover{border-color:var(--accent)}
-.card img{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:var(--bg3)}
-.card div{padding:10px 12px;font-size:14px}.card b{display:block;color:var(--accent);font-weight:600}
-.rv{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:10px}
-.rv-h{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;font-size:14px}.rv-s{color:var(--accent);margin-left:auto;letter-spacing:1px}
-.rv-v{font-size:11px;color:#6fcf97;border:1px solid rgba(111,207,151,.4);border-radius:99px;padding:1px 8px}
-.rv p{margin:8px 0 0;color:#cfcfcf;font-size:14px;white-space:pre-line}.rv-ph{display:flex;gap:8px;margin-top:10px}.rv-ph img{width:96px;height:96px;object-fit:cover;border-radius:8px;background:var(--bg3)}
-footer{border-top:1px solid var(--border);margin-top:64px;padding:24px;text-align:center;font-size:13px;color:var(--muted)}
-footer a{margin:0 8px;text-decoration:none}footer a:hover{color:var(--accent)}
-@media (max-width:760px){.prod{grid-template-columns:1fr;gap:20px}.grid{grid-template-columns:repeat(2,1fr)}.top{padding:12px 16px}.top nav{gap:12px;font-size:13px}main{padding:16px}.top img{height:28px;width:auto}}
-@media (max-width:420px){.hide-s{display:none}}
+${CSS}
 </style>
 </head>
 <body>

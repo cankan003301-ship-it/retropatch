@@ -1,6 +1,6 @@
 // api/sitemap.mjs — /sitemap.xml: sabit sayfalar + Firestore'daki tüm ürün sayfaları
 // vercel.json: { "source": "/sitemap.xml", "destination": "/api/sitemap" }
-import { BASE, productPath, esc, img, allProducts } from './_seo.mjs';
+import { BASE, productPath, catPath, esc, img, allProducts } from './_seo.mjs';
 
 const STATIC = [
   ['/', 'weekly', '1.0'],
@@ -74,6 +74,7 @@ ${list.map(feedItem).join('\n')}
   const day = d => (d && d.toDate ? d.toDate() : new Date()).toISOString().slice(0, 10);
   const urls = [
     ...STATIC.map(([p, f, pr]) => `<url><loc>${BASE}${p}</loc><changefreq>${f}</changefreq><priority>${pr}</priority></url>`),
+    ...[...new Set(products.filter(p => p.active !== false && p.hidden !== true && p.cat).map(p => p.cat))].map(c => `<url><loc>${esc(BASE + catPath(c))}</loc><changefreq>weekly</changefreq><priority>0.85</priority></url>`),
     ...products.map(p => `<url><loc>${esc(BASE + productPath(p))}</loc>${p.createdAt ? `<lastmod>${day(p.createdAt)}</lastmod>` : ''}<changefreq>weekly</changefreq><priority>0.8</priority>`
       + (p.image ? `<image:image><image:loc>${esc(img(p.image, 1200))}</image:loc></image:image>` : '') + '</url>'),
   ];

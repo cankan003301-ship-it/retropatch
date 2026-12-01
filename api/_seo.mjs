@@ -18,6 +18,7 @@ export function slugify(s) {
 }
 
 export const productPath = p => `/urun/${slugify(p.name)}-${p.id}`;
+export const catPath = c => `/kategori/${slugify(c)}`;
 
 export function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
