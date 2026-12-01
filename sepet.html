@@ -1681,7 +1681,7 @@ window.addEventListener('resize', () => { if (window.innerWidth > 768) closeMobi
     // Firestore'dan direkt çek
     if (typeof db !== 'undefined') {
       db.collection('products').get().then(snap => {
-        _srProducts = snap.docs.map(d => ({id: d.id, ...d.data()}));
+        _srProducts = snap.docs.map(d => ({id: d.id, ...d.data()})).filter(p => p.hidden !== true && p.active !== false);
         buildCatChips();
       });
     }
@@ -1747,7 +1747,7 @@ window.addEventListener('resize', () => { if (window.innerWidth > 768) closeMobi
     // Firestore'dan direkt search (daha güncel veri için)
     if (typeof db !== 'undefined' && !_srProducts.length) {
       db.collection('products').get().then(snap => {
-        _srProducts = snap.docs.map(d => ({id: d.id, ...d.data()}));
+        _srProducts = snap.docs.map(d => ({id: d.id, ...d.data()})).filter(p => p.hidden !== true && p.active !== false);
         _runSearch(q);
       });
       return;
@@ -1864,7 +1864,7 @@ window.addEventListener('resize', () => { if (window.innerWidth > 768) closeMobi
     // Firestore'dan direkt çek
     if (typeof db !== 'undefined') {
       db.collection('products').get().then(snap => {
-        _srProducts = snap.docs.map(d => ({id: d.id, ...d.data()}));
+        _srProducts = snap.docs.map(d => ({id: d.id, ...d.data()})).filter(p => p.hidden !== true && p.active !== false);
         buildCatChips();
       });
     }
@@ -1930,7 +1930,7 @@ window.addEventListener('resize', () => { if (window.innerWidth > 768) closeMobi
     // Firestore'dan direkt search (daha güncel veri için)
     if (typeof db !== 'undefined' && !_srProducts.length) {
       db.collection('products').get().then(snap => {
-        _srProducts = snap.docs.map(d => ({id: d.id, ...d.data()}));
+        _srProducts = snap.docs.map(d => ({id: d.id, ...d.data()})).filter(p => p.hidden !== true && p.active !== false);
         _runSearch(q);
       });
       return;

@@ -170,7 +170,7 @@ export default async function handler(req, res) {
   catch (e) { console.error('[urun]', e); res.status(503).setHeader('Retry-After', '60'); return res.end('Geçici hata'); }
 
   const p = products.find(x => x.id === id);
-  if (!p) return notFound(res);
+  if (!p || p.hidden === true || p.active === false) return notFound(res);
 
   // Ürün adı değiştiyse eski adres yeni adrese kalıcı yönlenir
   const path = productPath(p);
@@ -197,7 +197,7 @@ export default async function handler(req, res) {
   const rDate = r => { try { return r.createdAt && r.createdAt.toDate ? r.createdAt.toDate().toISOString().slice(0, 10) : undefined; } catch { return undefined; } };
 
   const related = products
-    .filter(x => x.id !== p.id && x.cat === p.cat)
+    .filter(x => x.id !== p.id && x.cat === p.cat && x.hidden !== true && x.active !== false)
     .sort((a, b) => (b.sales || 0) - (a.sales || 0))
     .slice(0, 8);
 

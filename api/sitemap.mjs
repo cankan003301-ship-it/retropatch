@@ -28,8 +28,11 @@ const BACK_TXT = 'Arka yüzey seçenekleri: düz (dikilerek), ütüyle yapışan
 function feedItem(p) {
   const price = Number(p.price) || 0, old = Number(p.oldPrice) || 0;
   const out = p.status === 'Tükendi';
-  const title = String(p.name || '').trim() + (p.size && !String(p.name).includes(p.size) ? ' ' + p.size : '');
-  const desc = [String(p.desc || '').trim() || (p.name + ' — makine nakışı patch / arma.'), p.size ? 'Ölçü: ' + p.size + '.' : '', BACK_TXT, 'Kenarları overlok, kumaş zemin. Türkiye\'de üretilir; 1–2 iş gününde kargoda.'].filter(Boolean).join(' ');
+  const size = String(p.size || '').replace(/(\s*cm)+\s*$/i, '').trim();
+  const sizeTxt = size ? (/\d\s*[x×]\s*\d/i.test(size) ? size + ' cm' : size) : '';
+  const name = String(p.name || '').replace(/(\s*cm)+\s*$/i, ' cm').trim();
+  const title = name + (sizeTxt && !name.includes(size) ? ' ' + sizeTxt : '');
+  const desc = [String(p.desc || '').trim() || (p.name + ' — makine nakışı patch / arma.'), sizeTxt ? 'Ölçü: ' + sizeTxt + '.' : '', BACK_TXT, 'Kenarları overlok, kumaş zemin. Türkiye\'de üretilir; 1–2 iş gününde kargoda.'].filter(Boolean).join(' ');
   const t = (k, v) => v === '' || v == null ? '' : `<g:${k}>${esc(v)}</g:${k}>`;
   return `<item>
 ${t('id', p.id)}
@@ -44,7 +47,7 @@ ${t('brand', 'RetroPatch')}
 ${t('condition', 'new')}
 ${t('identifier_exists', 'no')}
 ${t('product_type', ['Nakış Yama', p.cat].filter(Boolean).join(' > '))}
-${p.size ? t('size', p.size) : ''}
+${sizeTxt ? t('size', sizeTxt) : ''}
 ${t('material', 'Nakış ipliği, kumaş')}
 </item>`;
 }
