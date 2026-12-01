@@ -23,6 +23,10 @@
       "destination": "/api/sitemap"
     },
     {
+      "source": "/merchant.xml",
+      "destination": "/api/sitemap?feed=google"
+    },
+    {
       "source": "/__/auth/:path*",
       "destination": "https://retropatch-fd08e.firebaseapp.com/__/auth/:path*"
     },

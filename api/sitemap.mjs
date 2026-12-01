@@ -22,7 +22,51 @@ const STATIC = [
   ['/yasal.html', 'yearly', '0.2'],
 ];
 
+// ── Google Merchant Center / Meta (Facebook-Instagram) ürün listesi ──
+//  /merchant.xml  →  /api/sitemap?feed=google   (vercel.json rewrite)
+const BACK_TXT = 'Arka yüzey seçenekleri: düz (dikilerek), ütüyle yapışan veya cırt cırtlı.';
+function feedItem(p) {
+  const price = Number(p.price) || 0, old = Number(p.oldPrice) || 0;
+  const out = p.status === 'Tükendi';
+  const title = String(p.name || '').trim() + (p.size && !String(p.name).includes(p.size) ? ' ' + p.size : '');
+  const desc = [String(p.desc || '').trim() || (p.name + ' — makine nakışı patch / arma.'), p.size ? 'Ölçü: ' + p.size + '.' : '', BACK_TXT, 'Kenarları overlok, kumaş zemin. Türkiye\'de üretilir; 1–2 iş gününde kargoda.'].filter(Boolean).join(' ');
+  const t = (k, v) => v === '' || v == null ? '' : `<g:${k}>${esc(v)}</g:${k}>`;
+  return `<item>
+${t('id', p.id)}
+<title>${esc(title.slice(0, 150))}</title>
+<description>${esc(desc.slice(0, 4900))}</description>
+<link>${esc(BASE + productPath(p))}</link>
+${t('image_link', /ik\.imagekit\.io/.test(p.image) && !/[?&]tr=/.test(p.image) ? p.image + (p.image.includes('?') ? '&' : '?') + 'tr=w-1200,q-85,f-jpg' : p.image)}
+${t('availability', out ? 'out_of_stock' : 'in_stock')}
+${t('price', (old > price ? old : price).toFixed(2) + ' TRY')}
+${old > price ? t('sale_price', price.toFixed(2) + ' TRY') : ''}
+${t('brand', 'RetroPatch')}
+${t('condition', 'new')}
+${t('identifier_exists', 'no')}
+${t('product_type', ['Nakış Yama', p.cat].filter(Boolean).join(' > '))}
+${p.size ? t('size', p.size) : ''}
+${t('material', 'Nakış ipliği, kumaş')}
+</item>`;
+}
+
 export default async function handler(req, res) {
+  if (req.query && req.query.feed) {
+    let list = [];
+    try { list = await allProducts(); } catch (e) { console.error('[feed]', e); }
+    list = list.filter(p => p.active !== false && p.hidden !== true && Number(p.price) > 0 && p.image && /^https?:/.test(p.image));
+    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+    res.setHeader('Cache-Control', `public, s-maxage=${list.length ? 3600 : 60}, stale-while-revalidate=86400`);
+    return res.status(200).end(`<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">
+<channel>
+<title>RetroPatch — Nakış Patch ve Arma</title>
+<link>${BASE}/</link>
+<description>Makine nakışı patch, arma ve yama. Hazır ürünler ve kişiye özel üretim.</description>
+${list.map(feedItem).join('\n')}
+</channel>
+</rss>
+`);
+  }
   let products = [];
   try { products = await allProducts(); }
   catch (e) { console.error('[sitemap]', e); }   // ürünler okunamazsa en azından sabit sayfaları ver
