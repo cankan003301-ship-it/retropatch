@@ -236,7 +236,7 @@ footer a{margin:0 8px;text-decoration:none}footer a:hover{color:var(--accent)}
   <a href="/urunler.html">Tüm Ürünler</a><a href="/dijital-dosyalar.html">Dijital Dosyalar</a><a href="/yasal.html#sozlesme">Mesafeli Satış Sözleşmesi</a><a href="/yasal.html#iade">İade</a><a href="/yasal.html#kvkk">KVKK</a>
   <p>RetroPatch · Mersin</p>
 </footer>
-<script>var RPI=${JSON.stringify({ id: p.id, name: String(p.name || '').slice(0, 80), image: p.image || '', price: p.price || '', t: 0 }).replace(/</g, '\\u003c')};try{var R=JSON.parse(localStorage.getItem('rp_recent')||'[]').filter(function(x){return x&&x.id!==RPI.id});R.unshift(RPI);localStorage.setItem('rp_recent',JSON.stringify(R.slice(0,12)))}catch(e){}</script><!-- Cloudflare Web Analytics (çerezsiz) --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ede77b3777cb4744873f2ed46976f3a1"}'></script><!-- End Cloudflare Web Analytics -->
+<script>var RPI=${JSON.stringify({ id: p.id, name: String(p.name || '').slice(0, 80), image: p.image || '', price: p.price || '', t: 0 }).replace(/</g, '\\u003c')};try{var R=JSON.parse(localStorage.getItem('rp_recent')||'[]').filter(function(x){return x&&x.id!==RPI.id});R.unshift(RPI);localStorage.setItem('rp_recent',JSON.stringify(R.slice(0,12)))}catch(e){}</script><!-- Cloudflare Web Analytics (çerezsiz) --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "14c23656d1214fc7905bfca9930cf2ff"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>`;
 
