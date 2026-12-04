@@ -39,13 +39,15 @@
   }
   function ignore(m, src) {
     m = String(m || ''); src = String(src || '');
-    return !m || /^Script error\.?$/i.test(m) || /ResizeObserver loop/i.test(m) || /^(chrome|moz|safari)-extension:/i.test(src) || /extension:\/\//i.test(src);
+    return !m || /@firebase\//.test(m) || /^Script error\.?$/i.test(m) || /ResizeObserver loop/i.test(m) || /^(chrome|moz|safari)-extension:/i.test(src) || /extension:\/\//i.test(src);
   }
   window.addEventListener('error', function (e) {
     var t = e.target;
     if (t && t !== window && (t.tagName === 'IMG' || t.tagName === 'SCRIPT' || t.tagName === 'LINK')) {
       var u = t.src || t.href || ''; if (!u || /^data:/i.test(u)) return;
       if (u.split('#')[0] === location.href.split('#')[0]) return;   // boş src="" sayfanın kendi adresine çözülür: gerçek hata değil
+      // Reklam engelleyici / ağ kaynaklı ve zaten yedeği olan dış kaynaklar gerçek site hatası değil
+      if (/static\.cloudflareinsights\.com|googletagmanager\.com|google-analytics\.com|images\.unsplash\.com|retropatch\.vercel\.app/i.test(u)) return;
       return send({ type: 'resource', msg: 'Kaynak yüklenemedi: ' + String(u).slice(0, 220), src: u });
     }
     if (ignore(e.message, e.filename)) return;
@@ -58,7 +60,7 @@
   });
   var ce = console.error;
   console.error = function () {
-    try { var a = arguments[0]; var m = a && a.message ? a.message : (typeof a === 'string' ? a : ''); if (m && !/api\/track/.test(m)) send({ type: 'console', msg: m + (arguments[1] && arguments[1].message ? ' · ' + arguments[1].message : '') }); } catch (x) {}
+    try { var a = arguments[0]; var m = a && a.message ? a.message : (typeof a === 'string' ? a : ''); if (m && !/api\/track/.test(m) && !/@firebase\//.test(m) && !/permission-denied|Missing or insufficient permissions/i.test(m + (arguments[1] && arguments[1].message || ''))) send({ type: 'console', msg: m + (arguments[1] && arguments[1].message ? ' · ' + arguments[1].message : '') }); } catch (x) {}
     return ce.apply(console, arguments);
   };
 })();

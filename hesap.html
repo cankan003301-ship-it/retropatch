@@ -825,6 +825,7 @@ const db = firebase.firestore();
 let currentUser = null;
 let allOrders = [];
 let allFavorites = [];
+let _favUnsub = null;
 
 auth.onAuthStateChanged(user => {
   if (!user) { location.href = 'uye.html?redirect=hesap.html'; return; }
@@ -1147,6 +1148,7 @@ async function delAccountGo() {
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error || 'Silinemedi');
     try { ['rp_recent', 'retropatch_cart', 'rp_login_act'].forEach(k => { localStorage.removeItem(k); sessionStorage.removeItem(k); }); } catch (e) {}
+    if (_favUnsub) { try { _favUnsub(); } catch (e) {} _favUnsub = null; }
     await auth.signOut().catch(() => {});
     hmOpen('<div class="hm-done"><div class="hm-done-ic">✓</div><b>Hesabınız silindi</b><p>Bizi tercih ettiğiniz için teşekkürler. Ana sayfaya yönlendiriliyorsunuz…</p></div>');
     setTimeout(() => location.href = 'index.html', 2500);
@@ -1525,17 +1527,16 @@ function openTracking(company, code) {
 let _favSort = 'recent';
 
 function loadFavorites() {
+  if (_favUnsub) { try { _favUnsub(); } catch (e) {} _favUnsub = null; }
+  if (!currentUser) return;
   const ref = db.collection('users').doc(currentUser.uid).collection('favorites');
-  ref.get().then(snap => {
-    allFavorites = snap.docs.map(d => ({id: d.id, ...d.data()}));
-    renderFavorites();
-  }).catch(err => console.error('Favoriler get hatası:', err));
-
-  ref.onSnapshot(snap => {
+  _favUnsub = ref.onSnapshot(snap => {
     allFavorites = snap.docs.map(d => ({id: d.id, ...d.data()}));
     renderFavorites();
   }, err => {
-    console.error('Favoriler onSnapshot hatası:', err);
+    // Çıkış yapılırken dinleyici izin hatası verir; bu bir hata değil
+    if (!auth.currentUser) return;
+    console.warn('Favoriler onSnapshot hatası:', err);
     const el = document.getElementById('favGrid');
     if (el) el.innerHTML = `<div class="fav-empty" style="grid-column:1/-1"><div class="fav-empty-icon"><svg class=ic data-n=heart><use href=#i-heart></use></svg></div><p>Favoriler yüklenemedi. Lütfen sayfayı yenileyin.</p></div>`;
   });
@@ -1835,6 +1836,7 @@ function changePass() {
 }
 
 function doLogout() {
+  if (_favUnsub) { try { _favUnsub(); } catch (e) {} _favUnsub = null; }
   auth.signOut().then(()=>location.href='index.html');
 }
 
