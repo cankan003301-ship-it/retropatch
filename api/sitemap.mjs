@@ -80,7 +80,7 @@ ${list.map(feedItem).join('\n')}
   const urls = [
     ...STATIC.map(([p, f, pr]) => `<url><loc>${BASE}${p}</loc><changefreq>${f}</changefreq><priority>${pr}</priority></url>`),
     ...[...new Set(products.filter(p => p.active !== false && p.hidden !== true && p.cat).map(p => p.cat))].map(c => `<url><loc>${esc(BASE + catPath(c))}</loc><changefreq>weekly</changefreq><priority>0.85</priority></url>`),
-    ...products.map(p => `<url><loc>${esc(BASE + productPath(p))}</loc>${p.createdAt ? `<lastmod>${day(p.createdAt)}</lastmod>` : ''}<changefreq>weekly</changefreq><priority>0.8</priority>`
+    ...products.filter(p => p.active !== false && p.hidden !== true).map(p => `<url><loc>${esc(BASE + productPath(p))}</loc>${p.createdAt ? `<lastmod>${day(p.createdAt)}</lastmod>` : ''}<changefreq>weekly</changefreq><priority>0.8</priority>`
       + (p.image ? `<image:image><image:loc>${esc(img(p.image, 1200))}</image:loc></image:image>` : '') + '</url>'),
   ];
 

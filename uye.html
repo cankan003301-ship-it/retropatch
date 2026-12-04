@@ -324,7 +324,7 @@ function rpShowAlready(user) {
     '<div style="font-family:\'Bebas Neue\',cursive;font-size:24px;letter-spacing:2px;color:var(--accent,#c8a96e)">ZATEN GİRİŞ YAPTINIZ</div>' +
     '<div style="font-size:13px;color:var(--muted,#999);margin:6px 0 18px">' + nm + '</div>' +
     '<a href="hesap.html" class="btn-primary" style="display:block;text-decoration:none;text-align:center;padding:13px;margin-bottom:10px;background:var(--accent,#c8a96e);color:#000;font-weight:700;letter-spacing:1px">HESABIMA GİT</a>' +
-    '<a href="' + (rpPeekReturn() || 'index.html') + '" style="display:block;text-decoration:none;text-align:center;padding:12px;margin-bottom:10px;border:1px solid var(--border,#333);color:var(--text,#eee)">Alışverişe devam et</a>' +
+    '<a href="' + (rpPeekReturn() || '/') + '" style="display:block;text-decoration:none;text-align:center;padding:12px;margin-bottom:10px;border:1px solid var(--border,#333);color:var(--text,#eee)">Alışverişe devam et</a>' +
     '<button type="button" id="rpSwitchAcc" style="background:none;border:0;color:var(--muted,#999);text-decoration:underline;cursor:pointer;font-size:13px;padding:8px">Farklı hesapla giriş yap (çıkış yap)</button>';
   box.appendChild(d);
   d.querySelector('#rpSwitchAcc').onclick = () => auth.signOut().then(() => {

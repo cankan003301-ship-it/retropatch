@@ -1107,7 +1107,7 @@ function rpDesigns() {
 }
 function renderDesigns() {
   const el = document.getElementById('designsList'), list = rpDesigns();
-  if (!list.length) { el.innerHTML = `<div class="empty-state"><div class="empty-state-icon"><svg class=ic><use href=#i-image></use></svg></div><p>Henüz tasarımınız yok</p><a href="index.html#siparis" class="hm-go" style="display:inline-block;width:auto;padding:12px 22px;margin-top:10px;text-decoration:none">ÖZEL SİPARİŞ VER →</a></div>`; return; }
+  if (!list.length) { el.innerHTML = `<div class="empty-state"><div class="empty-state-icon"><svg class=ic><use href=#i-image></use></svg></div><p>Henüz tasarımınız yok</p><a href="/#siparis" class="hm-go" style="display:inline-block;width:auto;padding:12px 22px;margin-top:10px;text-decoration:none">ÖZEL SİPARİŞ VER →</a></div>`; return; }
   el.innerHTML = `<div class="ds-grid">${list.map(d => { const isImg = /\.(png|jpe?g|webp|gif|svg)(\?|$)/i.test(d.url) || /ik\.imagekit\.io/.test(d.url) && !/\.(pdf|ai|eps|dst|emb|jef|pes)(\?|$)/i.test(d.url);
     const ext = (d.url.split('?')[0].split('.').pop() || 'dosya').toUpperCase().slice(0, 4);
     return `<div class="ds-card"><a class="ds-img" href="${hx(d.url)}" target="_blank" rel="noopener">${isImg ? `<img src="${hx(rpIk(d.url, 400))}" alt="" loading="lazy">` : `<span>${hx(ext)}</span>`}</a>
