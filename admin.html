@@ -2921,6 +2921,7 @@ function proofSection(o) {
       <div style="font-size:12px;line-height:1.6;">${st} <span style="color:var(--muted2)">· ${p.round || 1}. önizleme</span>${p.note ? `<br><span style="color:var(--muted2)">Notunuz:</span> ${pEsc(p.note)}` : ''}${p.customerNote ? `<br><span style="color:var(--muted2)">Müşteri:</span> <b>${pEsc(p.customerNote)}</b>` : ''}</div></div>` : ''}
     ${hist.length > 1 ? `<details style="font-size:11px;color:var(--muted2);margin-bottom:8px;"><summary style="cursor:pointer;">Geçmiş (${hist.length})</summary>${hist.map(h => `<div style="padding:4px 0;border-bottom:1px solid var(--border)">${h.round}. önizleme — ${h.status === 'approved' ? 'onaylandı' : 'değişiklik'}${h.customerNote ? ': ' + pEsc(h.customerNote) : ''}</div>`).join('')}</details>` : ''}
     ${member ? '' : '<div style="font-size:11px;color:#f39c12;margin-bottom:8px;">⚠ Müşteri üye değil: önizlemeyi hesabında göremez, e-posta ile gider. Cevabını WhatsApp\'tan alın.</div>'}
+    ${p.url ? `<button class="btn btn-outline btn-sm" style="width:100%;justify-content:center;margin-bottom:10px;border-color:#e63946;color:#e63946;" onclick="cancelProof('${o.id}')">↩ GÖNDERİLEN TASARIMI GERİ ÇEK (İPTAL)</button>` : ''}
     <div style="font-size:11px;color:var(--muted2);margin-bottom:4px;">${p.url ? 'Yeni önizleme gönder' : 'Önizleme görseli'} (PNG/JPG)</div>
     <input type="file" id="proofFile" accept="image/*" style="font-size:11px;margin-bottom:6px;width:100%;">
     <input type="text" id="proofUrl" placeholder="veya görsel adresi https://..." style="width:100%;margin-bottom:6px;">
@@ -2928,12 +2929,28 @@ function proofSection(o) {
     <button class="btn btn-accent" style="width:100%;justify-content:center;" id="proofBtn" onclick="sendProof('${o.id}')">🎨 MÜŞTERİYE ONAYA GÖNDER</button>
   </div>`;
 }
+async function cancelProof(id) {
+  const o = allOrders.find(x => x.id === id); if (!o || !o.proof || !o.proof.url) return;
+  const who = (o.address?.name || o.name || o.userName || 'Müşteri') + ' · ' + (o.userEmail || o.email || '');
+  if (!confirm('Gönderilen tasarım geri çekilsin mi?\n\n' + (o.orderCode || '') + '\n' + who + '\n\nMüşterinin Hesabım > Tasarım Onayı sayfasından kalkar. Giden e-postayı geri alamam; gerekirse müşteriye WhatsApp ile haber verin.')) return;
+  try {
+    const F = firebase.firestore.FieldValue;
+    await db.collection('orders').doc(id).update({
+      proof: F.delete(), proofPrevProd: F.delete(),
+      production: o.proofPrevProd || '', productionAt: F.serverTimestamp()
+    });
+    toast('Tasarım geri çekildi ✓', 'ok');
+    closeModal('ordModal');
+  } catch (e) { toast('Geri çekilemedi: ' + e.message, 'err'); }
+}
 async function sendProof(id) {
   const o = allOrders.find(x => x.id === id); if (!o) return;
   const btn = document.getElementById('proofBtn'), file = document.getElementById('proofFile').files[0];
   let url = document.getElementById('proofUrl').value.trim();
   const note = document.getElementById('proofNote').value.trim();
   if (!file && !/^https:\/\//.test(url)) { toast('Görsel seçin ya da https adresi girin', 'err'); return; }
+  const _who = (o.address?.name || o.name || o.userName || 'Müşteri') + ' · ' + (o.userEmail || o.email || 'e-posta yok');
+  if (!confirm('Tasarım şu müşteriye gönderilecek:\n\n' + (o.orderCode || '') + '\n' + _who + '\n\nDoğru müşteri mi?')) return;
   btn.disabled = true; btn.textContent = '⏳ Gönderiliyor...';
   try {
     if (file) {
@@ -2950,7 +2967,8 @@ async function sendProof(id) {
     const round = ((o.proof && o.proof.round) || 0) + 1;
     await db.collection('orders').doc(id).update({
       proof: { url, note, status: 'pending', round, sentAt: firebase.firestore.FieldValue.serverTimestamp() },
-      production: 'onay', productionAt: firebase.firestore.FieldValue.serverTimestamp()
+      production: 'onay', productionAt: firebase.firestore.FieldValue.serverTimestamp(),
+      proofPrevProd: (o.proof && o.proof.url) ? (o.proofPrevProd || '') : (o.production || '')
     });
     const ed = getOrderEmailData(o);
     ed.customerEmail = o.userEmail || o.email || ed.customerEmail; ed.customerName = o.userName || o.name || ed.customerName;
@@ -7649,7 +7667,7 @@ function saveMarquee() {
     <div class="modal-hdr"><h3>&#10024; SÜRÜM NOTLARI</h3><button class="modal-x" onclick="closeModal('changelogModal')">&times;</button></div>
     <div class="modal-body" style="max-height:70vh;overflow:auto;font-size:13px;line-height:1.6;">
       <b style="color:var(--accent)">v7.3 · 5 Aralık 2026</b>
-      <ul style="margin:6px 0 14px 18px"><li><b>Özel siparişlerde "🎨 Tasarım Gönder" düğmesi:</b> Siparişler → Özel Siparişler listesinde her satırda artık bu düğme var (müşteri adına tıklamak da açar). Açılan pencerede "TASARIM ONAYI" kutusundan tasarımı müşteriye gönderirsiniz.</li><li><b>"İptal" düğmesi:</b> hem özel hem sepet siparişlerinde. Sipariş silinmez, durumu "İptal" olur ve gelir/satışa sayılmaz.</li></ul>
+      <ul style="margin:6px 0 14px 18px"><li><b>Özel siparişlerde "🎨 Tasarım Gönder" düğmesi:</b> Siparişler → Özel Siparişler listesinde her satırda artık bu düğme var (müşteri adına tıklamak da açar). Açılan pencerede "TASARIM ONAYI" kutusundan tasarımı müşteriye gönderirsiniz.</li><li><b>Tasarımı geri çek:</b> yanlış müşteriye gönderilen tasarım için sipariş penceresinde "↩ GÖNDERİLEN TASARIMI GERİ ÇEK" düğmesi. Tasarım müşterinin Hesabım sayfasından kalkar. Göndermeden önce de "Doğru müşteri mi?" onayı soruluyor. (Giden e-posta geri alınamaz.)</li><li><b>"İptal" düğmesi:</b> hem özel hem sepet siparişlerinde. Sipariş silinmez, durumu "İptal" olur ve gelir/satışa sayılmaz.</li></ul>
       <b style="color:var(--accent)">v7.2 · 4 Aralık 2026</b>
       <ul style="margin:6px 0 14px 18px"><li><b>Google "Yönlendirmeli sayfa" bildirimi:</b> site haritasındaki 294 adresin hiçbiri yönlenmiyor. Haritadan gizli ürünler çıkarıldı (gizlenen ürünün adresi 404 veriyordu). Giriş/hesap sayfalarındaki "index.html" bağlantıları "/" yapıldı. Eski adresler (vercel.app, www'suz alan adı, adı değişen ürünler) bilerek yeni adrese yönleniyor; bu normaldir</li></ul>
       <b style="color:var(--accent)">v7.1 · 4 Aralık 2026</b>
