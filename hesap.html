@@ -1320,7 +1320,7 @@ async function rpLoadPayInfo() {
   try { const w = await db.collection('settings').doc('site').get(); if (w.exists && w.data().whatsapp) { let n = String(w.data().whatsapp).replace(/\D/g, ''); if (n.startsWith('0')) n = '9' + n; if (n.length === 10) n = '90' + n; _rpShopWA = n; } } catch (e) {}
 }
 function rpPayPending() {
-  return allOrders.filter(o => o.payment && o.payment.method === 'havale' && o.payment.status === 'awaiting_transfer' && (!o.status || o.status === 'yeni'));
+  return allOrders.filter(o => o.payment && o.payment.method === 'havale' && o.payment.status === 'awaiting_transfer' && (o.cpay ? !['iptal', 'iade'].includes(o.status) : (!o.status || o.status === 'yeni')));
 }
 // ── Özel sipariş ödemesi (tasarım onayından sonra): adres + yöntem seç ──
 let _cpAddrs = null, _cpCard = null;

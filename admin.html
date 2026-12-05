@@ -2920,7 +2920,7 @@ const pEsc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&
 function proofChip(o) {
   const p = o.proof; if (!p || !p.status) return '';
   const m = { pending: ['🎨 Onay bekliyor', '#f39c12'], approved: ['✅ Tasarım onaylı', '#2ecc71'], revision: ['✏ Değişiklik istendi', '#e63946'] }[p.status];
-  return m ? `<div title="${pEsc(p.customerNote || '')}" style="margin-top:4px;font-size:10px;font-weight:700;letter-spacing:.5px;color:${m[1]};cursor:pointer;" onclick="showOrderDetail('${o.id}')">${m[0]}</div>` : '';
+  return m ? `<div title="${pEsc(p.customerNote || '')}" style="margin-top:4px;font-size:10px;font-weight:700;letter-spacing:.5px;color:${m[1]};cursor:pointer;" onclick="showOrderDetail('${o.id}')">${m[0]}</div>` + (p.status === 'awaiting_transfer' && p.method === 'havale' ? `<button onclick="havConfirm('${o.id}')" style="margin-top:4px;background:transparent;color:#2ecc71;border:1px solid #2ecc71;font-weight:700;font-size:10px;padding:3px 8px;cursor:pointer" title="Sadece para banka hesabına geçtiyse bas">✓ Ödemeyi onayla</button>` : '') : '';
 }
 function proofSection(o) {
   const p = o.proof || {}, hist = Array.isArray(o.proofHistory) ? o.proofHistory : [];
@@ -2978,7 +2978,7 @@ function payChip(o) {
   const p = o.payment || {}, c = o.cpay;
   const tl = v => '₺' + Number(v || 0).toLocaleString('tr-TR');
   const m = p.status === 'paid' ? ['✅ Ödendi' + (c ? ' ' + tl(c.total) : ''), '#2ecc71'] : c ? [(p.method === 'card' ? '💳 Kart bekleniyor ' : p.method === 'havale' ? '🏦 Havale bekleniyor ' : '💳 Ödeme istendi ') + tl(c.total), '#f39c12'] : null;
-  return m ? `<div style="margin-top:4px;font-size:10px;font-weight:700;letter-spacing:.5px;color:${m[1]};cursor:pointer;" onclick="showOrderDetail('${o.id}')">${m[0]}</div>` : '';
+  return m ? `<div style="margin-top:4px;font-size:10px;font-weight:700;letter-spacing:.5px;color:${m[1]};cursor:pointer;" onclick="showOrderDetail('${o.id}')">${m[0]}</div>` + (p.status === 'awaiting_transfer' && p.method === 'havale' ? `<button onclick="havConfirm('${o.id}')" style="margin-top:4px;background:transparent;color:#2ecc71;border:1px solid #2ecc71;font-weight:700;font-size:10px;padding:3px 8px;cursor:pointer" title="Sadece para banka hesabına geçtiyse bas">✓ Ödemeyi onayla</button>` : '') : '';
 }
 function cpaySection(o) {
   if (o.orderSource !== 'form') return '';
@@ -2988,7 +2988,7 @@ function cpaySection(o) {
   let st;
   if (paid) st = `<b style="color:#2ecc71">✅ Ödendi</b> · ${p.method === 'card' ? 'Kartla' : 'Havale/EFT ile'} · ${tl(c ? c.total : o.total)}`;
   else if (c && p.method === 'card') st = '<b style="color:#f39c12">💳 Müşteri kartla ödemeye geçti</b> (ödeme tamamlanınca otomatik üretime alınır)';
-  else if (c && p.method === 'havale') st = '<b style="color:#f39c12">🏦 Müşteri havale seçti</b> — para gelince yukarıdaki "Ödeme geldi" ile onaylayın';
+  else if (c && p.method === 'havale') st = '<b style="color:#f39c12">🏦 Müşteri havale seçti</b>, para bekleniyor.<br><button class="btn btn-accent btn-sm" style="margin-top:8px;background:#2ecc71;border-color:#2ecc71;color:#000" onclick="havConfirm(\''+o.id+'\');closeModal(\'ordModal\')" title="Sadece para banka hesabına geçtiyse bas">✓ Para hesaba geçti → Ödemeyi onayla</button>';
   else if (c) st = '<b style="color:#f39c12">⏳ Müşterinin adres ve ödeme yöntemi seçmesi bekleniyor</b>';
   else if (!approved) st = '<span style="color:var(--muted2)">Önce müşteri tasarımı onaylamalı. Onaydan sonra buradan kesin fiyatı girip ödeme istersiniz.</span>';
   else st = '<b style="color:#2ecc71">Tasarım onaylandı.</b> Kesin fiyatı girip ödeme isteyin.';
