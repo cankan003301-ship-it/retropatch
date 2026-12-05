@@ -2922,12 +2922,26 @@ function proofSection(o) {
     ${hist.length > 1 ? `<details style="font-size:11px;color:var(--muted2);margin-bottom:8px;"><summary style="cursor:pointer;">Geçmiş (${hist.length})</summary>${hist.map(h => `<div style="padding:4px 0;border-bottom:1px solid var(--border)">${h.round}. önizleme — ${h.status === 'approved' ? 'onaylandı' : 'değişiklik'}${h.customerNote ? ': ' + pEsc(h.customerNote) : ''}</div>`).join('')}</details>` : ''}
     ${member ? '' : '<div style="font-size:11px;color:#f39c12;margin-bottom:8px;">⚠ Müşteri üye değil: önizlemeyi hesabında göremez, e-posta ile gider. Cevabını WhatsApp\'tan alın.</div>'}
     ${p.url ? `<button class="btn btn-outline btn-sm" style="width:100%;justify-content:center;margin-bottom:10px;border-color:#e63946;color:#e63946;" onclick="cancelProof('${o.id}')">↩ GÖNDERİLEN TASARIMI GERİ ÇEK (İPTAL)</button>` : ''}
+    ${(o.userEmail || o.email) ? `<button class="btn btn-outline btn-sm" style="width:100%;justify-content:center;margin-bottom:10px;" onclick="proofApologyBtn('${o.id}')">✉ ÖZÜR E-POSTASI GÖNDER (yanlış gittiyse)</button>` : ''}
     <div style="font-size:11px;color:var(--muted2);margin-bottom:4px;">${p.url ? 'Yeni önizleme gönder' : 'Önizleme görseli'} (PNG/JPG)</div>
     <input type="file" id="proofFile" accept="image/*" style="font-size:11px;margin-bottom:6px;width:100%;">
     <input type="text" id="proofUrl" placeholder="veya görsel adresi https://..." style="width:100%;margin-bottom:6px;">
     <textarea id="proofNote" rows="2" placeholder="Müşteriye not (ör. Renkleri lacivert/altın yaptık, ölçü 8 cm)" style="width:100%;margin-bottom:6px;"></textarea>
     <button class="btn btn-accent" style="width:100%;justify-content:center;" id="proofBtn" onclick="sendProof('${o.id}')">🎨 MÜŞTERİYE ONAYA GÖNDER</button>
   </div>`;
+}
+async function sendProofApology(o) {
+  const ed = getOrderEmailData(o);
+  ed.customerEmail = o.userEmail || o.email; ed.customerName = o.userName || o.address?.name || o.name || 'Müşteri';
+  await sendAdminEmail('proof_cancelled', ed);
+}
+async function proofApologyBtn(id) {
+  const o = allOrders.find(x => x.id === id); if (!o) return;
+  const em = o.userEmail || o.email;
+  if (!em) { toast('Bu siparişte müşteri e-postası yok', 'err'); return; }
+  if (!confirm('Özür e-postası gönderilsin mi?\n\n' + (o.orderCode || '') + '\n' + (o.address?.name || o.name || o.userName || '') + ' · ' + em + '\n\n"Tasarım e-postası yanlışlıkla gitti, dikkate almayın, özür dileriz" diyen kısa bir e-posta gider.')) return;
+  await sendProofApology(o);
+  toast('Özür e-postası gönderildi ✓', 'ok');
 }
 async function cancelProof(id) {
   const o = allOrders.find(x => x.id === id); if (!o || !o.proof || !o.proof.url) return;
@@ -2942,8 +2956,7 @@ async function cancelProof(id) {
     const em = o.userEmail || o.email;
     let sent = false;
     if (em && confirm('Tasarım geri çekildi.\n\nŞimdi bu müşteriye ÖZÜR e-postası gönderilsin mi?\n' + em + '\n\n"Yanlışlıkla gitti, dikkate almayın, özür dileriz" diyen kısa bir e-posta gider.')) {
-      const ed = getOrderEmailData(o); ed.customerEmail = em; ed.customerName = o.userName || o.address?.name || o.name || 'Müşteri';
-      await sendAdminEmail('proof_cancelled', ed); sent = true;
+      await sendProofApology(o); sent = true;
     }
     toast('Tasarım geri çekildi ✓' + (sent ? ' · özür e-postası gönderildi' : ''), 'ok');
     closeModal('ordModal');
@@ -7685,7 +7698,7 @@ function saveMarquee() {
     <div class="modal-hdr"><h3>&#10024; SÜRÜM NOTLARI</h3><button class="modal-x" onclick="closeModal('changelogModal')">&times;</button></div>
     <div class="modal-body" style="max-height:70vh;overflow:auto;font-size:13px;line-height:1.6;">
       <b style="color:var(--accent)">v7.3 · 5 Aralık 2026</b>
-      <ul style="margin:6px 0 14px 18px"><li><b>Özel siparişlerde "🎨 Tasarım Gönder" düğmesi:</b> Siparişler → Özel Siparişler listesinde her satırda artık bu düğme var (müşteri adına tıklamak da açar). Açılan pencerede "TASARIM ONAYI" kutusundan tasarımı müşteriye gönderirsiniz.</li><li><b>Müşterinin istediği görsel:</b> özel siparişte "🎨 Tasarım Gönder" ile açılan pencerede müşterinin yüklediği resim büyük görünür (tıklayınca tam boyut), altında müşteri notu var. Listede de küçük önizleme çıkar.</li><li><b>Tasarımı geri çek:</b> yanlış müşteriye gönderilen tasarım için sipariş penceresinde "↩ GÖNDERİLEN TASARIMI GERİ ÇEK" düğmesi. Tasarım müşterinin Hesabım sayfasından kalkar. Göndermeden önce de "Doğru müşteri mi?" onayı soruluyor. (Giden e-posta geri alınamaz; bunun yerine geri çekerken müşteriye özür e-postası gönderme seçeneği çıkar.)</li><li><b>"İptal" düğmesi:</b> hem özel hem sepet siparişlerinde. Sipariş silinmez, durumu "İptal" olur ve gelir/satışa sayılmaz.</li></ul>
+      <ul style="margin:6px 0 14px 18px"><li><b>Özel siparişlerde "🎨 Tasarım Gönder" düğmesi:</b> Siparişler → Özel Siparişler listesinde her satırda artık bu düğme var (müşteri adına tıklamak da açar). Açılan pencerede "TASARIM ONAYI" kutusundan tasarımı müşteriye gönderirsiniz.</li><li><b>Müşterinin istediği görsel:</b> özel siparişte "🎨 Tasarım Gönder" ile açılan pencerede müşterinin yüklediği resim büyük görünür (tıklayınca tam boyut), altında müşteri notu var. Listede de küçük önizleme çıkar.</li><li><b>Tasarımı geri çek:</b> yanlış müşteriye gönderilen tasarım için sipariş penceresinde "↩ GÖNDERİLEN TASARIMI GERİ ÇEK" düğmesi. Tasarım müşterinin Hesabım sayfasından kalkar. Göndermeden önce de "Doğru müşteri mi?" onayı soruluyor. (Giden e-posta geri alınamaz; geri çekerken özür e-postası sorulur, ayrıca sipariş penceresinde "✉ ÖZÜR E-POSTASI GÖNDER" düğmesi var.)</li><li><b>"İptal" düğmesi:</b> hem özel hem sepet siparişlerinde. Sipariş silinmez, durumu "İptal" olur ve gelir/satışa sayılmaz.</li></ul>
       <b style="color:var(--accent)">v7.2 · 4 Aralık 2026</b>
       <ul style="margin:6px 0 14px 18px"><li><b>Google "Yönlendirmeli sayfa" bildirimi:</b> site haritasındaki 294 adresin hiçbiri yönlenmiyor. Haritadan gizli ürünler çıkarıldı (gizlenen ürünün adresi 404 veriyordu). Giriş/hesap sayfalarındaki "index.html" bağlantıları "/" yapıldı. Eski adresler (vercel.app, www'suz alan adı, adı değişen ürünler) bilerek yeni adrese yönleniyor; bu normaldir</li></ul>
       <b style="color:var(--accent)">v7.1 · 4 Aralık 2026</b>
