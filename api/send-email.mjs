@@ -95,7 +95,7 @@ function sanitize(str, maxLen = 200) {
 }
 
 // ── İzin verilen type'lar ────────────────────────────────────
-const ALLOWED_TYPES = ['order_confirmed', 'cargo_updated', 'order_completed', 'proof_ready'];
+const ALLOWED_TYPES = ['order_confirmed', 'cargo_updated', 'order_completed', 'proof_ready', 'proof_cancelled'];
 
 export default async function handler(req, res) {
   // CORS — sadece kendi domain
@@ -448,6 +448,27 @@ export default async function handler(req, res) {
     ${data.proofNote ? `<div style="background:#1a1a1a;border:1px solid #2a2a2a;padding:14px 18px;margin-bottom:24px;font-size:13px;color:#ccc;text-align:left;line-height:1.6;">${data.proofNote}</div>` : ''}
     <a href="https://www.retropatch.com.tr/hesap.html#onay" style="display:inline-block;background:#c8a96e;color:#000;padding:13px 32px;font-weight:700;font-size:13px;letter-spacing:2px;text-decoration:none;">TASARIMI İNCELE VE ONAYLA</a>
     <div style="font-size:12px;color:#666;margin-top:16px;">Değişiklik isterseniz aynı sayfadan notunuzu yazabilirsiniz.</div>
+  </div>
+</div></body></html>`
+      });
+    }
+  }
+
+  else if (type === 'proof_cancelled') {
+    if (data.customerEmail) {
+      emails.push({
+        from: FROM_EMAIL,
+        to: toEmail,
+        subject: `Özür dileriz, tasarım e-postası hatalı gönderildi — #${subj.code}`,
+        html: `<!DOCTYPE html><html><head><meta charset="UTF-8"></head>
+<body style="margin:0;padding:0;background:#0a0a0a;font-family:'Helvetica Neue',Arial,sans-serif;">
+<div style="max-width:580px;margin:0 auto;background:#111;border:1px solid #2a2a2a;">
+  <div style="background:#0a0a0a;padding:32px 40px;border-bottom:2px solid #c8a96e;text-align:center;font-size:28px;font-weight:900;letter-spacing:4px;color:#c8a96e;">RETRO<span style="color:#e8e8e8;">PATCH</span></div>
+  <div style="padding:36px 40px;text-align:center;">
+    <div style="font-size:22px;font-weight:700;color:#e8e8e8;margin-bottom:8px;">ÖZÜR DİLERİZ</div>
+    <div style="font-size:14px;color:#aaa;margin-bottom:8px;line-height:1.7;">Merhaba <strong style="color:#e8e8e8;">${data.customerName}</strong>,<br>size az önce gönderdiğimiz tasarım e-postası <strong style="color:#c8a96e;">yanlışlıkla</strong> gitti. Lütfen o e-postayı dikkate almayın; içindeki tasarım size ait değil ve onay sayfanızdan kaldırıldı.</div>
+    <div style="font-size:14px;color:#aaa;margin-top:16px;line-height:1.7;">Siparişinizin (<strong style="color:#c8a96e;">#${data.orderCode}</strong>) tasarımı hazır olduğunda size ayrıca haber vereceğiz. Yaşattığımız karışıklık için tekrar özür dileriz.</div>
+    <div style="font-size:12px;color:#666;margin-top:24px;">Sorularınız için WhatsApp: 0537 529 52 90</div>
   </div>
 </div></body></html>`
       });
