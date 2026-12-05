@@ -2624,7 +2624,7 @@ function renderOrders(src = 'cart', filter = 'all') {
           ${ordProdOpts(o.production)}
         </select>${proofChip(o)}</td>
         <td><button class="btn btn-blue btn-sm" onclick="showOrderDetail('${o.id}')">Detay</button></td>
-        <td><button class="btn btn-danger btn-sm" onclick="deleteOrder('${o.id}')">Sil</button></td>
+        <td style="white-space:nowrap">${cancelBtn(o)} <button class="btn btn-danger btn-sm" onclick="deleteOrder('${o.id}')">Sil</button></td>
       </tr>`;
     });
 
@@ -2656,7 +2656,7 @@ function renderOrders(src = 'cart', filter = 'all') {
         </select><select onchange="if(updateOrderProd('${o.id}',this.value)===false)this.value='${o.production||''}'" title="Üretim aşaması (müşteri görür)" style="display:block;margin-top:4px;background:var(--bg3);border:1px solid var(--border);color:var(--muted2);padding:4px 8px;font-family:sans-serif;font-size:11px;outline:none;">
           ${ordProdOpts(o.production)}
         </select>${proofChip(o)}</td>
-        <td style="white-space:nowrap"><button class="btn btn-blue btn-sm" onclick="showOrderDetail('${o.id}')">🎨 Tasarım / Detay</button> <button class="btn btn-danger btn-sm" onclick="deleteOrder('${o.id}')">Sil</button></td>
+        <td style="white-space:nowrap"><button class="btn btn-accent btn-sm" onclick="showOrderDetail('${o.id}')">🎨 Tasarım Gönder</button> ${cancelBtn(o)} <button class="btn btn-danger btn-sm" onclick="deleteOrder('${o.id}')">Sil</button></td>
       </tr>`;
     });
   }
@@ -3054,6 +3054,19 @@ function updateOrderStatus(id, status) {
   db.collection('orders').doc(id).update({ status })
     .then(() => toast('Durum güncellendi', 'ok'))
     .catch(() => toast('Hata!', 'err'));
+}
+
+function cancelBtn(o) {
+  return o.status === 'iptal'
+    ? '<span style="font-size:10px;font-weight:700;color:#e63946;letter-spacing:1px;">İPTAL EDİLDİ</span>'
+    : `<button class="btn btn-outline btn-sm" style="border-color:#e63946;color:#e63946;" onclick="cancelOrder('${o.id}')">İptal</button>`;
+}
+function cancelOrder(id) {
+  const o = allOrders.find(x => x.id === id); if (!o) return;
+  if (!confirm('Bu sipariş iptal edilsin mi?\n\n' + (o.orderCode || '') + ' · ' + (o.address?.name || o.name || o.userName || '') + '\n\nSipariş silinmez, durumu "İptal" olur (gelir/satışa sayılmaz).')) return;
+  db.collection('orders').doc(id).update({ status: 'iptal', cancelledAt: firebase.firestore.FieldValue.serverTimestamp() })
+    .then(() => toast('Sipariş iptal edildi', 'ok'))
+    .catch(() => toast('İptal edilemedi!', 'err'));
 }
 
 function deleteOrder(id) {
@@ -7636,7 +7649,7 @@ function saveMarquee() {
     <div class="modal-hdr"><h3>&#10024; SÜRÜM NOTLARI</h3><button class="modal-x" onclick="closeModal('changelogModal')">&times;</button></div>
     <div class="modal-body" style="max-height:70vh;overflow:auto;font-size:13px;line-height:1.6;">
       <b style="color:var(--accent)">v7.3 · 5 Aralık 2026</b>
-      <ul style="margin:6px 0 14px 18px"><li><b>Özel siparişlerde "🎨 Tasarım / Detay" düğmesi:</b> Siparişler → Özel Siparişler listesinde her satırda artık bu düğme var (müşteri adına tıklamak da açar). Açılan pencerede "TASARIM ONAYI" kutusundan yaptığınız tasarımı müşteriye gönderebilirsiniz.</li></ul>
+      <ul style="margin:6px 0 14px 18px"><li><b>Özel siparişlerde "🎨 Tasarım Gönder" düğmesi:</b> Siparişler → Özel Siparişler listesinde her satırda artık bu düğme var (müşteri adına tıklamak da açar). Açılan pencerede "TASARIM ONAYI" kutusundan tasarımı müşteriye gönderirsiniz.</li><li><b>"İptal" düğmesi:</b> hem özel hem sepet siparişlerinde. Sipariş silinmez, durumu "İptal" olur ve gelir/satışa sayılmaz.</li></ul>
       <b style="color:var(--accent)">v7.2 · 4 Aralık 2026</b>
       <ul style="margin:6px 0 14px 18px"><li><b>Google "Yönlendirmeli sayfa" bildirimi:</b> site haritasındaki 294 adresin hiçbiri yönlenmiyor. Haritadan gizli ürünler çıkarıldı (gizlenen ürünün adresi 404 veriyordu). Giriş/hesap sayfalarındaki "index.html" bağlantıları "/" yapıldı. Eski adresler (vercel.app, www'suz alan adı, adı değişen ürünler) bilerek yeni adrese yönleniyor; bu normaldir</li></ul>
       <b style="color:var(--accent)">v7.1 · 4 Aralık 2026</b>
