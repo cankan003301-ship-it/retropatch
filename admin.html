@@ -1408,14 +1408,18 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     </div>
 
     <div class="page" id="page-members">
-      <div class="section-hdr">
+      <div class="section-hdr" style="flex-wrap:wrap;gap:8px;">
         <div class="section-ttl">ÜYELER</div>
-        <button class="btn btn-outline btn-sm" onclick="exportMembersCSV()" style="margin-left:auto;margin-right:8px;">⬇ Excel (CSV)</button>
+        <input type="text" id="memSearch" placeholder="Ara: ad, e-posta, telefon" oninput="renderMembers()" style="margin-left:auto;max-width:230px;background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:7px 10px;outline:none;">
+        <select id="memFilter" onchange="renderMembers()" style="max-width:190px;background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:7px 10px;outline:none;"><option value="all">Tüm üyeler</option><option value="ordered">Sipariş verenler</option><option value="none">Hiç sipariş vermeyenler</option><option value="loyal">Sadık (3+ sipariş)</option><option value="open">Açık siparişi olanlar</option><option value="proof">Tasarım onayı bekleyen</option><option value="new30">Son 30 gün katılan</option></select>
+        <select id="memSort" onchange="renderMembers()" style="max-width:190px;background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:7px 10px;outline:none;"><option value="new">Yeni üyeler önce</option><option value="spent">Harcamaya göre</option><option value="count">Sipariş sayısına göre</option><option value="last">Son siparişe göre</option><option value="name">Ada göre (A-Z)</option></select>
+        <button class="btn btn-outline btn-sm" onclick="exportMembersCSV()">⬇ Excel (CSV)</button>
         <div style="font-family:'Barlow Condensed',sans-serif;font-size:13px;color:var(--muted2);" id="memberCount">0 üye</div>
       </div>
+      <div id="memStats" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:14px;"></div>
       <div class="tbl-wrap">
         <table>
-          <thead><tr><th>Ad Soyad</th><th>E-posta</th><th>Telefon</th><th>Kayıt Tarihi</th><th>Sipariş</th><th>Harcama</th><th></th></tr></thead>
+          <thead><tr><th>Üye</th><th>Telefon</th><th>Kayıt</th><th>Siparişler</th><th>Harcama</th><th>Son sipariş</th><th>Durum</th><th></th></tr></thead>
           <tbody id="membersTbody"></tbody>
         </table>
       </div>
@@ -3442,7 +3446,7 @@ function exportOrdersCSV() {
 }
 function exportMembersCSV() {
   if (!allMembers.length) { toast('Üye listesi boş (Üyeler sayfasını açın)', 'err'); return; }
-  downloadCSV('retropatch-uyeler', ['Ad Soyad', 'E-posta', 'Telefon', 'Kayıt Tarihi'], allMembers.map(u => [u.name || u.displayName || '', u.email || '', u.phone || '', formatDate(u.createdAt)]));
+  downloadCSV('retropatch-uyeler', ['Ad Soyad', 'E-posta', 'Telefon', 'Kayıt Tarihi', 'Sipariş Sayısı', 'Özel Sipariş', 'Harcama (TL)', 'Son Sipariş', 'Not'], allMembers.map(u => { const m = memStats(u); return [u.name || u.displayName || '', u.email || '', u.phone || '', formatDate(u.createdAt), m.count, m.custom, m.spent, m.last ? cuDate(m.last) : '', u.adminNote || '']; }));
 }
 
 function row(k, v) {
@@ -5627,26 +5631,97 @@ function loadMembers() {
     });
 }
 
+function memOrders(u) {
+  const em = String(u.email || '').trim().toLowerCase();
+  return allOrders.filter(o => o.userId === u.id || (em && cuMail(o) === em));
+}
+function memStats(u) {
+  const os = memOrders(u).sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+  const paid = os.filter(cuPaid), custom = os.filter(o => o.orderSource === 'form').length;
+  const spent = paid.reduce((t, o) => t + (Number(o.total) || 0), 0);
+  return { os, count: os.length, custom, cart: os.length - custom, spent,
+    avg: paid.filter(o => Number(o.total)).length ? Math.round(spent / paid.filter(o => Number(o.total)).length) : 0,
+    open: os.filter(o => !['tamamlandı', 'iptal', 'iade'].includes(o.status)).length,
+    pend: os.filter(o => o.proof && o.proof.status === 'pending').length,
+    rev: os.filter(o => o.proof && o.proof.status === 'revision').length,
+    last: os[0]?.createdAt?.seconds || 0 };
+}
 function renderMembers() {
-  const tbody = document.getElementById('membersTbody');
-  if (!allMembers.length) { tbody.innerHTML='<tr><td colspan="6" class="empty"><div class="empty-text">Üye yok</div></td></tr>'; return; }
-  tbody.innerHTML = allMembers.map(u => {
-    const userOrders = allOrders.filter(o=>o.userId===u.id);
-    const spent = userOrders.reduce((s,o)=>s+(o.total||0),0);
+  const tbody = document.getElementById('membersTbody'); if (!tbody) return;
+  if (!allMembers.length) { tbody.innerHTML = '<tr><td colspan="8" class="empty"><div class="empty-text">Üye yok</div></td></tr>'; return; }
+  const now = Date.now() / 1000;
+  let rows = allMembers.map(u => ({ u, s: memStats(u) }));
+  // Özet kutuları (filtreden bağımsız, tüm üyeler)
+  const stat = (v, l, c) => `<div style="border:1px solid var(--border);background:var(--bg2,#111);padding:10px 12px;"><div style="font-family:'Bebas Neue',cursive;font-size:26px;line-height:1;color:${c || 'var(--text)'}">${v}</div><div style="font-size:10px;letter-spacing:1px;color:var(--muted2);text-transform:uppercase;margin-top:3px;">${l}</div></div>`;
+  const n30 = rows.filter(r => (r.u.createdAt?.seconds || 0) > now - 30 * 86400).length, n7 = rows.filter(r => (r.u.createdAt?.seconds || 0) > now - 7 * 86400).length;
+  const buyers = rows.filter(r => r.s.count).length, pend = rows.reduce((t, r) => t + r.s.pend, 0), rev = rows.reduce((t, r) => t + r.s.rev, 0);
+  const st = document.getElementById('memStats');
+  if (st) st.innerHTML = stat(rows.length, 'Toplam üye') + stat(n7 + ' / ' + n30, 'Yeni (7 / 30 gün)', 'var(--accent)') + stat(buyers, 'Sipariş veren', '#2ecc71') + stat(rows.length - buyers, 'Hiç sipariş vermeyen', '#f39c12') +
+    stat(rows.filter(r => r.s.count >= 3).length, 'Sadık (3+ sipariş)') + stat(pend, 'Onay bekleyen tasarım', pend ? '#f39c12' : '') + stat(rev, 'Değişiklik isteyen', rev ? '#e63946' : '');
+  const q = (document.getElementById('memSearch')?.value || '').toLocaleLowerCase('tr'), flt = document.getElementById('memFilter')?.value || 'all', sort = document.getElementById('memSort')?.value || 'new';
+  if (q) rows = rows.filter(r => [r.u.name, r.u.displayName, r.u.email, r.u.phone].join(' ').toLocaleLowerCase('tr').includes(q));
+  rows = rows.filter(r => ({ all: true, ordered: r.s.count > 0, none: r.s.count === 0, loyal: r.s.count >= 3, open: r.s.open > 0, proof: r.s.pend + r.s.rev > 0, new30: (r.u.createdAt?.seconds || 0) > now - 30 * 86400 })[flt]);
+  const nm = r => String(r.u.name || r.u.displayName || r.u.email || '');
+  rows.sort((a, b) => sort === 'spent' ? b.s.spent - a.s.spent || b.s.count - a.s.count : sort === 'count' ? b.s.count - a.s.count || b.s.spent - a.s.spent : sort === 'last' ? b.s.last - a.s.last : sort === 'name' ? nm(a).localeCompare(nm(b), 'tr') : (b.u.createdAt?.seconds || 0) - (a.u.createdAt?.seconds || 0));
+  document.getElementById('memberCount').textContent = rows.length === allMembers.length ? allMembers.length + ' üye' : rows.length + ' / ' + allMembers.length + ' üye';
+  const tag = (t, c) => `<span class="bd-tag" style="color:${c};border-color:${c};margin:2px 3px 0 0;display:inline-block">${t}</span>`;
+  const btn = 'font-family:sans-serif;font-size:10px;font-weight:700;letter-spacing:1px;padding:4px 10px;border:1px solid var(--border);background:transparent;color:var(--muted2);cursor:pointer;white-space:nowrap;text-decoration:none;';
+  tbody.innerHTML = rows.length ? rows.map(({ u, s }) => {
+    const nameShown = u.name || u.displayName || '—', phone = String(u.phone || '').replace(/\D/g, '');
+    const durum = (s.pend ? tag('🎨 ONAY BEKLİYOR', '#f39c12') : '') + (s.rev ? tag('✏ DEĞİŞİKLİK İSTEDİ', '#e63946') : '') + (s.open ? tag(s.open + ' AÇIK SİPARİŞ', '#3498db') : '') + (s.count >= 3 ? tag('SADIK', 'var(--accent)') : '') + (!s.count ? tag('SİPARİŞ YOK', '#888') : '') + (u.adminNote ? tag('📝 NOT', '#9b59b6') : '');
     return `<tr>
-      <td style="font-weight:600;">${u.name||'—'}</td>
-      <td style="color:var(--muted2);font-size:12px;">${u.email||'—'}</td>
-      <td style="color:var(--muted2);font-size:12px;">${u.phone||'—'}</td>
+      <td style="font-weight:600;cursor:pointer" onclick="showMemberDetail('${u.id}')">${pEsc(nameShown)}<br><span style="font-weight:400;color:var(--muted2);font-size:11px;">${pEsc(u.email || '—')}</span></td>
+      <td style="color:var(--muted2);font-size:12px;">${pEsc(u.phone || '—')}</td>
       <td style="font-size:11px;color:var(--muted2);">${formatDate(u.createdAt)}</td>
-      <td><span style="font-family:'Bebas Neue',cursive;font-size:18px;">${userOrders.length}</span></td>
-      <td style="font-family:'Bebas Neue',cursive;font-size:18px;color:var(--accent);">₺${spent.toLocaleString('tr-TR')}</td>
-      <td style="display:flex;gap:6px;align-items:center;">
-        <button onclick="showCustomerHistory('${u.id}')" style="font-family:sans-serif;font-size:10px;font-weight:700;letter-spacing:1px;padding:4px 10px;border:1px solid var(--border);background:transparent;color:var(--muted2);cursor:pointer;white-space:nowrap;">🧾 Geçmiş</button>
-        <button onclick="showMemberAddresses('${u.id}','${(u.name||'').replace(/'/g,'')}')" style="font-family:sans-serif;font-size:10px;font-weight:700;letter-spacing:1px;padding:4px 10px;border:1px solid var(--border);background:transparent;color:var(--muted2);cursor:pointer;transition:all .2s;white-space:nowrap;" onmouseover="this.style.borderColor='var(--accent)';this.style.color='var(--accent)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--muted2)'"><svg class=ic data-n=pin><use href=#i-pin></use></svg> Adresler</button>
-        <button onclick="deleteMember('${u.id}','${(u.name||u.email||'bu üyeyi').replace(/'/g,'')}')" style="font-family:sans-serif;font-size:10px;font-weight:700;letter-spacing:1px;padding:4px 10px;border:1px solid rgba(230,57,70,.3);background:transparent;color:#e63946;cursor:pointer;transition:all .2s;white-space:nowrap;" onmouseover="this.style.background='rgba(230,57,70,.1)';this.style.borderColor='#e63946'" onmouseout="this.style.background='transparent';this.style.borderColor='rgba(230,57,70,.3)'"><svg class=ic data-n=trash><use href=#i-trash></use></svg> Sil</button>
+      <td><span style="font-family:'Bebas Neue',cursive;font-size:18px;">${s.count}</span>${s.count ? `<br><span style="font-size:10px;color:var(--muted2)">${s.cart} sepet · ${s.custom} özel</span>` : ''}</td>
+      <td style="font-family:'Bebas Neue',cursive;font-size:18px;color:var(--accent);">${s.spent ? '₺' + s.spent.toLocaleString('tr-TR') : '—'}${s.avg ? `<br><span style="font-family:sans-serif;font-size:10px;color:var(--muted2)">ort. ₺${s.avg.toLocaleString('tr-TR')}</span>` : ''}</td>
+      <td style="font-size:11px;color:var(--muted2);">${s.last ? cuDate(s.last) : '—'}</td>
+      <td style="max-width:200px;">${durum}</td>
+      <td style="white-space:nowrap">
+        <button onclick="showMemberDetail('${u.id}')" style="${btn}color:var(--accent);border-color:var(--accent);">👤 Detay</button>
+        ${phone ? `<a href="https://wa.me/${phone.replace(/^0/, '90')}" target="_blank" style="${btn}">WhatsApp</a>` : ''}
+        <button onclick="showMemberAddresses('${u.id}','${(u.name || '').replace(/['"\\]/g, '')}')" style="${btn}">📍</button>
+        <button onclick="deleteMember('${u.id}','${(u.name || u.email || 'bu üyeyi').replace(/['"\\]/g, '')}')" style="${btn}border-color:rgba(230,57,70,.3);color:#e63946;">🗑</button>
       </td>
     </tr>`;
-  }).join('');
+  }).join('') : '<tr><td colspan="8"><div class="empty"><div class="empty-text">Bu filtreye uyan üye yok</div></div></td></tr>';
+}
+async function showMemberDetail(uid) {
+  const u = allMembers.find(x => x.id === uid); if (!u) return;
+  const s = memStats(u), esc = pEsc;
+  const chip = (v, l, c) => `<div style="flex:1;min-width:92px;border:1px solid var(--border);padding:8px 10px;"><div style="font-family:'Bebas Neue',cursive;font-size:22px;color:${c || 'var(--text)'}">${v}</div><div style="font-size:10px;color:var(--muted2);letter-spacing:1px;text-transform:uppercase">${l}</div></div>`;
+  const phone = String(u.phone || '').replace(/\D/g, '');
+  document.getElementById('ordDetail').innerHTML = `
+    <div style="font-family:'Bebas Neue',cursive;font-size:24px;letter-spacing:2px;">${esc(u.name || u.displayName || 'Üye')}</div>
+    <div style="font-size:12px;color:var(--muted2);margin-bottom:12px;">${esc([u.email, u.phone].filter(Boolean).join(' · '))}<br>Üyelik: ${formatDate(u.createdAt)}</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;">
+      ${chip(s.count, 'Sipariş')}${chip(s.cart + ' / ' + s.custom, 'Sepet / Özel')}${chip(s.spent ? '₺' + s.spent.toLocaleString('tr-TR') : '—', 'Harcama', 'var(--accent)')}${chip(s.avg ? '₺' + s.avg.toLocaleString('tr-TR') : '—', 'Ort. sipariş')}${chip('<span id="memFavN">…</span>', 'Favori')}
+    </div>
+    <div style="display:flex;gap:8px;margin-bottom:14px;">
+      ${phone ? `<a class="btn btn-accent btn-sm" style="text-decoration:none;flex:1;justify-content:center" target="_blank" href="https://wa.me/${phone.replace(/^0/, '90')}">WhatsApp</a>` : ''}
+      ${u.email ? `<a class="btn btn-outline btn-sm" style="text-decoration:none;flex:1;justify-content:center" href="mailto:${esc(u.email)}">Mail</a>` : ''}
+    </div>
+    <div style="font-family:'Bebas Neue',cursive;font-size:16px;letter-spacing:2px;color:var(--accent);margin-bottom:6px;">📝 YÖNETİCİ NOTU <span style="font-family:sans-serif;font-size:10px;color:var(--muted2);letter-spacing:0">(yalnızca siz görürsünüz)</span></div>
+    <textarea id="memNote" rows="3" placeholder="Örn: Kulüp siparişi veriyor, hep cırt cırt ister, WhatsApp'tan yazmayı sever..." style="width:100%;margin-bottom:6px;">${esc(u.adminNote || '')}</textarea>
+    <button class="btn btn-outline btn-sm" style="width:100%;justify-content:center;margin-bottom:14px;" onclick="saveMemberNote('${u.id}')">💾 Notu kaydet</button>
+    <div style="font-family:'Bebas Neue',cursive;font-size:16px;letter-spacing:2px;color:var(--accent);margin-bottom:6px;">📍 KAYITLI ADRESLER</div>
+    <div id="memAddrs" style="margin-bottom:14px;font-size:12px;color:var(--muted2)">Yükleniyor…</div>
+    <div style="font-family:'Bebas Neue',cursive;font-size:16px;letter-spacing:2px;color:var(--accent);margin-bottom:6px;">🧾 SİPARİŞLER</div>
+    ${s.os.length ? '<div class="cu-hist">' + s.os.map(x => `<div onclick="showOrderDetail('${x.id}')"><span><b style="color:var(--accent)">${esc(x.orderCode || '#' + x.id.slice(-5).toUpperCase())}</b>${x.orderSource === 'form' ? ' <span class="bd-tag" style="color:#9b59b6;border-color:#9b59b6">ÖZEL</span>' : ''} · ${cuDate(x.createdAt?.seconds)}<br><span style="color:var(--muted2)">${esc(bdItems(x))}</span>${x.proof && x.proof.status ? `<br><span style="font-size:10px;color:${x.proof.status === 'approved' ? '#2ecc71' : x.proof.status === 'revision' ? '#e63946' : '#f39c12'}">🎨 ${x.proof.status === 'approved' ? 'Tasarım onaylı' : x.proof.status === 'revision' ? 'Değişiklik istendi' : 'Onay bekliyor'}</span>` : ''}</span><span style="text-align:right;white-space:nowrap">${x.total ? '₺' + Number(x.total).toLocaleString('tr-TR') : (x.quote && x.quote.total ? '≈ ₺' + Number(x.quote.total).toLocaleString('tr-TR') : '—')}<br><span style="color:var(--muted2);font-size:10px">${esc(ordStatusLabel(x.status))}</span></span></div>`).join('') + '</div>' : '<div style="font-size:12px;color:var(--muted2)">Henüz sipariş yok.</div>'}`;
+  openModal('ordModal');
+  try {
+    const [ad, fv] = await Promise.all([db.collection('users').doc(uid).collection('addresses').get(), db.collection('users').doc(uid).collection('favorites').get()]);
+    const fe = document.getElementById('memFavN'); if (fe) fe.textContent = fv.size;
+    const ae = document.getElementById('memAddrs'); if (ae) ae.innerHTML = ad.empty ? 'Kayıtlı adres yok.' : ad.docs.map(d => d.data()).map(a => `<div style="border:1px solid var(--border);padding:8px 10px;margin-bottom:6px;${a.isDefault ? 'border-color:rgba(200,169,110,.5)' : ''}"><b style="color:var(--text)">${esc(a.title || 'Adres')}</b>${a.isDefault ? ' <span style="color:var(--accent);font-size:10px">VARSAYILAN</span>' : ''}<br>${esc(a.name || '')} · ${esc(a.phone || '')}<br>${esc([a.line, a.district, a.city].filter(Boolean).join(', '))}</div>`).join('');
+  } catch (e) { const ae = document.getElementById('memAddrs'); if (ae) ae.textContent = 'Okunamadı: ' + e.message; }
+}
+async function saveMemberNote(uid) {
+  const v = (document.getElementById('memNote') || {}).value || '';
+  try {
+    await db.collection('users').doc(uid).update({ adminNote: v.trim(), adminNoteAt: firebase.firestore.FieldValue.serverTimestamp() });
+    const u = allMembers.find(x => x.id === uid); if (u) u.adminNote = v.trim();
+    toast('Not kaydedildi ✓', 'ok'); renderMembers();
+  } catch (e) { toast('Kaydedilemedi: ' + e.message, 'err'); }
 }
 
 // ── Sipariş adresi ↔ müşterinin kayıtlı güncel adresi ──
@@ -7701,7 +7776,7 @@ function saveMarquee() {
     <div class="modal-hdr"><h3>&#10024; SÜRÜM NOTLARI</h3><button class="modal-x" onclick="closeModal('changelogModal')">&times;</button></div>
     <div class="modal-body" style="max-height:70vh;overflow:auto;font-size:13px;line-height:1.6;">
       <b style="color:var(--accent)">v7.3 · 5 Aralık 2026</b>
-      <ul style="margin:6px 0 14px 18px"><li><b>Özel siparişlerde "🎨 Tasarım Gönder" düğmesi:</b> Siparişler → Özel Siparişler listesinde her satırda artık bu düğme var (müşteri adına tıklamak da açar). Açılan pencerede "TASARIM ONAYI" kutusundan tasarımı müşteriye gönderirsiniz.</li><li><b>Özel yama siparişi ve sipariş formu artık üyelere açık:</b> giriş yapmayan müşteri formu göremez, "Giriş yap / üye ol" çıkar (hesaplayıcıda fiyat görmek serbest, "Sipariş formuna aktar" üyelik ister). Ad, telefon ve e-posta hesaptan otomatik dolar. Form, hesaplayıcıyla aynı seçeneklere sahip (ürün tipi, boyut, arka yüzey, tasarım durumu, <b>renk sayısı</b>, adet) ve aynı formülle <b>fiyatı gösteriyor</b>; hesaplayıcıdan aktarınca fiyat, renk ve adet de taşınır. Sipariş kaydında fiyat teklifi saklanır, Özel Siparişler listesinde ve detayda görünür.</li><li><b>Tasarım seçenekleri netleşti (sitede):</b> "Tasarımım var" müşteriler tarafından "yaptıracağım resim" diye anlaşılıyordu. Yeni adlar: <b>Nakışa hazır dosyam var</b> (+0), <b>Resim/logo nakışa çevrilsin (sade)</b> (+100), <b>Resim/logo nakışa çevrilsin (detaylı)</b> (+200). Fiyatlar aynı. Hesaplayıcıda ve sipariş formunda açıklama notu, sık sorulan sorularda cevap güncellendi. Not: bu üç seçeneğin adı artık sitede koddan gelir; panelden ad değiştirmeniz sitede görünmez, fiyatlar panelden değişmeye devam eder.</li><li><b>Müşterinin istediği görsel:</b> özel siparişte "🎨 Tasarım Gönder" ile açılan pencerede müşterinin yüklediği resim büyük görünür (tıklayınca tam boyut), altında müşteri notu var. Listede de küçük önizleme çıkar.</li><li><b>Tasarımı geri çek:</b> yanlış müşteriye gönderilen tasarım için sipariş penceresinde "↩ GÖNDERİLEN TASARIMI GERİ ÇEK" düğmesi. Tasarım müşterinin Hesabım sayfasından kalkar. Göndermeden önce de "Doğru müşteri mi?" onayı soruluyor. (Giden e-posta geri alınamaz; geri çekerken özür e-postası sorulur, ayrıca sipariş penceresinde "✉ ÖZÜR E-POSTASI GÖNDER" düğmesi var.)</li><li><b>"İptal" düğmesi:</b> hem özel hem sepet siparişlerinde. Sipariş silinmez, durumu "İptal" olur ve gelir/satışa sayılmaz.</li></ul>
+      <ul style="margin:6px 0 14px 18px"><li><b>Özel siparişlerde "🎨 Tasarım Gönder" düğmesi:</b> Siparişler → Özel Siparişler listesinde her satırda artık bu düğme var (müşteri adına tıklamak da açar). Açılan pencerede "TASARIM ONAYI" kutusundan tasarımı müşteriye gönderirsiniz.</li><li><b>Üyeler sayfası detaylandı:</b> üstte özet kutuları (toplam, yeni 7/30 gün, sipariş veren/vermeyen, sadık, onay bekleyen tasarım). Arama, filtre (sipariş verenler, hiç vermeyenler, sadık, açık siparişi olanlar, tasarım onayı bekleyenler, son 30 gün) ve sıralama. Tabloda sepet/özel sipariş sayısı, harcama, ortalama, son sipariş ve durum etiketleri. <b>👤 Detay</b>: iletişim, adresler, favori sayısı, tüm siparişler ve yalnızca sizin görebileceğiniz <b>yönetici notu</b>. Excel dosyasına sipariş, harcama ve not sütunları eklendi.</li><li><b>Özel yama siparişi ve sipariş formu artık üyelere açık:</b> giriş yapmayan müşteri formu göremez, "Giriş yap / üye ol" çıkar (hesaplayıcıda fiyat görmek serbest, "Sipariş formuna aktar" üyelik ister). Ad, telefon ve e-posta hesaptan otomatik dolar. Form, hesaplayıcıyla aynı seçeneklere sahip (ürün tipi, boyut, arka yüzey, tasarım durumu, <b>renk sayısı</b>, adet) ve aynı formülle <b>fiyatı gösteriyor</b>; hesaplayıcıdan aktarınca fiyat, renk ve adet de taşınır. Sipariş kaydında fiyat teklifi saklanır, Özel Siparişler listesinde ve detayda görünür.</li><li><b>Tasarım seçenekleri netleşti (sitede):</b> "Tasarımım var" müşteriler tarafından "yaptıracağım resim" diye anlaşılıyordu. Yeni adlar: <b>Nakışa hazır dosyam var</b> (+0), <b>Resim/logo nakışa çevrilsin (sade)</b> (+100), <b>Resim/logo nakışa çevrilsin (detaylı)</b> (+200). Fiyatlar aynı. Hesaplayıcıda ve sipariş formunda açıklama notu, sık sorulan sorularda cevap güncellendi. Not: bu üç seçeneğin adı artık sitede koddan gelir; panelden ad değiştirmeniz sitede görünmez, fiyatlar panelden değişmeye devam eder.</li><li><b>Müşterinin istediği görsel:</b> özel siparişte "🎨 Tasarım Gönder" ile açılan pencerede müşterinin yüklediği resim büyük görünür (tıklayınca tam boyut), altında müşteri notu var. Listede de küçük önizleme çıkar.</li><li><b>Tasarımı geri çek:</b> yanlış müşteriye gönderilen tasarım için sipariş penceresinde "↩ GÖNDERİLEN TASARIMI GERİ ÇEK" düğmesi. Tasarım müşterinin Hesabım sayfasından kalkar. Göndermeden önce de "Doğru müşteri mi?" onayı soruluyor. (Giden e-posta geri alınamaz; geri çekerken özür e-postası sorulur, ayrıca sipariş penceresinde "✉ ÖZÜR E-POSTASI GÖNDER" düğmesi var.)</li><li><b>"İptal" düğmesi:</b> hem özel hem sepet siparişlerinde. Sipariş silinmez, durumu "İptal" olur ve gelir/satışa sayılmaz.</li></ul>
       <b style="color:var(--accent)">v7.2 · 4 Aralık 2026</b>
       <ul style="margin:6px 0 14px 18px"><li><b>Google "Yönlendirmeli sayfa" bildirimi:</b> site haritasındaki 294 adresin hiçbiri yönlenmiyor. Haritadan gizli ürünler çıkarıldı (gizlenen ürünün adresi 404 veriyordu). Giriş/hesap sayfalarındaki "index.html" bağlantıları "/" yapıldı. Eski adresler (vercel.app, www'suz alan adı, adı değişen ürünler) bilerek yeni adrese yönleniyor; bu normaldir</li></ul>
       <b style="color:var(--accent)">v7.1 · 4 Aralık 2026</b>
