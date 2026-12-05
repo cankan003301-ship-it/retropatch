@@ -1372,6 +1372,13 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         fr.style.display = '';
       }
     } catch (e) {}
+    // Sipariş formundaki ürün tipi hesaplayıcıdakiyle aynı olsun
+    const ts = document.getElementById('orderType');
+    if (ts) {
+      const keepT = ts.value;
+      ts.innerHTML = d.products.map(p => '<option value="' + esc(p.name) + '">' + esc(p.name) + '</option>').join('');
+      if ([...ts.options].some(o => o.value === keepT)) ts.value = keepT;
+    }
     // Sipariş formundaki "Tasarım Durumu" hesaplayıcıdaki seçeneklerle aynı olsun
     const ds = document.getElementById('designSelect');
     if (ds) {
@@ -1380,6 +1387,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       if ([...ds.options].some(o => o.value === keep)) ds.value = keep;
     }
     cwCalc();
+    try { ordCalc(); } catch (e) {}
   }
 
   window.cwSelect = function(group, id) {
@@ -1408,19 +1416,52 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   };
 
   window.cwToForm = function() {
-    const d = CW.data, f = document.querySelector('#siparis form'); if (!f) return true;
+    if (!firebase.auth().currentUser) {
+      try { sessionStorage.setItem('rp_return', 'index.html#hesaplayici'); } catch (e) {}
+      if (typeof showToast === 'function') showToast('Sipariş vermek için önce giriş yapın / üye olun.');
+      setTimeout(() => { location.href = 'uye.html'; }, 1200);
+      return false;
+    }
+    const d = CW.data, f = document.getElementById('orderForm'); if (!f) return true;
     const prod = d.products.find(p => p.id===CW.sel.product), back = d.backs.find(b => b.id===CW.sel.back), design = d.designTypes.find(x => x.id===CW.sel.design);
     const setSel = (sel, fn) => { if (!sel) return; const o = [...sel.options].find(fn); if (o) sel.value = o.value; };
-    const typeSel = f.querySelectorAll('select')[0];
-    const map = { patch:'Nakış Yama', tshirt:'Tişört / Sweatshirt', sweatshirt:'Tişört / Sweatshirt', cap:'Şapka', bag:'Çanta / Anahtarlık' };
-    setSel(typeSel, o => o.value === map[CW.sel.product]);
+    if (prod) setSel(document.getElementById('orderType'), o => o.value === prod.name);
     setSel(document.getElementById('orderSize'), o => o.dataset.id === CW.sel.size);
     if (back) { setSel(document.getElementById('backSelect'), o => o.value === back.name); try { updateOrderPrice(document.getElementById('backSelect').value); } catch(e){} }
     if (design) setSel(document.getElementById('designSelect'), o => o.value === design.name);
+    const oc = document.getElementById('ordColor'), cc = document.getElementById('cw-color'); if (oc && cc) oc.value = cc.value;
     const q = document.getElementById('cw-qty'), qi = f.querySelector('input[type=number]'); if (q && qi) qi.value = q.value;
     try { pvUpdate(); } catch(e){}
+    try { ordCalc(); } catch(e){}
     return true;
   };
+
+  // Sipariş formundaki fiyat: hesaplayıcıyla aynı formül
+  window.ordCalc = function() {
+    const box = document.getElementById('ordPrice'), f = document.getElementById('orderForm');
+    if (!box || !f) return null;
+    const d = CW.data, ss = document.getElementById('orderSize'), bs = document.getElementById('backSelect'), ds = document.getElementById('designSelect');
+    const prod = d.products.find(p => p.name === (document.getElementById('orderType') || {}).value);
+    const size = ss && ss.selectedOptions[0] && ss.selectedOptions[0].dataset.id;
+    const back = d.backs.find(b => b.name === (bs || {}).value), design = d.designTypes.find(x => x.name === (ds || {}).value);
+    const colors = parseInt((document.getElementById('ordColor') || {}).value) || 1;
+    const qty = Math.max(1, parseInt((f.querySelector('input[type=number]') || {}).value) || 1);
+    if (!prod || !size || !back || !design || prod.basePrice[size] == null) { box.style.display = 'none'; window._ordPrice = null; return null; }
+    const unit = prod.basePrice[size] + (colors - 1) * d.colorExtra + (back.extra || 0) + (design.extra || 0);
+    let pct = 0; [...d.discounts].sort((a, b) => b.minQty - a.minQty).some(x => qty >= x.minQty && (pct = x.pct, true));
+    const discUnit = unit * (1 - pct / 100), total = discUnit * qty;
+    const m = v => '₺' + v.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const sz = d.sizes.find(x => x.id === size);
+    window._ordPrice = { unit: +unit.toFixed(2), discUnit: +discUnit.toFixed(2), total: +total.toFixed(2), pct, colors, qty, product: prod.name, size: sz ? sz.name : size, back: back.name, design: design.name };
+    box.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;"><span style="font-family:\'Barlow Condensed\',sans-serif;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--muted)">TAHMİNİ TOPLAM</span><b style="font-family:\'Bebas Neue\',cursive;font-size:34px;color:#2ecc71;letter-spacing:1px;">' + m(total) + '</b></div>' +
+      '<div style="font-size:12px;color:var(--muted2);line-height:1.7;margin-top:4px;">' + esc(prod.name) + ' · ' + esc(sz ? sz.name : '') + ' · ' + esc(back.name) + ' · ' + colors + ' renk · ' + qty + ' adet<br>Birim: ' + m(discUnit) + (pct ? ' <span style="color:#2ecc71">(%' + pct + ' toplu indirim)</span>' : '') + '<br><span style="font-size:11px;">Bu bir ön fiyattır; tasarım onayında kesinleşir. Kargo ayrıdır.</span></div>';
+    box.style.display = 'block';
+    return window._ordPrice;
+  };
+  document.addEventListener('DOMContentLoaded', () => {
+    const f = document.getElementById('orderForm');
+    if (f) { f.addEventListener('change', () => { try { ordCalc(); } catch (e) {} }); f.addEventListener('input', () => { try { ordCalc(); } catch (e) {} }); }
+  });
 
   // ── Ekler: üretim süresi, adet karşılaştırması, ölçü görseli ──
   const LEAD = [ { max:10, d:[3,5] }, { max:50, d:[5,8] }, { max:100, d:[7,10] }, { max:1e9, d:[10,15] } ];   // iş günü (tasarım hazırken)
@@ -1589,21 +1630,31 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     </div>
     <div class="order-form">
       <div class="form-title">SİPARİŞ FORMU</div>
-      <form onsubmit="submitForm(event)">
+      <div id="ordLock" style="display:none;text-align:center;padding:34px 18px;border:1px dashed var(--border);">
+        <div style="font-size:34px;margin-bottom:10px;">🔒</div>
+        <div style="font-family:'Bebas Neue',cursive;font-size:24px;letter-spacing:2px;margin-bottom:8px;">SİPARİŞ İÇİN ÜYE GİRİŞİ GEREKLİ</div>
+        <div style="font-size:13px;color:var(--muted2);line-height:1.7;margin-bottom:18px;">Özel yama siparişleri üyelerimize açıktır. Böylece tasarım önizlemenizi, onayınızı ve sipariş durumunuzu <b>Hesabım</b> sayfasından takip edebilirsiniz. Ad, telefon ve e-postanız otomatik dolar.</div>
+        <a href="uye.html" class="form-submit" style="display:block;text-decoration:none;text-align:center;" onclick="try{sessionStorage.setItem('rp_return','index.html#siparis')}catch(e){}">GİRİŞ YAP / ÜYE OL</a>
+      </div>
+      <form id="orderForm" onsubmit="submitForm(event)" style="display:none;">
+        <div id="ordWho" style="display:none;margin-bottom:14px;padding:10px 12px;font-size:12px;line-height:1.6;color:var(--muted2);border:1px solid var(--border);background:rgba(200,169,110,.05);"></div>
         <div class="form-row">
           <div class="form-group"><label>Ad Soyad *</label><input type="text" placeholder="Adınız" required></div>
           <div class="form-group"><label>Telefon *</label><input type="tel" placeholder="+90 5xx xxx xx xx" required></div>
         </div>
-        <div class="form-group"><label>E-posta *</label><input type="email" placeholder="ornek@email.com" required></div>
+        <div class="form-group"><label>E-posta *</label><input type="email" placeholder="ornek@email.com" required autocomplete="email"></div>
         <div class="form-row">
-          <div class="form-group"><label>Yama Türü</label><select><option>Nakış Yama</option><option>Tişört / Sweatshirt</option><option>Şapka</option><option>Çanta / Anahtarlık</option></select></div>
+          <div class="form-group"><label>Ürün Tipi</label><select id="orderType"><option>Nakış Yama</option><option>Tişört</option><option>Sweatshirt</option><option>Şapka</option><option>Çanta</option><option>Ceket/Mont</option></select></div>
           <div class="form-group"><label>Boyut</label><select id="orderSize" onchange="pvUpdate()"><option data-h="5" data-id="kucuk">Küçük (≤5 cm)</option><option data-h="8" data-id="orta">Orta (5–10 cm)</option><option data-h="12" data-id="buyuk">Büyük (10–15 cm)</option><option data-h="17" data-id="xlarge">X-Büyük (15+ cm)</option></select></div>
         </div>
         <div class="form-row">
           <div class="form-group"><label>Arka Yüzey</label><select id="backSelect" onchange="updateOrderPrice(this.value)"><option value="Ütüyle Yapışan">Ütüyle Yapışan (+50₺)</option><option value="Cırt Cırt">Cırt Cırt (+75₺)</option><option value="Düz">Düz (+0₺)</option></select></div>
           <div class="form-group"><label>Adet</label><input type="number" min="1" value="1"></div>
         </div>
+        <div class="form-row">
         <div class="form-group"><label>Tasarım Durumu</label><select id="designSelect"><option value="Nakışa hazır dosyam var">Nakışa hazır dosyam var (.emb/.dst/vektör)</option><option value="Resim/logo nakışa çevrilsin (sade)">Resim/logo nakışa çevrilsin (sade) (+₺100)</option><option value="Resim/logo nakışa çevrilsin (detaylı)">Resim/logo nakışa çevrilsin (detaylı) (+₺200)</option></select><div style="margin-top:6px;font-size:11px;color:var(--muted2);line-height:1.5;">Fotoğraf, ekran görüntüsü ya da logo yüklüyorsanız 2. veya 3. seçeneği seçin. Biz nakışa çevirip üretimden önce onayınıza sunarız.</div></div>
+        <div class="form-group"><label>Renk Sayısı</label><select id="ordColor"><option value="1">1 Renk</option><option value="2">2 Renk</option><option value="3">3 Renk</option><option value="4">4 Renk</option><option value="5">5 Renk</option><option value="6">6 Renk</option></select></div>
+        </div>
         <div class="form-group"><label>Tasarım / Notlar</label><textarea placeholder="Tasarım hakkında bilgi verin..."></textarea></div>
         <div class="form-group">
           <label>Tasarım Dosyası <span style="color:var(--muted);font-size:9px;letter-spacing:1px;">(OPSİYONEL)</span></label>
@@ -1628,6 +1679,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
             <div class="pv-note">Önizleme yaklaşık bir görünümdür; gerçek nakışta ince detaylar ve renkler sadeleşebilir. Onay öncesi tasarımı size ayrıca göstereriz.</div>
           </div>
         </div>
+        <div id="ordPrice" style="display:none;margin:4px 0 14px;padding:14px 16px;border:1px solid rgba(46,204,113,.35);background:rgba(46,204,113,.06);"></div>
         <button type="submit" class="form-submit">SİPARİŞİ GÖNDER</button>
         <div style="margin-top:10px;font-size:12px;color:var(--muted);text-align:center;line-height:1.5;">✔ Ürün hatalı veya farklı gelirse <b style="color:var(--accent);">ücretsiz yeniden üretim ya da iade</b>.<br>Kişiye özel ürünlerde cayma hakkı yoktur.</div>
       </form>
@@ -2868,9 +2920,31 @@ function sendOrderEmail(orderData) {
     })
   }).catch(err => console.warn('Mail gönderilemedi:', err));
 }
+// Üye girişi: form sadece üyelere açık, ad/telefon/e-posta hesaptan dolar
+window.ordAutofill = async function () {
+  const user = firebase.auth().currentUser, f = document.getElementById('orderForm'); if (!user || !f) return;
+  let prof = {}; try { const sn = await db.collection('users').doc(user.uid).get(); prof = sn.exists ? sn.data() : {}; } catch (e) {}
+  const fill = (el, v) => { if (el && v && !el.value) el.value = v; };
+  fill(f.querySelector('input[type=text]'), prof.name || user.displayName || '');
+  fill(f.querySelector('input[type=tel]'), prof.phone || user.phoneNumber || '');
+  const mail = f.querySelector('input[type=email]'); if (mail && user.email) { mail.value = user.email; mail.readOnly = true; }
+  const who = document.getElementById('ordWho');
+  if (who) { who.style.display = 'block'; who.innerHTML = '👤 <b style="color:var(--text)">' + (user.email || '').replace(/[<>&"]/g, '') + '</b> hesabıyla sipariş veriyorsunuz. Ad ve telefon hesabınızdan dolduruldu; gerekirse değiştirebilirsiniz.'; }
+  try { ordCalc(); } catch (e) {}
+};
+firebase.auth().onAuthStateChanged(user => {
+  const f = document.getElementById('orderForm'), lock = document.getElementById('ordLock'); if (!f || !lock) return;
+  f.style.display = user ? '' : 'none'; lock.style.display = user ? 'none' : 'block';
+  if (user) ordAutofill();
+});
 function submitForm(e) {
   e.preventDefault();
   const f = e.target;
+  if (!firebase.auth().currentUser) {
+    try { sessionStorage.setItem('rp_return', 'index.html#siparis'); } catch (x) {}
+    showToast('Sipariş vermek için giriş yapın / üye olun.'); setTimeout(() => { location.href = 'uye.html'; }, 1200); return;
+  }
+  const pr = (typeof ordCalc === 'function') ? ordCalc() : null;
   const selects = f.querySelectorAll('select');
   const fileInput = document.getElementById('designFile');
   const fileName = fileInput && fileInput.files[0] ? fileInput.files[0].name : null;
@@ -2891,6 +2965,9 @@ function submitForm(e) {
     designFileUrl: uploadedFileUrl || null,
     userId: currentUser ? currentUser.uid : 'guest',
     userEmail: currentUser ? currentUser.email : f.querySelector('input[type=email]').value,
+    userName: f.querySelector('input[type=text]').value,
+    colors: parseInt((document.getElementById('ordColor') || {}).value) || 1,
+    quote: pr ? { unit: pr.unit, discUnit: pr.discUnit, total: pr.total, pct: pr.pct, colors: pr.colors, qty: pr.qty } : null,
     items: [{
       name: `${selects[0]?.value || 'Nakış Yama'} · ${selects[1]?.value || ''} · ${selects[2]?.value || ''}`,
       backType: selects[2]?.value || '',
@@ -2907,6 +2984,7 @@ function submitForm(e) {
     sendOrderEmail(orderData);
     f.reset();
     removeFile();
+    ordAutofill();
   }).catch(() => showToast('Hata oluştu.'));
 }
 // Hesabım → "Tekrar sipariş ver": form önceki siparişin bilgileriyle dolu açılır
