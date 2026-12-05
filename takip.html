@@ -555,15 +555,16 @@ function renderOrderDetail(o, isMain=false) {
 // ── KARGO ADIMLARI HTML ──
 
 // ── Üretim aşamaları (admin → orders.production) ──
-const RP_PROD = [['inceleme','Tasarım inceleniyor'],['onay','Tasarım onay bekliyor'],['uretim','Üretime alındı'],['nakis','Nakış tamamlandı'],['kalite','Kalite kontrol'],['kargo','Kargoya verildi']];
+const RP_PROD = [['inceleme','Tasarım inceleniyor'],['onay','Tasarım onay bekliyor'],['odeme','Ödeme bekleniyor'],['uretim','Üretime alındı'],['nakis','Nakış tamamlandı'],['kalite','Kalite kontrol'],['kargo','Kargoya verildi']];
 function rpProdSteps(o) {
   if (!o || ['iptal', 'iade'].includes(o.status)) return '';
   const shipped = ['Kargoya Verildi', 'Dağıtımda', 'Teslim Edildi'].includes(o.cargo && o.cargo.status) || ['kargoda', 'tamamlandı'].includes(o.status);
-  let idx = RP_PROD.findIndex(x => x[0] === o.production);
+  const STG = o.orderSource === 'form' ? RP_PROD : RP_PROD.filter(x => x[0] !== 'odeme');
+  let idx = STG.findIndex(x => x[0] === o.production);
   if (idx < 0 && o.orderSource !== 'form') return '';
-  if (shipped) idx = 5; else if (idx < 0) idx = 0;
+  if (shipped) idx = STG.length - 1; else if (idx < 0) idx = 0;
   const done = o.status === 'tamamlandı' || (o.cargo && o.cargo.status === 'Teslim Edildi');
-  const li = RP_PROD.map(([k, l], i) => {
+  const li = STG.map(([k, l], i) => {
     const st = i < idx || (i === idx && done) ? 'd' : i === idx ? 'c' : 'p';
     return '<li class="rpps-' + st + '"><i>' + (st === 'd' ? '✓' : i + 1) + '</i><span>' + l + (st === 'c' ? ' <em>şu an</em>' : '') + '</span></li>';
   }).join('');

@@ -60,8 +60,8 @@ export default async function handler(req, res) {
       ...p,
       paytr_token: paytrTokenHash(p, sec.merchant_salt, sec.merchant_key),
       user_name: g.buyer.name, user_address: g.buyer.address, user_phone: g.buyer.phone || '05000000000',
-      merchant_ok_url: `${origin}/sepet.html?odeme=ok&kod=${encodeURIComponent(g.codes.join(' + '))}`,
-      merchant_fail_url: `${origin}/sepet.html?odeme=hata`,
+      merchant_ok_url: `${origin}/${g.custom ? 'hesap' : 'sepet'}.html?odeme=ok&kod=${encodeURIComponent(g.codes.join(' + '))}`,
+      merchant_fail_url: `${origin}/${g.custom ? 'hesap' : 'sepet'}.html?odeme=hata`,
       timeout_limit: '30', debug_on: '0', lang: 'tr'
     });
     const r = await fetch('https://www.paytr.com/odeme/api/get-token', { method: 'POST', body: form });

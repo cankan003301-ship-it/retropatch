@@ -34,9 +34,12 @@ export async function proofAnswer(req, res) {
         proofHistory: [...(Array.isArray(o.proofHistory) ? o.proofHistory : []).slice(-19), { round: p.round || 1, url: p.url || '', adminNote: p.note || '', status: action === 'approve' ? 'approved' : 'revision', customerNote: note, at: now }],
         production: action === 'approve' ? 'uretim' : 'inceleme', productionAt: now
       };
-      if (action === 'approve' && ['yeni', 'hazırlanıyor', '', undefined].includes(o.status)) upd.status = 'üretimde';
+      // Özel (form) siparişte ödeme alınmadan üretime geçilmez: onaydan sonra "Ödeme bekleniyor"
+      const needsPay = o.orderSource === 'form' && !(o.payment && o.payment.status === 'paid');
+      if (action === 'approve' && needsPay) upd.production = 'odeme';
+      else if (action === 'approve' && ['yeni', 'hazırlanıyor', '', undefined].includes(o.status)) upd.status = 'üretimde';
       tx.update(ref, upd);
-      return { o };
+      return { o, needsPay: action === 'approve' && needsPay };
     });
     if (result.err) return res.status(result.err[0]).json({ error: result.err[1] });
 
@@ -52,7 +55,7 @@ export async function proofAnswer(req, res) {
             subject: (ok ? '✅ Tasarım ONAYLANDI — #' : '✏️ Tasarımda DEĞİŞİKLİK istendi — #') + (o.orderCode || orderId),
             html: '<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.6">' +
               '<b>' + esc(o.orderCode || orderId) + '</b> — ' + esc(o.userName || o.name || (o.address && o.address.name) || '') + '<br>' +
-              (ok ? 'Müşteri tasarımı onayladı. Sipariş "Üretime alındı" aşamasına geçti.' : 'Müşteri değişiklik istedi:') +
+              (ok ? (o.orderSource === 'form' && !(o.payment && o.payment.status === 'paid') ? 'Müşteri tasarımı onayladı. Şimdi admin panelinden siparişi açıp kesin fiyatı girerek ÖDEME İSTEYİN; ödeme gelince üretime geçer.' : 'Müşteri tasarımı onayladı. Sipariş "Üretime alındı" aşamasına geçti.') : 'Müşteri değişiklik istedi:') +
               (note ? '<blockquote style="border-left:3px solid #c8a96e;margin:10px 0;padding:6px 12px;background:#f6f1e7">' + esc(note).replace(/\n/g, '<br>') + '</blockquote>' : '') +
               '<a href="https://www.retropatch.com.tr/admin.html">Admin paneline git →</a></div>'
           })
@@ -60,6 +63,6 @@ export async function proofAnswer(req, res) {
       }
     } catch (e) { console.warn('[proof] admin e-postası', e.message); }
 
-    res.status(200).json({ ok: true, status: action === 'approve' ? 'approved' : 'revision' });
+    res.status(200).json({ ok: true, status: action === 'approve' ? 'approved' : 'revision', needsPay: !!result.needsPay });
   } catch (e) { console.error('[proof]', e); res.status(500).json({ error: 'Sunucu hatası' }); }
 }

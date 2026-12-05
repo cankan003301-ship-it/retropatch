@@ -2514,7 +2514,9 @@ function havNameMatch(sender, cands) {
   return cands.some(c => { const t = havNorm(c); return t.length && t.includes(first) && t.includes(last); });
 }
 // Sipariş durumunu değiştirmeden önce: ödeme onaylanmamışsa önce onayla; ad uyuşmuyorsa kargoya verme
+function cpayUnpaid(o) { return !!(o && o.orderSource === 'form' && o.cpay && o.cpay.status === 'awaiting' && !(o.payment && o.payment.status === 'paid')); }
 function havGuard(o, toStatus) {
+  if (cpayUnpaid(o) && havHold(o) !== 'pay' && ['hazırlanıyor', 'üretimde', 'kargoda', 'tamamlandı'].includes(toStatus) && !confirm('⚠ Bu özel siparişin ödemesi henüz alınmadı (' + (o.orderCode || '') + ').\n\nÖdeme gelmeden devam edilsin mi?')) return false;
   const h = havHold(o); if (!h || !toStatus || ['yeni', 'iptal', 'iade'].includes(toStatus)) return true;
   if (h === 'pay') { if (confirm('Bu havale siparişinin ödemesi henüz onaylanmadı.\n\nPara hesabına geçtiyse şimdi onaylayıp gönderen adını kontrol edelim mi?')) havConfirm(o.id, toStatus); return false; }
   if (h === 'name' && ['kargoda', 'tamamlandı'].includes(toStatus)) { alert('⚠️ Gönderen adı sipariş sahibiyle uyuşmuyor: "' + (o.payment.sender || '') + '".\n\nMüşteriyle teyit edip sipariş detayında "Müşteriyle teyit ettim" demeden kargoya verilemez.'); return false; }
@@ -2531,6 +2533,10 @@ async function havConfirm(id, thenStatus) {
   const upd = { 'payment.status': 'paid', 'payment.paidAt': firebase.firestore.FieldValue.serverTimestamp(), 'payment.sender': sender, 'payment.nameCheck': ok ? 'uyumlu' : 'uyusmuyor', 'payment.verified': verified };
   if (thenStatus && (verified || !['kargoda', 'tamamlandı'].includes(thenStatus))) upd.status = thenStatus;
   else if (!o.status || o.status === 'yeni') upd.status = 'hazırlanıyor';
+  if (o.cpay) {   // özel sipariş: ödeme tamam → üretime
+    upd['cpay.status'] = 'paid'; upd['cpay.paidAt'] = firebase.firestore.FieldValue.serverTimestamp();
+    if (verified) { upd.status = ['kargoda', 'tamamlandı'].includes(thenStatus) ? thenStatus : 'üretimde'; upd.production = 'uretim'; upd.productionAt = firebase.firestore.FieldValue.serverTimestamp(); }
+  }
   try {
     await db.collection('orders').doc(id).update(upd);
     toast(ok ? 'Ödeme onaylandı ✓' : verified ? 'Ödeme onaylandı (farklı gönderen, teyit edildi)' : '⚠ Ödeme alındı ama ad uyuşmuyor — kargoya verilemez', ok || verified ? 'ok' : 'err');
@@ -2547,6 +2553,7 @@ async function havUndo(id) {
   const del = firebase.firestore.FieldValue.delete();
   const upd = { 'payment.status': 'awaiting_transfer', 'payment.paidAt': del, 'payment.sender': del, 'payment.nameCheck': del, 'payment.verified': del, 'payment.verifiedAt': del, 'payment.undoneAt': firebase.firestore.FieldValue.serverTimestamp() };
   if (back) upd.status = 'yeni';
+  if (o.cpay) { upd['cpay.status'] = 'awaiting'; upd['cpay.paidAt'] = del; upd.production = 'odeme'; if (!back && o.status === 'üretimde') upd.status = 'yeni'; }
   try {
     await db.collection('orders').doc(id).update(upd);
     toast('Ödeme onayı geri alındı — havale bekleniyor', 'ok');
@@ -2659,7 +2666,7 @@ function renderOrders(src = 'cart', filter = 'all') {
           ${ordStatusOpts(o.status)}
         </select><select onchange="if(updateOrderProd('${o.id}',this.value)===false)this.value='${o.production||''}'" title="Üretim aşaması (müşteri görür)" style="display:block;margin-top:4px;background:var(--bg3);border:1px solid var(--border);color:var(--muted2);padding:4px 8px;font-family:sans-serif;font-size:11px;outline:none;">
           ${ordProdOpts(o.production)}
-        </select>${proofChip(o)}</td>
+        </select>${proofChip(o)}${payChip(o)}</td>
         <td style="white-space:nowrap"><button class="btn btn-accent btn-sm" onclick="showOrderDetail('${o.id}')">🎨 Tasarım Gönder</button> ${cancelBtn(o)} <button class="btn btn-danger btn-sm" onclick="deleteOrder('${o.id}')">Sil</button></td>
       </tr>`;
     });
@@ -2674,7 +2681,7 @@ function ordStatusOpts(cur) {
 function ordStatusLabel(k) { const f = ORDER_STATUSES.find(x => x[0] === (k || 'yeni')); return f ? f[1] : (k || 'Yeni'); }
 
 // Üretim aşaması: müşteri hesabında ve takip sayfasında adım adım görünür (orders.production)
-const PROD_STAGES = [['inceleme','Tasarım inceleniyor'],['onay','Tasarım onay bekliyor'],['uretim','Üretime alındı'],['nakis','Nakış tamamlandı'],['kalite','Kalite kontrol'],['kargo','Kargoya verildi']];
+const PROD_STAGES = [['inceleme','Tasarım inceleniyor'],['onay','Tasarım onay bekliyor'],['odeme','Ödeme bekleniyor'],['uretim','Üretime alındı'],['nakis','Nakış tamamlandı'],['kalite','Kalite kontrol'],['kargo','Kargoya verildi']];
 function ordProdOpts(cur) {
   return '<option value="">Üretim: —</option>' + PROD_STAGES.map(([k, l], i) => `<option value="${k}" ${cur === k ? 'selected' : ''}>${i + 1}. ${l}</option>`).join('');
 }
@@ -2966,6 +2973,62 @@ async function cancelProof(id) {
     closeModal('ordModal');
   } catch (e) { toast('Geri çekilemedi: ' + e.message, 'err'); }
 }
+function payChip(o) {
+  if (o.orderSource !== 'form') return '';
+  const p = o.payment || {}, c = o.cpay;
+  const tl = v => '₺' + Number(v || 0).toLocaleString('tr-TR');
+  const m = p.status === 'paid' ? ['✅ Ödendi' + (c ? ' ' + tl(c.total) : ''), '#2ecc71'] : c ? [(p.method === 'card' ? '💳 Kart bekleniyor ' : p.method === 'havale' ? '🏦 Havale bekleniyor ' : '💳 Ödeme istendi ') + tl(c.total), '#f39c12'] : null;
+  return m ? `<div style="margin-top:4px;font-size:10px;font-weight:700;letter-spacing:.5px;color:${m[1]};cursor:pointer;" onclick="showOrderDetail('${o.id}')">${m[0]}</div>` : '';
+}
+function cpaySection(o) {
+  if (o.orderSource !== 'form') return '';
+  const c = o.cpay || null, p = o.payment || {}, paid = p.status === 'paid', approved = o.proof && o.proof.status === 'approved';
+  const member = o.userId && o.userId !== 'guest';
+  const tl = v => '₺' + Number(v || 0).toLocaleString('tr-TR');
+  let st;
+  if (paid) st = `<b style="color:#2ecc71">✅ Ödendi</b> · ${p.method === 'card' ? 'Kartla' : 'Havale/EFT ile'} · ${tl(c ? c.total : o.total)}`;
+  else if (c && p.method === 'card') st = '<b style="color:#f39c12">💳 Müşteri kartla ödemeye geçti</b> (ödeme tamamlanınca otomatik üretime alınır)';
+  else if (c && p.method === 'havale') st = '<b style="color:#f39c12">🏦 Müşteri havale seçti</b> — para gelince yukarıdaki "Ödeme geldi" ile onaylayın';
+  else if (c) st = '<b style="color:#f39c12">⏳ Müşterinin adres ve ödeme yöntemi seçmesi bekleniyor</b>';
+  else if (!approved) st = '<span style="color:var(--muted2)">Önce müşteri tasarımı onaylamalı. Onaydan sonra buradan kesin fiyatı girip ödeme istersiniz.</span>';
+  else st = '<b style="color:#2ecc71">Tasarım onaylandı.</b> Kesin fiyatı girip ödeme isteyin.';
+  const form = paid ? '' : `
+    ${!member ? '<div style="font-size:11px;color:#f39c12;margin:8px 0;">⚠ Müşteri üye değil: ödeme isteği yalnızca üyelere gönderilir. Ödemeyi WhatsApp/havale ile elle alın.</div>' : ''}
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 6px;">
+      <div><div style="font-size:11px;color:var(--muted2);margin-bottom:3px;">Ürün tutarı (₺)</div><input type="number" id="cpProd" min="1" step="0.01" value="${c ? c.product : (o.quote && o.quote.total ? o.quote.total : '')}" style="width:100%"></div>
+      <div><div style="font-size:11px;color:var(--muted2);margin-bottom:3px;">Kargo (₺, ücretsizse 0)</div><input type="number" id="cpCargo" min="0" step="0.01" value="${c ? c.cargo : 0}" style="width:100%"></div>
+    </div>
+    <input type="text" id="cpNote" maxlength="300" placeholder="Müşteriye not (isteğe bağlı), ör. ölçü/renk onaylı hâliyle" value="${pEsc(c ? c.note : '')}" style="width:100%;margin-bottom:6px;">
+    <button class="btn btn-accent" style="width:100%;justify-content:center;" id="cpBtn" ${approved && member ? '' : 'disabled'} onclick="cpaySet('${o.id}')">${c ? '💳 FİYATI GÜNCELLE' : '💳 ÖDEME İSTE'} (müşteriye e-posta gider)</button>
+    ${c ? `<button class="btn btn-outline btn-sm" style="width:100%;justify-content:center;margin-top:6px;border-color:#e63946;color:#e63946;" onclick="cpayClear('${o.id}')">↩ Ödeme isteğini kaldır</button>` : ''}`;
+  return `<div style="margin-top:6px;padding:14px;border:1px solid rgba(46,204,113,.35);background:rgba(46,204,113,.04);">
+    <div style="font-family:'Bebas Neue',cursive;font-size:17px;letter-spacing:2px;color:#2ecc71;margin-bottom:6px;">💳 ÖDEME</div>
+    <div style="font-size:12px;line-height:1.6;">${st}${c ? `<br><span style="color:var(--muted2)">Ürün ${tl(c.product)} + kargo ${tl(c.cargo)} = <b style="color:var(--text)">${tl(c.total)}</b></span>` : ''}</div>${form}</div>`;
+}
+async function cpayCall(act, body) {
+  const u = firebase.auth().currentUser; if (!u) throw new Error('Giriş gerekli');
+  const r = await fetch('/api/track?cpay=' + act, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + await u.getIdToken() }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({})); if (!r.ok || j.error) throw new Error(j.error || ('Hata ' + r.status)); return j;
+}
+async function cpaySet(id) {
+  const o = allOrders.find(x => x.id === id); if (!o) return;
+  const product = parseFloat(document.getElementById('cpProd').value), cargo = parseFloat(document.getElementById('cpCargo').value || '0'), note = document.getElementById('cpNote').value.trim();
+  if (!(product > 0) || !(cargo >= 0)) { toast('Ürün tutarını girin', 'err'); return; }
+  const total = product + cargo;
+  if (!confirm('Müşteriden ödeme istensin mi?\n\n' + (o.orderCode || '') + ' · ' + (o.address?.name || o.name || o.userName || '') + '\nÜrün ₺' + product + ' + kargo ₺' + cargo + ' = ₺' + total + '\n\nMüşteriye e-posta gider, Hesabım\'da ödeme kutusu açılır.')) return;
+  const btn = document.getElementById('cpBtn'); btn.disabled = true; btn.textContent = '⏳ Gönderiliyor...';
+  try {
+    const j = await cpayCall('set', { orderId: id, product, cargo, note });
+    toast('Ödeme istendi: ₺' + j.total + (j.mailed ? ' (e-posta gitti)' : ' (e-posta gitmedi, müşteriye WhatsApp ile haber verin)'), j.mailed ? 'ok' : 'err');
+    closeModal('ordModal');
+  } catch (e) { toast('Olmadı: ' + e.message, 'err'); btn.disabled = false; btn.textContent = '💳 ÖDEME İSTE'; }
+}
+async function cpayClear(id) {
+  const o = allOrders.find(x => x.id === id); if (!o) return;
+  if (!confirm('Ödeme isteği kaldırılsın mı?\n\n' + (o.orderCode || '') + '\nMüşterinin ödeme kutusu kapanır. Daha önce seçtiği adres/yöntem de sıfırlanır.')) return;
+  try { await cpayCall('clear', { orderId: id }); toast('Ödeme isteği kaldırıldı', 'ok'); closeModal('ordModal'); }
+  catch (e) { toast('Olmadı: ' + e.message, 'err'); }
+}
 async function sendProof(id) {
   const o = allOrders.find(x => x.id === id); if (!o) return;
   const btn = document.getElementById('proofBtn'), file = document.getElementById('proofFile').files[0];
@@ -3164,6 +3227,7 @@ function showOrderDetail(id) {
       ${embSection(o)}
       ${refImgBlock(o)}
       ${proofSection(o)}
+      ${cpaySection(o)}
       ${o.designFileUrl ? `<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px;"><span style="color:var(--muted2);font-family:sans-serif;letter-spacing:1px;font-size:11px;">Tasarım Dosyası</span><a href="${o.designFileUrl}" target="_blank" style="color:var(--accent);"><svg class=ic data-n=clip><use href=#i-clip></use></svg> Görüntüle <svg class=ic data-n=arrow-r><use href=#i-arrow-r></use></svg></a></div>` : ''}
     </div>
     <div style="margin-top:20px;display:flex;gap:8px;">
@@ -7776,7 +7840,7 @@ function saveMarquee() {
     <div class="modal-hdr"><h3>&#10024; SÜRÜM NOTLARI</h3><button class="modal-x" onclick="closeModal('changelogModal')">&times;</button></div>
     <div class="modal-body" style="max-height:70vh;overflow:auto;font-size:13px;line-height:1.6;">
       <b style="color:var(--accent)">v7.3 · 5 Aralık 2026</b>
-      <ul style="margin:6px 0 14px 18px"><li><b>Özel siparişlerde "🎨 Tasarım Gönder" düğmesi:</b> Siparişler → Özel Siparişler listesinde her satırda artık bu düğme var (müşteri adına tıklamak da açar). Açılan pencerede "TASARIM ONAYI" kutusundan tasarımı müşteriye gönderirsiniz.</li><li><b>Üyeler sayfası detaylandı:</b> üstte özet kutuları (toplam, yeni 7/30 gün, sipariş veren/vermeyen, sadık, onay bekleyen tasarım). Arama, filtre (sipariş verenler, hiç vermeyenler, sadık, açık siparişi olanlar, tasarım onayı bekleyenler, son 30 gün) ve sıralama. Tabloda sepet/özel sipariş sayısı, harcama, ortalama, son sipariş ve durum etiketleri. <b>👤 Detay</b>: iletişim, adresler, favori sayısı, tüm siparişler ve yalnızca sizin görebileceğiniz <b>yönetici notu</b>. Excel dosyasına sipariş, harcama ve not sütunları eklendi.</li><li><b>Özel yama siparişi ve sipariş formu artık üyelere açık:</b> giriş yapmayan müşteri formu göremez, "Giriş yap / üye ol" çıkar (hesaplayıcıda fiyat görmek serbest, "Sipariş formuna aktar" üyelik ister). Ad, telefon ve e-posta hesaptan otomatik dolar. Form, hesaplayıcıyla aynı seçeneklere sahip (ürün tipi, boyut, arka yüzey, tasarım durumu, <b>renk sayısı</b>, adet) ve aynı formülle <b>fiyatı gösteriyor</b>; hesaplayıcıdan aktarınca fiyat, renk ve adet de taşınır. Sipariş kaydında fiyat teklifi saklanır, Özel Siparişler listesinde ve detayda görünür.</li><li><b>Tasarım seçenekleri netleşti (sitede):</b> "Tasarımım var" müşteriler tarafından "yaptıracağım resim" diye anlaşılıyordu. Yeni adlar: <b>Nakışa hazır dosyam var</b> (+0), <b>Resim/logo nakışa çevrilsin (sade)</b> (+100), <b>Resim/logo nakışa çevrilsin (detaylı)</b> (+200). Fiyatlar aynı. Hesaplayıcıda ve sipariş formunda açıklama notu, sık sorulan sorularda cevap güncellendi. Not: bu üç seçeneğin adı artık sitede koddan gelir; panelden ad değiştirmeniz sitede görünmez, fiyatlar panelden değişmeye devam eder.</li><li><b>Müşterinin istediği görsel:</b> özel siparişte "🎨 Tasarım Gönder" ile açılan pencerede müşterinin yüklediği resim büyük görünür (tıklayınca tam boyut), altında müşteri notu var. Listede de küçük önizleme çıkar.</li><li><b>Tasarımı geri çek:</b> yanlış müşteriye gönderilen tasarım için sipariş penceresinde "↩ GÖNDERİLEN TASARIMI GERİ ÇEK" düğmesi. Tasarım müşterinin Hesabım sayfasından kalkar. Göndermeden önce de "Doğru müşteri mi?" onayı soruluyor. (Giden e-posta geri alınamaz; geri çekerken özür e-postası sorulur, ayrıca sipariş penceresinde "✉ ÖZÜR E-POSTASI GÖNDER" düğmesi var.)</li><li><b>"İptal" düğmesi:</b> hem özel hem sepet siparişlerinde. Sipariş silinmez, durumu "İptal" olur ve gelir/satışa sayılmaz.</li></ul>
+      <ul style="margin:6px 0 14px 18px"><li><b>Özel siparişlerde "🎨 Tasarım Gönder" düğmesi:</b> Siparişler → Özel Siparişler listesinde her satırda artık bu düğme var (müşteri adına tıklamak da açar). Açılan pencerede "TASARIM ONAYI" kutusundan tasarımı müşteriye gönderirsiniz.</li><li><b>Özel siparişte ödeme (tasarım onayından sonra):</b> müşteri tasarımı onaylayınca sipariş artık otomatik üretime ALINMAZ, "Ödeme bekleniyor" aşamasına geçer. Sipariş penceresindeki <b>💳 ÖDEME</b> kutusuna kesin fiyatı (ürün + kargo) yazıp <b>ÖDEME İSTE</b>\u0027e basın: müşteriye e-posta gider, Hesabım\u0027da ödeme kutusu açılır. Müşteri kayıtlı adresini seçip <b>kartla</b> (PayTR/banka) ya da <b>havale/EFT</b> ile öder. Kart ödemesi tamamlanınca sipariş kendiliğinden üretime geçer; havalede "Ödeme geldi" dediğinizde geçer. Tutar sunucuda saklanır, müşteri değiştiremez. Ödeme gelmeden üretim/kargo aşamasına geçmeye çalışırsanız uyarı çıkar.</li><li><b>Üyeler sayfası detaylandı:</b> üstte özet kutuları (toplam, yeni 7/30 gün, sipariş veren/vermeyen, sadık, onay bekleyen tasarım). Arama, filtre (sipariş verenler, hiç vermeyenler, sadık, açık siparişi olanlar, tasarım onayı bekleyenler, son 30 gün) ve sıralama. Tabloda sepet/özel sipariş sayısı, harcama, ortalama, son sipariş ve durum etiketleri. <b>👤 Detay</b>: iletişim, adresler, favori sayısı, tüm siparişler ve yalnızca sizin görebileceğiniz <b>yönetici notu</b>. Excel dosyasına sipariş, harcama ve not sütunları eklendi.</li><li><b>Özel yama siparişi ve sipariş formu artık üyelere açık:</b> giriş yapmayan müşteri formu göremez, "Giriş yap / üye ol" çıkar (hesaplayıcıda fiyat görmek serbest, "Sipariş formuna aktar" üyelik ister). Ad, telefon ve e-posta hesaptan otomatik dolar. Form, hesaplayıcıyla aynı seçeneklere sahip (ürün tipi, boyut, arka yüzey, tasarım durumu, <b>renk sayısı</b>, adet) ve aynı formülle <b>fiyatı gösteriyor</b>; hesaplayıcıdan aktarınca fiyat, renk ve adet de taşınır. Sipariş kaydında fiyat teklifi saklanır, Özel Siparişler listesinde ve detayda görünür.</li><li><b>Tasarım seçenekleri netleşti (sitede):</b> "Tasarımım var" müşteriler tarafından "yaptıracağım resim" diye anlaşılıyordu. Yeni adlar: <b>Nakışa hazır dosyam var</b> (+0), <b>Resim/logo nakışa çevrilsin (sade)</b> (+100), <b>Resim/logo nakışa çevrilsin (detaylı)</b> (+200). Fiyatlar aynı. Hesaplayıcıda ve sipariş formunda açıklama notu, sık sorulan sorularda cevap güncellendi. Not: bu üç seçeneğin adı artık sitede koddan gelir; panelden ad değiştirmeniz sitede görünmez, fiyatlar panelden değişmeye devam eder.</li><li><b>Müşterinin istediği görsel:</b> özel siparişte "🎨 Tasarım Gönder" ile açılan pencerede müşterinin yüklediği resim büyük görünür (tıklayınca tam boyut), altında müşteri notu var. Listede de küçük önizleme çıkar.</li><li><b>Tasarımı geri çek:</b> yanlış müşteriye gönderilen tasarım için sipariş penceresinde "↩ GÖNDERİLEN TASARIMI GERİ ÇEK" düğmesi. Tasarım müşterinin Hesabım sayfasından kalkar. Göndermeden önce de "Doğru müşteri mi?" onayı soruluyor. (Giden e-posta geri alınamaz; geri çekerken özür e-postası sorulur, ayrıca sipariş penceresinde "✉ ÖZÜR E-POSTASI GÖNDER" düğmesi var.)</li><li><b>"İptal" düğmesi:</b> hem özel hem sepet siparişlerinde. Sipariş silinmez, durumu "İptal" olur ve gelir/satışa sayılmaz.</li></ul>
       <b style="color:var(--accent)">v7.2 · 4 Aralık 2026</b>
       <ul style="margin:6px 0 14px 18px"><li><b>Google "Yönlendirmeli sayfa" bildirimi:</b> site haritasındaki 294 adresin hiçbiri yönlenmiyor. Haritadan gizli ürünler çıkarıldı (gizlenen ürünün adresi 404 veriyordu). Giriş/hesap sayfalarındaki "index.html" bağlantıları "/" yapıldı. Eski adresler (vercel.app, www'suz alan adı, adı değişen ürünler) bilerek yeni adrese yönleniyor; bu normaldir</li></ul>
       <b style="color:var(--accent)">v7.1 · 4 Aralık 2026</b>

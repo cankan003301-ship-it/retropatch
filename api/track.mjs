@@ -4,6 +4,7 @@ import { fb } from './_fb.mjs';
 import { clientIp } from './_http.mjs';
 import { logError, adminErrors } from './_errors.mjs';
 import { proofAnswer } from './_proof.mjs';
+import { cpayApi } from './_cpay.mjs';
 import { dolapFetch } from './_dolap.mjs';
 import { campaignApi } from './_campaign.mjs';
 import { havaleApi } from './_havale.mjs';
@@ -26,6 +27,7 @@ export default async function handler(req, res) {
   if (req.method === 'GET' && req.query && req.query.dolap) return dolapFetch(req, res);
   if (req.method === 'GET' && req.query && req.query.havale) return havaleApi(req, res);   // saatlik havale hatırlatma
   if (req.method === 'POST' && req.query && req.query.campaign) return campaignApi(req, res);   // admin: aylık kampanya
+  if (req.method === 'POST' && req.query && req.query.cpay) return cpayApi(req, res);   // özel sipariş ödemesi (admin fiyat / müşteri yöntem)
   if (req.method === 'POST' && req.query && req.query.proof) return proofAnswer(req, res);   // tasarım onayı (müşteri)
   if (req.method === 'POST' && req.query && req.query.addr) return addrUpdate(req, res);   // müşteri adres değişikliği → açık siparişler
   if (req.method === 'POST' && req.query && req.query.review) return reviewSubmit(req, res);   // Hesabım: doğrulanmış alıcı yorumu

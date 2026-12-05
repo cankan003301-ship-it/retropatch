@@ -133,8 +133,23 @@ export async function prepareGroup(db, group, uid) {
   const basket = [];
   const codes = [];
 
+  let custom = false;
   for (const o of orders) {
     const d = o.data, items = Array.isArray(d.items) ? d.items : [];
+    // Özel (form) sipariş: tutar yalnızca sunucudaki custom_payments kaydından gelir (admin'in girdiği kesin fiyat)
+    if (d.orderSource === 'form' && d.cpay) {
+      if (orders.length !== 1 || digs.length) throw new HttpError(400, 'Özel sipariş tek başına ödenir');
+      if (!d.userId || d.userId === 'guest') throw new HttpError(403, 'Üye girişi gerekli');
+      const cs = await db.collection('custom_payments').doc(o.id).get(), cp = cs.exists ? cs.data() : null;
+      if (!cp || cp.userId !== d.userId) throw new HttpError(400, 'Ödeme isteği bulunamadı');
+      const amt = r2(cp.total);
+      if (!(amt > 0)) throw new HttpError(400, 'Ödenecek tutar geçersiz');
+      if (Math.abs(Number(d.total) - amt) > 0.01) throw new HttpError(400, 'Toplam tutarsız');
+      total += amt; custom = true;
+      codes.push(d.orderCode || o.id);
+      basket.push([('Özel yama siparişi ' + (d.orderCode || '')).trim().slice(0, 80), amt.toFixed(2), 1]);
+      continue;
+    }
     if (!items.length) throw new HttpError(400, 'Sipariş boş');
     let sub = 0;
     for (const it of items) {
@@ -189,7 +204,7 @@ export async function prepareGroup(db, group, uid) {
   const first = orders[0] || digs[0];
   const addr = (orders[0] && orders[0].data.address) || {};
   return {
-    group, orders, digs, total, kurus: toKurus(total), codes,
+    group, orders, digs, total, kurus: toKurus(total), codes, custom,
     basket: Math.abs(bsum - total) < 0.01 ? basket : [['Sipariş ' + codes.join(' + '), total.toFixed(2), 1]],
     buyer: {
       uid: first.data.userId,
@@ -214,7 +229,11 @@ export async function markPaid(db, FieldValue, group, provider, paidKurus) {
     const o = d.data();
     if (o.payment && o.payment.status === 'paid') continue;          // tekrar gelen bildirim: işlem yapma
     const batch = db.batch();
-    batch.update(d.ref, { 'payment.status': 'paid', 'payment.paidAt': now, 'payment.provider': provider, 'payment.paidKurus': paidKurus, status: 'yeni' });
+    const upd = { 'payment.status': 'paid', 'payment.paidAt': now, 'payment.provider': provider, 'payment.paidKurus': paidKurus, status: 'yeni' };
+    if (o.orderSource === 'form' && o.cpay) {   // özel sipariş: tasarım zaten onaylı, ödeme gelince üretime geçer
+      upd.status = 'üretimde'; upd.production = 'uretim'; upd.productionAt = now; upd['cpay.status'] = 'paid'; upd['cpay.paidAt'] = now;
+    }
+    batch.update(d.ref, upd);
     (o.items || []).forEach(i => {
       if (i.id) batch.set(db.collection('products').doc(String(i.id)), { sales: FieldValue.increment(parseInt(i.qty, 10) || 1) }, { merge: true });
     });
@@ -249,6 +268,11 @@ export async function markFailed(db, FieldValue, group, reason) {
   for (const d of [...os.docs, ...ds.docs]) {
     const p = (d.data().payment || {}).status;
     if (p === 'paid') continue;                                       // ödenmiş siparişi asla iptal etme
+    const od = d.data();
+    if (od.orderSource === 'form' && od.cpay) {                       // özel sipariş iptal edilmez; müşteri tekrar deneyebilir
+      await d.ref.update({ 'payment.status': 'failed', 'payment.failReason': upd['payment.failReason'] });
+      continue;
+    }
     await d.ref.update(upd);
   }
 }
@@ -277,4 +301,10 @@ export async function notifyPaid(origin, emails) {
       ]);
     } catch (e) { console.warn('[notify]', e.message); }
   }
+}
+
+// Kart dönüş adresi: özel sipariş ödemesi Hesabım'a, sepet siparişi sepete döner
+export async function isCustomGroup(db, group) {
+  try { const s = await db.collection('orders').where('payGroup', '==', group).limit(1).get(); const d = s.docs[0] && s.docs[0].data(); return !!(d && d.orderSource === 'form' && d.cpay); }
+  catch (e) { return false; }
 }
