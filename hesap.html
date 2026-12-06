@@ -882,6 +882,25 @@ function rpMoreSheet(open) {
 }
 
 // ═══ ORDERS ═══
+// Canlı dinleme bazen düşüyor (dizin/bağlantı): özel sipariş ödeme isteği gibi değişiklikler için ayrıca yoklama
+let _rpPollBusy = false, _rpSig = '';
+async function rpPollOrders() {
+  if (_rpPollBusy || !currentUser || document.hidden) return; _rpPollBusy = true;
+  try {
+    const snap = await db.collection('orders').where('userId','==',currentUser.uid).get();
+    const rows = snap.docs.map(d=>({id:d.id,...d.data()})).filter(o=>o.cpay||!(o.payment&&o.payment.method==='card'&&o.payment.status!=='paid'));
+    const mkSig = a => a.map(o => [o.id, o.status, o.production, o.payment && o.payment.status, o.cpay && o.cpay.status, o.cpay && o.cpay.total, o.proof && o.proof.status, o.proof && o.proof.round].join('|')).sort().join(';');
+    const sig = mkSig(rows);
+    if (allOrders.length && sig !== mkSig(allOrders)) {
+      rows.sort((a, b) => ((b.createdAt && b.createdAt.seconds) || 0) - ((a.createdAt && a.createdAt.seconds) || 0));
+      allOrders = rows; renderOrders();
+    }
+    _rpSig = sig;
+  } catch (e) {} finally { _rpPollBusy = false; }
+}
+setInterval(rpPollOrders, 20000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) rpPollOrders(); });
+window.addEventListener('focus', rpPollOrders);
 function loadOrders() {
   db.collection('orders').where('userId','==',currentUser.uid).orderBy('createdAt','desc')
     .onSnapshot(snap => {
