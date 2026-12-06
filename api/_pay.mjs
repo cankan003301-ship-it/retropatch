@@ -138,7 +138,7 @@ export async function prepareGroup(db, group, uid) {
     const d = o.data, items = Array.isArray(d.items) ? d.items : [];
     // Özel (form) sipariş: tutar yalnızca sunucudaki custom_payments kaydından gelir (admin'in girdiği kesin fiyat)
     if (d.orderSource === 'form' && d.cpay) {
-      if (orders.length !== 1 || digs.length) throw new HttpError(400, 'Özel sipariş tek başına ödenir');
+      if (digs.length || orders.length > 4 || orders.some(x => !(x.data.orderSource === 'form' && x.data.cpay))) throw new HttpError(400, 'Özel siparişler yalnızca kendi aralarında birleştirilebilir');
       if (!d.userId || d.userId === 'guest') throw new HttpError(403, 'Üye girişi gerekli');
       const cs = await db.collection('custom_payments').doc(o.id).get(), cp = cs.exists ? cs.data() : null;
       if (!cp || cp.userId !== d.userId) throw new HttpError(400, 'Ödeme isteği bulunamadı');

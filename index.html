@@ -1473,7 +1473,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     box.style.display = 'block';
     box.innerHTML = '<div style="border:1px solid var(--border);background:var(--bg3);padding:12px 14px;"><div style="font-family:\'Barlow Condensed\',sans-serif;font-size:11px;letter-spacing:2px;color:var(--muted);margin-bottom:8px;">SİPARİŞTEKİ ÜRÜNLER (' + all.length + '/4)</div>' +
       all.map((x, i) => '<div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start;font-size:12px;line-height:1.5;padding:6px 0;border-bottom:1px solid var(--border);"><span>' + (i + 1) + '. <b style="color:var(--text)">' + esc(x.product) + '</b> · ' + esc(x.size) + ' · ' + esc(x.back) + ' · ' + x.colors + ' renk · ' + x.qty + ' adet<br><span style="color:var(--muted2)">' + esc(x.design) + '</span></span><span style="white-space:nowrap;text-align:right;"><b style="color:#2ecc71">' + m(x.total) + '</b>' + (i < L.length ? '<br><a href="#" onclick="ordRemoveLine(' + i + ');return false" style="color:#e63946;font-size:11px;">kaldır</a>' : '') + '</span></div>').join('') +
-      '<div style="display:flex;justify-content:space-between;margin-top:10px;font-family:\'Bebas Neue\',cursive;font-size:22px;letter-spacing:1px;"><span>GENEL TOPLAM</span><span style="color:#2ecc71">' + m(grand) + '</span></div></div>';
+      '<div style="display:flex;justify-content:space-between;margin-top:10px;font-family:\'Bebas Neue\',cursive;font-size:22px;letter-spacing:1px;"><span>GENEL TOPLAM</span><span style="color:#2ecc71">' + m(grand) + '</span></div><div style="margin-top:8px;font-size:11px;line-height:1.6;color:var(--muted2);">Her ürün ayrı sipariş olarak kaydedilir: tasarımlar size tek tek gönderilip onaylatılır, ödemeyi ise onaylananlar için tek seferde yaparsınız.</div></div>';
   };
   window.ordAddLine = function () {
     const cur = window._ordPrice; if (!cur) { showToast('Önce ürün, boyut ve tasarım durumunu seçin.'); return; }
@@ -2979,45 +2979,45 @@ function submitForm(e) {
   let pr = (typeof ordCalc === 'function') ? ordCalc() : null;
   const lines = (typeof ordAllLines === 'function') ? ordAllLines() : (pr ? [pr] : []);
   if (lines.length) pr = lines[0];
-  const grand = lines.reduce((a, x) => a + x.total, 0), totQty = lines.reduce((a, x) => a + (x.qty || 0), 0);
-  const linesTxt = lines.length > 1 ? 'ÜRÜNLER (' + lines.length + '): ' + lines.map((x, i) => (i + 1) + ') ' + x.product + ' · ' + x.size + ' · ' + x.back + ' · ' + x.colors + ' renk · ' + x.qty + ' adet · ' + x.design + ' · ₺' + x.total).join(' | ') + ' | GENEL TOPLAM ₺' + grand.toFixed(2) + '\n' : '';
+  const multi = lines.length > 1, batchId = multi ? 'B' + Date.now().toString(36).toUpperCase() : '';
   const selects = f.querySelectorAll('select');
   const fileInput = document.getElementById('designFile');
   const fileName = fileInput && fileInput.files[0] ? fileInput.files[0].name : null;
-  const orderCode = generateOrderCode();
   const currentUser = firebase.auth().currentUser;
-  const orderData = {
+  const mk = (ln, k) => { const orderCode = generateOrderCode(), od = {
     orderCode,
     name: f.querySelector('input[type=text]').value,
     phone: f.querySelector('input[type=tel]').value,
     email: f.querySelector('input[type=email]').value,
-    type: lines.length > 1 ? lines.map(x => x.product).join(' + ') : selects[0]?.value,
-    size: lines.length > 1 ? lines.map(x => x.size).join(' + ') : selects[1]?.value,
-    back: selects[2]?.value,
-    designType: (document.getElementById('designSelect')||{}).value || '',
-    qty: lines.length > 1 ? String(totQty) : f.querySelector('input[type=number]').value,
-    notes: linesTxt + f.querySelector('textarea').value + pvSummary(),
+    type: ln ? ln.product : selects[0]?.value,
+    size: ln ? ln.size : selects[1]?.value,
+    back: ln ? ln.back : selects[2]?.value,
+    designType: ln ? ln.design : ((document.getElementById('designSelect')||{}).value || ''),
+    qty: ln ? String(ln.qty) : f.querySelector('input[type=number]').value,
+    notes: (ln ? 'ÇOKLU SİPARİŞ ' + (k + 1) + '/' + lines.length + ' (aynı anda verilen ' + lines.length + ' üründen biri; ödemeyi birleştirebilir)\n' : '') + f.querySelector('textarea').value + pvSummary(),
     designFile: fileName || (uploadedFileUrl ? 'onceki-tasarim' : null),
     designFileUrl: uploadedFileUrl || null,
     userId: currentUser ? currentUser.uid : 'guest',
     userEmail: currentUser ? currentUser.email : f.querySelector('input[type=email]').value,
     userName: f.querySelector('input[type=text]').value,
-    colors: parseInt((document.getElementById('ordColor') || {}).value) || 1,
-    quote: pr ? { unit: pr.unit, discUnit: pr.discUnit, total: +grand.toFixed(2), pct: pr.pct, colors: pr.colors, qty: lines.length > 1 ? totQty : pr.qty, ...(lines.length > 1 ? { lines: lines.map(x => ({ product: x.product, size: x.size, back: x.back, design: x.design, colors: x.colors, qty: x.qty, unit: x.discUnit, total: x.total })) } : {}) } : null,
-    items: lines.length > 1 ? lines.map(x => ({ name: `${x.product} · ${x.size} · ${x.back}`, backType: x.back, qty: x.qty, price: BACK_PRICES_IDX[x.back] || 0, backExtra: BACK_PRICES_IDX[x.back] || 0 })) : [{
-      name: `${selects[0]?.value || 'Nakış Yama'} · ${selects[1]?.value || ''} · ${selects[2]?.value || ''}`,
-      backType: selects[2]?.value || '',
-      qty: parseInt(f.querySelector('input[type=number]').value) || 1,
-      price: BACK_PRICES_IDX[selects[2]?.value] || 0,
-      backExtra: BACK_PRICES_IDX[selects[2]?.value] || 0
+    colors: ln ? ln.colors : (parseInt((document.getElementById('ordColor') || {}).value) || 1),
+    quote: (ln || pr) ? (q => ({ unit: q.unit, discUnit: q.discUnit, total: q.total, pct: q.pct, colors: q.colors, qty: q.qty }))(ln || pr) : null,
+    items: [{
+      name: ln ? `${ln.product} · ${ln.size} · ${ln.back}` : `${selects[0]?.value || 'Nakış Yama'} · ${selects[1]?.value || ''} · ${selects[2]?.value || ''}`,
+      backType: ln ? ln.back : (selects[2]?.value || ''),
+      qty: ln ? ln.qty : (parseInt(f.querySelector('input[type=number]').value) || 1),
+      price: BACK_PRICES_IDX[ln ? ln.back : selects[2]?.value] || 0,
+      backExtra: BACK_PRICES_IDX[ln ? ln.back : selects[2]?.value] || 0
     }],
     status: 'yeni',
     orderSource: 'form',
+    ...(multi ? { orderBatch: batchId } : {}),
     createdAt: firebase.firestore.FieldValue.serverTimestamp()
-  };
-  db.collection('orders').add(orderData).then(() => {
-    showToast('✓ Siparişiniz alındı!');
-    sendOrderEmail(orderData);
+  }; return od; };
+  const list = multi ? lines.map((ln, k) => mk(ln, k)) : [mk(null, 0)];
+  Promise.all(list.map(od => db.collection('orders').add(od))).then(() => {
+    showToast(multi ? '✓ ' + list.length + ' siparişiniz alındı! Her ürünün tasarımı ayrı gönderilir, ödemeyi birleştirebilirsiniz.' : '✓ Siparişiniz alındı!');
+    list.forEach(od => { try { sendOrderEmail(od); } catch (e) {} });
     f.reset();
     removeFile();
     window._ordLines = []; window._ordFresh = false;

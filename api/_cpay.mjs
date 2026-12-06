@@ -89,33 +89,47 @@ export async function cpayApi(req, res) {
 
     // ───── müşteri: adres + yöntem ─────
     if (act === 'choose') {
-      const mail = String(u.email || '').toLowerCase();
-      if (!(o.userId === u.uid || (mail && [o.userEmail, o.email].some(x => String(x || '').toLowerCase() === mail)))) return fail(res, 403, 'Bu sipariş size ait değil');
-      if (o.orderSource !== 'form' || !o.cpay || o.cpay.status !== 'awaiting') return fail(res, 409, 'Bu sipariş için ödeme isteği yok');
-      if (paid) return fail(res, 409, 'Bu sipariş zaten ödendi');
-      const cs = await cref.get();
-      if (!cs.exists || cs.data().userId !== o.userId) return fail(res, 409, 'Ödeme isteği bulunamadı');
-      const cp = cs.data(), method = b.method;
+      const ids = [...new Set([orderId, ...(Array.isArray(b.orderIds) ? b.orderIds.map(String) : [])])].filter(x => ID_RE.test(x)).slice(0, 4);
+      const method = b.method;
       if (!['havale', 'card'].includes(method)) return fail(res, 400, 'Geçersiz ödeme yöntemi');
-      const as = await db.collection('users').doc(o.userId).collection('addresses').doc(String(b.addrId || '_')).get();
+      const mail = String(u.email || '').toLowerCase();
+      const docs = [];
+      for (const id of ids) {
+        const s2 = id === orderId ? snap : await db.collection('orders').doc(id).get();
+        if (!s2.exists) return fail(res, 404, 'Sipariş bulunamadı');
+        const od = s2.data(), pd = od.payment && od.payment.status === 'paid';
+        if (!(od.userId === u.uid || (mail && [od.userEmail, od.email].some(x => String(x || '').toLowerCase() === mail)))) return fail(res, 403, 'Bu sipariş size ait değil');
+        if (od.orderSource !== 'form' || !od.cpay || od.cpay.status !== 'awaiting') return fail(res, 409, 'Bu sipariş için ödeme isteği yok (' + (od.orderCode || id) + ')');
+        if (pd) return fail(res, 409, 'Bu sipariş zaten ödendi (' + (od.orderCode || id) + ')');
+        if (docs.length && od.userId !== docs[0].od.userId) return fail(res, 403, 'Siparişler aynı üyeye ait olmalı');
+        const cs = await db.collection('custom_payments').doc(id).get();
+        if (!cs.exists || cs.data().userId !== od.userId) return fail(res, 409, 'Ödeme isteği bulunamadı');
+        docs.push({ id, ref: s2.ref, od, cp: cs.data() });
+      }
+      const uid = docs[0].od.userId;
+      const as = await db.collection('users').doc(uid).collection('addresses').doc(String(b.addrId || '_')).get();
       if (!as.exists) return fail(res, 400, 'Lütfen kayıtlı bir teslimat adresi seçin');
       const a = as.data();
       const address = { name: a.name || '', phone: a.phone || '', address: a.line || '', district: a.district || '', city: a.city || '', zip: a.zip || '',
         neighbourhood: a.neighbourhood || '', street: a.street || '', doorNo: a.doorNo || '', addrDesc: a.desc || '' };
-      const upd = { address, total: cp.total, subtotal: cp.product, cargoPrice: cp.cargo, 'cpay.method': method, 'cpay.chosenAt': now };
-      if (method === 'havale') {
-        const pn = String(b.payerName || '').trim().slice(0, 80);
-        upd.payment = { method: 'havale', status: 'awaiting_transfer', ...(pn ? { payerName: pn } : {}) };
-        await ref.update(upd);
-        return res.status(200).json({ ok: true, method });
+      let group = '', provider = '';
+      if (method === 'card') {
+        const ps = await loadPaySettings(db); provider = ps.provider;
+        if (!ps.pub.cardEnabled) return fail(res, 400, 'Kartla ödeme şu an kapalı; havale/EFT ile ödeyebilirsiniz');
+        group = 'PG' + crypto.randomBytes(12).toString('hex');
       }
-      const { pub, provider } = await loadPaySettings(db);
-      if (!pub.cardEnabled) return fail(res, 400, 'Kartla ödeme şu an kapalı; havale/EFT ile ödeyebilirsiniz');
-      const group = GROUP_RE.test(String(o.payGroup || '')) ? o.payGroup : 'PG' + crypto.randomBytes(12).toString('hex');
-      upd.payment = { method: 'card', status: 'awaiting_card' };
-      upd.payGroup = group;
-      await ref.update(upd);
-      return res.status(200).json({ ok: true, method, group, provider });
+      const batch = docs.length > 1 ? 'PB' + crypto.randomBytes(8).toString('hex') : '';
+      const pn = String(b.payerName || '').trim().slice(0, 80);
+      const wb = db.batch();
+      for (const d of docs) {
+        const upd = { address, total: d.cp.total, subtotal: d.cp.product, cargoPrice: d.cp.cargo, 'cpay.method': method, 'cpay.chosenAt': now, payBatch: batch || FieldValue.delete() };
+        if (method === 'havale') upd.payment = { method: 'havale', status: 'awaiting_transfer', ...(pn ? { payerName: pn } : {}) };
+        else { upd.payment = { method: 'card', status: 'awaiting_card' }; upd.payGroup = group; }
+        wb.update(d.ref, upd);
+      }
+      await wb.commit();
+      const sum = Math.round(docs.reduce((t, d) => t + Number(d.cp.total), 0) * 100) / 100;
+      return res.status(200).json({ ok: true, method, group, provider, total: sum, count: docs.length });
     }
     return fail(res, 400, 'Geçersiz işlem');
   } catch (e) {

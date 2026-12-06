@@ -1331,34 +1331,47 @@ async function cpayLoadMeta() {
   if (!_cpAddrs) { try { const s = await db.collection('users').doc(currentUser.uid).collection('addresses').get(); _cpAddrs = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.isDefault ? 1 : 0) - (a.isDefault ? 1 : 0)); } catch (e) { _cpAddrs = []; } }
   if (!_cpCard) { try { const d = await db.collection('settings').doc('payments').get(); const x = d.exists ? d.data() : {}; _cpCard = { on: !!(x.cardEnabled && x.cardReady), provider: x.provider === 'nestpay' ? 'nestpay' : 'paytr' }; } catch (e) { _cpCard = { on: false, provider: 'paytr' }; } }
 }
-function cpayBox(o) {
-  const c = o.cpay, code = o.orderCode || o.id.slice(-6).toUpperCase(), tl = v => '₺' + Number(v || 0).toLocaleString('tr-TR');
+function cpayBox(list) {
+  const tl = v => '₺' + Number(v || 0).toLocaleString('tr-TR');
   const opts = _cpAddrs.map(a => `<option value="${hEsc(a.id)}">${hEsc((a.name || '') + ' — ' + (a.line || [a.neighbourhood, a.street, a.doorNo].filter(Boolean).join(' ')) + ' ' + (a.district || '') + '/' + (a.city || ''))}</option>`).join('');
-  return `<div class="pay-due" id="cp-${o.id}" style="border-color:#2ecc71;background:rgba(46,204,113,.07)">
-    <h4 style="color:#2ecc71">💳 TASARIMINIZ ONAYLANDI — ÖDEME ADIMI · ${hEsc(code)}</h4>
-    <div style="font-size:12px;color:var(--muted);margin-bottom:8px">Ödemeniz alınınca siparişiniz hemen üretime başlar.${c.note ? '<br><b>Not:</b> ' + hEsc(c.note) : ''}</div>
-    <div class="r"><span>Ürün</span><span>${tl(c.product)}</span></div>
-    <div class="r"><span>Kargo</span><span>${c.cargo > 0 ? tl(c.cargo) : 'Ücretsiz'}</span></div>
-    <div class="r"><span><b>Ödenecek toplam</b></span><span style="color:var(--accent);font-weight:700">${tl(c.total)}</span></div>
+  const many = list.length > 1;
+  const rows = list.map(o => { const c = o.cpay, code = o.orderCode || o.id.slice(-6).toUpperCase();
+    return `<label style="display:flex;align-items:flex-start;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px;cursor:pointer">
+      ${many ? `<input type="checkbox" class="cpck" value="${hEsc(o.id)}" data-t="${Number(c.total) || 0}" checked onchange="cpayRecalc()" style="margin-top:3px">` : `<input type="checkbox" class="cpck" value="${hEsc(o.id)}" data-t="${Number(c.total) || 0}" checked style="display:none">`}
+      <span style="flex:1"><b>${hEsc(code)}</b> · ${hEsc([o.type, o.size].filter(Boolean).join(' · '))}<br><span style="font-size:11px;color:var(--muted)">Ürün ${tl(c.product)} + kargo ${c.cargo > 0 ? tl(c.cargo) : 'ücretsiz'}${c.note ? ' · ' + hEsc(c.note) : ''}</span></span>
+      <b style="color:var(--accent)">${tl(c.total)}</b></label>`; }).join('');
+  const sum = list.reduce((t, o) => t + (Number(o.cpay.total) || 0), 0);
+  return `<div class="pay-due" id="cpBox" style="border-color:#2ecc71;background:rgba(46,204,113,.07)">
+    <h4 style="color:#2ecc71">💳 TASARIMINIZ ONAYLANDI — ÖDEME ADIMI</h4>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:6px">Ödemeniz alınınca siparişiniz hemen üretime başlar.${many ? ' Birlikte ödemek istediklerinizi işaretleyin; tek ödemede toplanır.' : ''}</div>
+    ${rows}
+    <div class="r"><span><b>Ödenecek toplam</b></span><span id="cpSum" style="color:var(--accent);font-weight:700">${tl(sum)}</span></div>
     <div style="margin:10px 0 4px;font-size:12px;color:var(--muted)">Teslimat adresi</div>
-    ${_cpAddrs.length ? `<select id="cpa-${o.id}" style="width:100%;padding:9px;background:var(--bg,#0a0a0a);color:var(--text,#eee);border:1px solid var(--border,#333)">${opts}</select>` : '<div style="font-size:13px;color:#e67e22">Kayıtlı adresiniz yok. Önce <a href="#" onclick="showPage(\'addresses\');return false" style="color:var(--accent)">Adreslerim</a> bölümünden bir adres ekleyin, sonra buraya dönün.</div>'}
+    ${_cpAddrs.length ? `<select id="cpAddr" style="width:100%;padding:9px;background:var(--bg,#0a0a0a);color:var(--text,#eee);border:1px solid var(--border,#333)">${opts}</select>` : '<div style="font-size:13px;color:#e67e22">Kayıtlı adresiniz yok. Önce <a href="#" onclick="showPage(\'addresses\');return false" style="color:var(--accent)">Adreslerim</a> bölümünden bir adres ekleyin, sonra buraya dönün.</div>'}
     <div class="acts" style="margin-top:10px">
-      ${_cpCard && _cpCard.on ? `<button class="cp" ${_cpAddrs.length ? '' : 'disabled'} onclick="cpayChoose('${o.id}','card',this)">💳 KARTLA ÖDE</button>` : ''}
-      <button class="cp" ${_cpAddrs.length ? '' : 'disabled'} onclick="cpayChoose('${o.id}','havale',this)">🏦 HAVALE / EFT İLE ÖDE</button>
+      ${_cpCard && _cpCard.on ? `<button class="cp" ${_cpAddrs.length ? '' : 'disabled'} onclick="cpayChoose('card',this)">💳 KARTLA ÖDE</button>` : ''}
+      <button class="cp" ${_cpAddrs.length ? '' : 'disabled'} onclick="cpayChoose('havale',this)">🏦 HAVALE / EFT İLE ÖDE</button>
     </div>
     <div style="font-size:11px;color:var(--muted);margin-top:8px">Havale seçerseniz IBAN bilgisi bir sonraki adımda görünür. Kart ödemesi güvenli ödeme sayfasında yapılır; kart bilgileriniz bizde saklanmaz.</div></div>`;
 }
-async function cpayChoose(id, method, btn) {
-  const sel = document.getElementById('cpa-' + id); if (!sel || !sel.value) { alert('Lütfen teslimat adresi seçin.'); return; }
+function cpayRecalc() {
+  let t = 0; document.querySelectorAll('#cpBox .cpck').forEach(c => { if (c.checked) t += Number(c.dataset.t) || 0; });
+  const el = document.getElementById('cpSum'); if (el) el.textContent = '₺' + t.toLocaleString('tr-TR');
+}
+async function cpayChoose(method, btn) {
+  const sel = document.getElementById('cpAddr'); if (!sel || !sel.value) { alert('Lütfen teslimat adresi seçin.'); return; }
+  const ids = [...document.querySelectorAll('#cpBox .cpck')].filter(c => c.checked).map(c => c.value);
+  if (!ids.length) { alert('Ödemek istediğiniz siparişi işaretleyin.'); return; }
+  const id = ids[0];
   const btns = btn.parentElement.querySelectorAll('button'); btns.forEach(b => b.disabled = true);
   const old = btn.textContent; btn.textContent = 'Bekleyin...';
   try {
     const t = await currentUser.getIdToken(), hdr = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t };
-    const r = await fetch('/api/track?cpay=choose', { method: 'POST', headers: hdr, body: JSON.stringify({ orderId: id, method, addrId: sel.value }) });
+    const r = await fetch('/api/track?cpay=choose', { method: 'POST', headers: hdr, body: JSON.stringify({ orderId: id, orderIds: ids, method, addrId: sel.value }) });
     const j = await r.json().catch(() => ({})); if (!r.ok || j.error) throw new Error(j.error || 'İşlem başarısız');
-    const o = allOrders.find(x => x.id === id);
-    if (method === 'havale') { if (o) { o.payment = { method: 'havale', status: 'awaiting_transfer' }; if (o.cpay) o.cpay.method = 'havale'; } renderPayDue(); alert('✓ Adresiniz kaydedildi. Havale bilgileri aşağıda; ödemeniz ulaşınca üretime başlarız.'); return; }
-    if (o) o.payment = { method: 'card', status: 'awaiting_card' };
+    const sel2 = allOrders.filter(x => ids.includes(x.id)), bid = ids.length > 1 ? 'local' + Date.now() : undefined;
+    if (method === 'havale') { sel2.forEach(o => { o.payment = { method: 'havale', status: 'awaiting_transfer' }; if (o.cpay) o.cpay.method = 'havale'; if (bid) o.payBatch = bid; else delete o.payBatch; }); renderPayDue(); alert('✓ Adresiniz kaydedildi. Havale bilgileri aşağıda; ödemeniz ulaşınca üretime başlarız.'); return; }
+    sel2.forEach(o => { o.payment = { method: 'card', status: 'awaiting_card' }; });
     if (j.provider === 'nestpay') {
       const r2 = await fetch('/api/nestpay-start', { method: 'POST', headers: hdr, body: JSON.stringify({ group: j.group }) });
       const j2 = await r2.json().catch(() => ({})); if (!r2.ok || !j2.action) throw new Error(j2.error || 'Ödeme başlatılamadı');
@@ -1391,20 +1404,22 @@ async function renderPayDue() {
   const el = document.getElementById('payDue'); if (!el) return;
   const cl = cpayDueList();
   let cpHtml = '';
-  if (cl.length && currentUser) { await cpayLoadMeta(); cpHtml = cl.map(cpayBox).join(''); }
+  if (cl.length && currentUser) { await cpayLoadMeta(); cpHtml = cpayBox(cl); }
   const list = rpPayPending();
   if (!list.length) { el.innerHTML = cpHtml; return; }
   await rpLoadPayInfo();
   const b = _rpBank || {};
-  el.innerHTML = cpHtml + list.map(o => {
-    const code = o.orderCode || o.id.slice(-6).toUpperCase();
+  const _seen = new Set();
+  el.innerHTML = cpHtml + list.filter(o => { if (!o.payBatch) return true; if (_seen.has(o.payBatch)) return false; _seen.add(o.payBatch); return true; }).map(o => {
+    const grp = o.payBatch ? list.filter(x => x.payBatch === o.payBatch) : [o];
+    const code = grp.map(x => x.orderCode || x.id.slice(-6).toUpperCase()).join(' + '), gTotal = grp.reduce((t, x) => t + (Number(x.total) || 0), 0);
     const t = o.createdAt && o.createdAt.seconds ? o.createdAt.seconds * 1000 : 0;
     const late = t && Date.now() - t > 3600e3;
     const wa = 'https://wa.me/' + _rpShopWA + '?text=' + encodeURIComponent('Merhaba, ' + code + ' numaralı siparişimin havale dekontunu gönderiyorum.');
     return `<div class="pay-due${late ? ' late' : ''}" id="pd-${o.id}">
       <h4>${late ? '⏰ ÖDEMENİZ HENÜZ ULAŞMADI' : '⏳ ÖDEMENİZ BEKLENİYOR'} — ${hEsc(code)}</h4>
       <div style="font-size:12px;color:var(--muted);margin-bottom:6px">Siparişiniz ödemeniz hesabımıza ulaştıktan sonra hazırlanmaya başlar.</div>
-      <div class="r"><span>Ödenecek tutar</span><span style="color:var(--accent);font-weight:700">₺${Number(o.total || 0).toLocaleString('tr-TR')}</span></div>
+      <div class="r"><span>Ödenecek tutar</span><span style="color:var(--accent);font-weight:700">₺${Number(gTotal || 0).toLocaleString('tr-TR')}</span></div>
       <div class="r"><span>Açıklamaya yazın</span><span><b>${hEsc(code)} - ${hEsc((o.address && o.address.name) || o.userName || '')}</b></span></div>
       ${b.adi ? `<div class="r"><span>Banka</span><span>${hEsc(b.adi)}</span></div>` : ''}
       ${b.hesapSahibi ? `<div class="r"><span>Alıcı</span><span>${hEsc(b.hesapSahibi)}</span></div>` : ''}
