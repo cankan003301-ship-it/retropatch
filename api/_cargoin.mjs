@@ -92,7 +92,8 @@ export async function cargoinApi(req, res) {
         const o = d.data(), cur = (o.cargo && o.cargo.status) || 'Hazırlanıyor';
         const upd = { 'cargo.dhlStatus': raw, 'cargo.dhlAt': FieldValue.serverTimestamp(), 'cargo.dhlAlert': alert };
         const up = to && (RANK[to] || 0) > (RANK[cur] || 0) && !['iptal', 'iade'].includes(o.status);
-        if (up) { upd['cargo.status'] = to; upd.status = to === 'Teslim Edildi' ? 'tamamlandı' : 'kargoda'; upd['cargo.autoStatus'] = true; }
+        if (up) { upd['cargo.status'] = to; upd.status = to === 'Teslim Edildi' ? 'tamamlandı' : 'kargoda'; upd['cargo.autoStatus'] = true;
+          if (to === 'Teslim Edildi') upd['cargo.deliveredAt'] = FieldValue.serverTimestamp(); else if (!(o.cargo && o.cargo.shippedAt)) upd['cargo.shippedAt'] = FieldValue.serverTimestamp(); }
         await d.ref.update(upd);
         if (up) {
           const a = o.address || {}, base = { orderCode: o.orderCode || d.id, customerName: o.userName || a.name || 'Müşteri', customerEmail: o.userEmail || '', customerPhone: '',

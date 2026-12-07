@@ -1283,6 +1283,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     <!-- KARGO YÖNETİMİ -->
     <div class="page" id="page-cargo">
       <div id="cargoInbox"></div>
+      <div id="aftercareBox"></div>
       <div class="section-hdr">
         <div class="section-ttl">KARGO YÖNETİMİ</div>
         <select onchange="renderCargo(this.value)" id="cargoFilter" style="background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:8px 14px;font-family:'Barlow Condensed',sans-serif;font-size:12px;outline:none;letter-spacing:1px;">
@@ -1334,6 +1335,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         <div class="modal-hdr"><h3>KARGO GÜNCELLE</h3><button class="modal-x" onclick="closeModal('cargoModal')"><svg class=ic data-n=close><use href=#i-close></use></svg></button></div>
         <div class="modal-body">
           <input type="hidden" id="cargoOrderId">
+          <div id="cargoCopyBox"></div>
           <div class="fg"><label>Kargo Firması *</label>
             <input type="text" id="cargoCompany" list="cargoCompanyList" placeholder="Firma adını yazın veya listeden seçin" autocomplete="off">
             <datalist id="cargoCompanyList"></datalist>
@@ -3235,6 +3237,7 @@ function showOrderDetail(id) {
       ${refImgBlock(o)}
       ${proofSection(o)}
       ${cpaySection(o)}
+      ${['iptal','iade','tamamlandı'].includes(o.status) || (o.cargo && o.cargo.trackingCode) ? '' : dhlCopyBox(o)}
       ${o.designFileUrl ? `<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px;"><span style="color:var(--muted2);font-family:sans-serif;letter-spacing:1px;font-size:11px;">Tasarım Dosyası</span><a href="${o.designFileUrl}" target="_blank" style="color:var(--accent);"><svg class=ic data-n=clip><use href=#i-clip></use></svg> Görüntüle <svg class=ic data-n=arrow-r><use href=#i-arrow-r></use></svg></a></div>` : ''}
     </div>
     <div style="margin-top:20px;display:flex;gap:8px;">
@@ -5074,7 +5077,7 @@ function showPage(name) {
   if (name === 'orders') renderOrders('cart', document.getElementById('orderFilter')?.value || 'all');
   if (name === 'products') renderProducts();
   if (name === 'messages') renderMessages();
-  if (name === 'cargo') { renderCargo('all'); loadCargoSettings(); loadCargoInbox(); }
+  if (name === 'cargo') { renderCargo('all'); loadCargoSettings(); loadCargoInbox(); loadAftercare(); }
   if (name === 'members') loadMembers();
   if (name === 'board') renderBoard();
   if (name === 'media') { const ps = document.getElementById('slideProduct'); if (ps) slideFillProducts(ps.value); }
@@ -5583,6 +5586,59 @@ async function cargoinDismiss(code) {
   if (!confirm(code + ' kodu yok sayılsın mı?')) return;
   try { await cargoinCall('dismiss', { code }); loadCargoInbox(); } catch (e) { toast('Olmadı: ' + e.message, 'err'); }
 }
+// ── DHL formuna kopyala ──
+function dhlFields(o) {
+  const a = o.address || {};
+  const adres = a.address || [a.neighbourhood, a.street, a.doorNo].filter(Boolean).join(' ');
+  return [['Alıcı adı', a.name || o.userName || o.name || ''], ['Telefon', String(a.phone || o.phone || '').replace(/\s/g, '')], ['İl', a.city || ''], ['İlçe', a.district || ''], ['Adres', [adres, a.addrDesc].filter(Boolean).join(' · ')], ['Posta kodu', a.zip || '']].filter(x => x[1]);
+}
+function dhlCopyBox(o) {
+  const f = dhlFields(o); if (!f.length) return '';
+  const all = f.map(x => x[0] + ': ' + x[1]).join('\n');
+  window._dhlCopy = window._dhlCopy || {}; window._dhlCopy[o.id] = f.concat([['Hepsi', all]]);
+  return `<div style="margin-bottom:14px;padding:10px 12px;border:1px solid var(--border);background:var(--bg3)"><div style="font-size:11px;letter-spacing:2px;color:var(--muted2);margin-bottom:6px">DHL FORMUNA KOPYALA (tıkla → kopyalanır)</div>
+    ${window._dhlCopy[o.id].map((x, i) => `<button type="button" class="btn btn-outline btn-sm" style="margin:2px" onclick="dhlCopy('${o.id}',${i},this)" title="${pEsc(x[1])}">📋 ${pEsc(x[0])}</button>`).join('')}</div>`;
+}
+function dhlCopy(id, i, el) {
+  const x = (window._dhlCopy[id] || [])[i]; if (!x) return;
+  navigator.clipboard.writeText(x[1]).then(() => { const t = el.textContent; el.textContent = '✓ kopyalandı'; setTimeout(() => el.textContent = t, 1200); }, () => toast('Kopyalanamadı', 'err'));
+}
+// ── Kargo durumu için WhatsApp mesajı (tek tık, sizin telefonunuzdan gider) ──
+function cargoWa(o) {
+  const ph = String((o.address && o.address.phone) || o.phone || '').replace(/\D/g, ''); if (ph.length < 10) return '';
+  const num = ph.startsWith('90') && ph.length === 12 ? ph : ph.startsWith('0') ? '9' + ph : ph.length === 10 ? '90' + ph : ph;
+  const c = o.cargo || {}, name = ((o.address && o.address.name) || o.userName || '').split(' ')[0], code = o.orderCode || '';
+  let m = '';
+  if (c.status === 'Teslim Edildi') m = `Merhaba ${name}, ${code} numaralı siparişiniz teslim edildi 🎉 Beğendiyseniz sitemize kısa bir yorum bırakırsanız çok seviniriz: https://www.retropatch.com.tr/hesap.html#orders`;
+  else if (c.trackingCode && ['Kargoya Verildi', 'Dağıtımda'].includes(c.status)) m = `Merhaba ${name}, ${code} numaralı siparişiniz kargoya verildi 📦 DHL takip no: ${c.trackingCode} — https://kargotakip.dhlecommerce.com.tr?takipNo=${c.trackingCode}`;
+  else return '';
+  return `<a href="https://wa.me/${num}?text=${encodeURIComponent(m)}" target="_blank" rel="noopener" class="btn btn-sm" style="background:#25d366;color:#000;margin-left:4px" title="Müşteriye WhatsApp'tan bildir">📲</a>`;
+}
+// ── Teslim sonrası / gecikme ayarları ──
+async function loadAftercare() {
+  const el = document.getElementById('aftercareBox'); if (!el) return;
+  let c = {}; try { const d = await db.collection('settings').doc('aftercare').get(); c = d.exists ? d.data() : {}; } catch (e) {}
+  const ck = (id, on, t, sub) => `<label style="display:flex;gap:10px;align-items:flex-start;margin:8px 0;cursor:pointer"><input type="checkbox" id="${id}" ${on ? 'checked' : ''} style="margin-top:3px;width:16px;height:16px;accent-color:var(--accent)"><span><b>${t}</b><br><span style="font-size:11px;color:var(--muted2)">${sub}</span></span></label>`;
+  const delayed = allOrders.filter(o => o.cargo && o.cargo.status === 'Kargoya Verildi' && (o.cargo.delayed || (o.cargo.shippedAt && o.cargo.shippedAt.seconds && Date.now() - o.cargo.shippedAt.seconds * 1000 > (Number(c.delayDays) || 5) * 864e5)));
+  el.innerHTML = (delayed.length ? `<div style="margin-bottom:12px;padding:12px 16px;border:1px solid #f39c12;background:rgba(243,156,18,.08)"><div style="font-family:'Barlow Condensed',sans-serif;font-size:15px;letter-spacing:1.5px;color:#f39c12;margin-bottom:6px">⏰ GECİKEN KARGO (${delayed.length})</div>${delayed.map(o => `<div style="font-size:12px;margin:3px 0"><b>${pEsc(o.orderCode || '')}</b> · ${pEsc((o.address && o.address.name) || o.userName || '')} · ${pEsc(o.cargo.trackingCode || '')} · ${o.cargo.shippedAt ? Math.floor((Date.now() - o.cargo.shippedAt.seconds * 1000) / 864e5) + ' gündür kargoda' : ''}${o.cargo.delayMailed ? ' · müşteriye bilgi gitti' : ''}</div>`).join('')}</div>` : '') +
+  `<details style="margin-bottom:16px;border:1px solid var(--border);background:var(--bg2);padding:10px 14px"><summary style="cursor:pointer;font-family:'Barlow Condensed',sans-serif;font-size:14px;letter-spacing:1.5px">⚙ OTOMATİK E-POSTALAR (teslim sonrası yorum · gecikme · hatırlatma) — ${[c.reviewOn && 'yorum açık', c.delayOn && 'gecikme açık', c.remindOn !== false && 'hatırlatma açık'].filter(Boolean).join(', ') || 'kapalı'}</summary>
+    ${ck('acReview', c.reviewOn, 'Teslimden sonra yorum isteği (müşteriye)', 'Teslim Edildi\u0027den X gün sonra bir kez: "Ürününüzü beğendiniz mi?" + SİTEDE YORUM YAP / GOOGLE\u0027DA DEĞERLENDİR düğmeleri.')}
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 6px 26px"><input id="acReviewDays" type="number" min="1" max="14" value="${Number(c.reviewDays) || 3}" style="width:70px"> <span style="font-size:12px;align-self:center">gün sonra</span><input id="acGoogle" type="url" placeholder="Google yorum linki (https://g.page/r/... — boşsa düğme çıkmaz)" value="${pEsc(c.googleReviewUrl || '')}" style="flex:1;min-width:240px"></div>
+    ${ck('acDelay', c.delayOn, 'Kargo gecikme bildirimi (müşteriye)', '"Kargoya Verildi"de X günden fazla kalırsa bir kez: "Kargonuz biraz gecikti, takipteyiz" + takip linki. Kapalıyken de yukarıda turuncu uyarı çıkar.')}
+    <div style="margin:0 0 6px 26px"><input id="acDelayDays" type="number" min="2" max="20" value="${Number(c.delayDays) || 5}" style="width:70px"> <span style="font-size:12px">gün</span></div>
+    ${ck('acRemind', c.remindOn !== false, 'Her sabah size hatırlatma', 'Ödemesi alınmış ama 2 gündür (özel siparişte kalite kontrolden 1 gün sonra) kargo kodu girilmemiş siparişlerin listesi admin e-postanıza gelir.')}
+    <div style="font-size:11px;color:var(--muted2);margin:6px 0 10px">E-postalar her gün sabah 06:00 civarı kontrol edilip gönderilir. Her sipariş için en fazla bir kez.</div>
+    <button class="btn btn-accent btn-sm" onclick="saveAftercare()">KAYDET</button></details>`;
+}
+async function saveAftercare() {
+  const g = document.getElementById('acGoogle').value.trim();
+  if (g && !/^https:\/\/[^\s"'<>]+$/.test(g)) { toast('Google linki https:// ile başlamalı', 'err'); return; }
+  try {
+    await db.collection('settings').doc('aftercare').set({ reviewOn: document.getElementById('acReview').checked, delayOn: document.getElementById('acDelay').checked, remindOn: document.getElementById('acRemind').checked,
+      reviewDays: Math.min(14, Math.max(1, parseInt(document.getElementById('acReviewDays').value) || 3)), delayDays: Math.min(20, Math.max(2, parseInt(document.getElementById('acDelayDays').value) || 5)), googleReviewUrl: g }, { merge: true });
+    toast('Kaydedildi', 'ok'); loadAftercare();
+  } catch (e) { toast('Kaydedilemedi: ' + e.message, 'err'); }
+}
 function renderCargo(filter) {
   filter = filter || document.getElementById('cargoFilter')?.value || 'all';
   const tbody = document.getElementById('cargoTbody');
@@ -5606,7 +5662,7 @@ function renderCargo(filter) {
       </td>
       <td>${cargoBadge(o.cargo?.status||'Hazırlanıyor')}</td>
       <td>
-        <button class="btn btn-blue btn-sm" onclick="openCargoModal('${o.id}')"><svg class=ic data-n=truck><use href=#i-truck></use></svg> Güncelle</button>
+        <button class="btn btn-blue btn-sm" onclick="openCargoModal('${o.id}')"><svg class=ic data-n=truck><use href=#i-truck></use></svg> Güncelle</button>${cargoWa(o)}
       </td>
     </tr>`).join('');
 }
@@ -5618,6 +5674,7 @@ function openCargoModal(orderId) {
   document.getElementById('cargoCompany').value = o.cargo?.companyName || (o.cargo?.company ? cargoCompanyName(o.cargo.company) : '');
   document.getElementById('cargoTrackCode').value = o.cargo?.trackingCode || '';
   document.getElementById('cargoStatus').value = o.cargo?.status || 'Hazırlanıyor';
+  const cb = document.getElementById('cargoCopyBox'); if (cb) cb.innerHTML = dhlCopyBox(o);
   openModal('cargoModal');
 }
 
@@ -5638,6 +5695,8 @@ function saveCargo() {
     'cargo.companyName': companyName,
     'cargo.trackingCode': trackingCode,
     'cargo.status': status,
+    ...(isCompleted && !(_o && _o.cargo && _o.cargo.deliveredAt) ? { 'cargo.deliveredAt': firebase.firestore.FieldValue.serverTimestamp() } : {}),
+    ...((status === 'Kargoya Verildi' || status === 'Dağıtımda') && !(_o && _o.cargo && _o.cargo.shippedAt) ? { 'cargo.shippedAt': firebase.firestore.FieldValue.serverTimestamp() } : {}),
     status: isCompleted ? 'tamamlandı' : (status === 'Kargoya Verildi' || status === 'Dağıtımda') ? 'kargoda' : ((allOrders.find(x => x.id === id) || {}).status === 'üretimde' ? 'üretimde' : 'hazırlanıyor')
   }).then(() => {
     toast('Kargo güncellendi', 'ok');
@@ -7879,7 +7938,7 @@ function saveMarquee() {
     <div class="modal-hdr"><h3>&#10024; SÜRÜM NOTLARI</h3><button class="modal-x" onclick="closeModal('changelogModal')">&times;</button></div>
     <div class="modal-body" style="max-height:70vh;overflow:auto;font-size:13px;line-height:1.6;">
       <b style="color:var(--accent)">v7.3 · 5 Aralık 2026</b>
-      <ul style="margin:6px 0 14px 18px"><li><b>Özel siparişlerde "🎨 Tasarım Gönder" düğmesi:</b> Siparişler → Özel Siparişler listesinde her satırda artık bu düğme var (müşteri adına tıklamak da açar). Açılan pencerede "TASARIM ONAYI" kutusundan tasarımı müşteriye gönderirsiniz.</li><li><b>DHL kargo durumu otomatik:</b> betik saatte bir DHL sayfasına bakar: şubeye teslim/transfer → "Kargoya Verildi" (müşteriye takip e-postası), adrese yönlendirildi → "Dağıtımda", teslim edildi → "Teslim Edildi" (sipariş tamamlanır, müşteriye e-posta). Durum hiçbir zaman geri alınmaz; elle girdiğiniz daha ileri bir durumu ezmez. "Teslim edilemedi / iade / iptal" gelirse Kargo sayfasının üstünde kırmızı uyarı çıkar.</li><li><b>DHL takip kodu otomatik:</b> Gmail\u0027e gelen "Bireysel Gönderi Talebiniz" e-postalarındaki takip kodu siteye otomatik düşer. Betik DHL sayfasındaki alıcı adını okur; ad tek bir açık siparişteki müşteri adıyla eşleşirse kod ona kendiliğinden girilir; eşleşmezse ya da birden fazla sipariş uyarsa Kargo sayfasının üstünde "DHL kodu geldi, sipariş seçin" kutusu çıkar. Durum "Hazırlanıyor" kalır; şubeye teslimden sonra "Kargoya Verildi"yi siz işaretlersiniz (müşteriye e-posta o zaman gider).</li><li><b>Özel siparişte 4 ürün + birleşik ödeme:</b> müşteri formda "Siparişe başka ürün ekle" ile en fazla 4 ürün verebilir; her ürün AYRI sipariş olur, tasarımları tek tek gönderirsiniz. Her biri için ödeme isteğini ayrı girersiniz; müşteri onaylananları Hesabım'da işaretleyip tek seferde (kart ya da havale) öder, havalede tek "Ödemeyi onayla" hepsini onaylar.</li><li><b>Özel siparişte ödeme (tasarım onayından sonra):</b> müşteri tasarımı onaylayınca sipariş artık otomatik üretime ALINMAZ, "Ödeme bekleniyor" aşamasına geçer. Sipariş penceresindeki <b>💳 ÖDEME</b> kutusuna kesin fiyatı (ürün + kargo) yazıp <b>ÖDEME İSTE</b>\u0027e basın: müşteriye e-posta gider, Hesabım\u0027da ödeme kutusu açılır. Müşteri kayıtlı adresini seçip <b>kartla</b> (PayTR/banka) ya da <b>havale/EFT</b> ile öder. Kart ödemesi tamamlanınca sipariş kendiliğinden üretime geçer; havalede "Ödeme geldi" dediğinizde geçer. Tutar sunucuda saklanır, müşteri değiştiremez. Ödeme gelmeden üretim/kargo aşamasına geçmeye çalışırsanız uyarı çıkar.</li><li><b>Üyeler sayfası detaylandı:</b> üstte özet kutuları (toplam, yeni 7/30 gün, sipariş veren/vermeyen, sadık, onay bekleyen tasarım). Arama, filtre (sipariş verenler, hiç vermeyenler, sadık, açık siparişi olanlar, tasarım onayı bekleyenler, son 30 gün) ve sıralama. Tabloda sepet/özel sipariş sayısı, harcama, ortalama, son sipariş ve durum etiketleri. <b>👤 Detay</b>: iletişim, adresler, favori sayısı, tüm siparişler ve yalnızca sizin görebileceğiniz <b>yönetici notu</b>. Excel dosyasına sipariş, harcama ve not sütunları eklendi.</li><li><b>Özel yama siparişi ve sipariş formu artık üyelere açık:</b> giriş yapmayan müşteri formu göremez, "Giriş yap / üye ol" çıkar (hesaplayıcıda fiyat görmek serbest, "Sipariş formuna aktar" üyelik ister). Ad, telefon ve e-posta hesaptan otomatik dolar. Form, hesaplayıcıyla aynı seçeneklere sahip (ürün tipi, boyut, arka yüzey, tasarım durumu, <b>renk sayısı</b>, adet) ve aynı formülle <b>fiyatı gösteriyor</b>; hesaplayıcıdan aktarınca fiyat, renk ve adet de taşınır. Sipariş kaydında fiyat teklifi saklanır, Özel Siparişler listesinde ve detayda görünür.</li><li><b>Tasarım seçenekleri netleşti (sitede):</b> "Tasarımım var" müşteriler tarafından "yaptıracağım resim" diye anlaşılıyordu. Yeni adlar: <b>Nakışa hazır dosyam var</b> (+0), <b>Resim/logo nakışa çevrilsin (sade)</b> (+100), <b>Resim/logo nakışa çevrilsin (detaylı)</b> (+200). Fiyatlar aynı. Hesaplayıcıda ve sipariş formunda açıklama notu, sık sorulan sorularda cevap güncellendi. Not: bu üç seçeneğin adı artık sitede koddan gelir; panelden ad değiştirmeniz sitede görünmez, fiyatlar panelden değişmeye devam eder.</li><li><b>Müşterinin istediği görsel:</b> özel siparişte "🎨 Tasarım Gönder" ile açılan pencerede müşterinin yüklediği resim büyük görünür (tıklayınca tam boyut), altında müşteri notu var. Listede de küçük önizleme çıkar.</li><li><b>Tasarımı geri çek:</b> yanlış müşteriye gönderilen tasarım için sipariş penceresinde "↩ GÖNDERİLEN TASARIMI GERİ ÇEK" düğmesi. Tasarım müşterinin Hesabım sayfasından kalkar. Göndermeden önce de "Doğru müşteri mi?" onayı soruluyor. (Giden e-posta geri alınamaz; geri çekerken özür e-postası sorulur, ayrıca sipariş penceresinde "✉ ÖZÜR E-POSTASI GÖNDER" düğmesi var.)</li><li><b>"İptal" düğmesi:</b> hem özel hem sepet siparişlerinde. Sipariş silinmez, durumu "İptal" olur ve gelir/satışa sayılmaz.</li></ul>
+      <ul style="margin:6px 0 14px 18px"><li><b>Özel siparişlerde "🎨 Tasarım Gönder" düğmesi:</b> Siparişler → Özel Siparişler listesinde her satırda artık bu düğme var (müşteri adına tıklamak da açar). Açılan pencerede "TASARIM ONAYI" kutusundan tasarımı müşteriye gönderirsiniz.</li><li><b>Kargo ekleri:</b> (1) Sipariş penceresinde ve Kargo Güncelle\u0027de <b>DHL formuna kopyala</b> düğmeleri (ad, telefon, il, ilçe, adres tek tıkla). (2) Kargo listesinde kargoya verilen/teslim edilen siparişlere <b>📲 WhatsApp</b> düğmesi (hazır mesajla sizin telefonunuzdan gider). (3) Kargo sayfasında <b>⚙ Otomatik e-postalar</b>: teslimden sonra yorum isteği, gecikme bildirimi, sabah hatırlatması — müşteriye gidenler siz açana kadar KAPALI. (4) 5 günden uzun kargoda kalan gönderiler için turuncu "Geciken kargo" uyarısı.</li><li><b>DHL kargo durumu otomatik:</b> betik saatte bir DHL sayfasına bakar: şubeye teslim/transfer → "Kargoya Verildi" (müşteriye takip e-postası), adrese yönlendirildi → "Dağıtımda", teslim edildi → "Teslim Edildi" (sipariş tamamlanır, müşteriye e-posta). Durum hiçbir zaman geri alınmaz; elle girdiğiniz daha ileri bir durumu ezmez. "Teslim edilemedi / iade / iptal" gelirse Kargo sayfasının üstünde kırmızı uyarı çıkar.</li><li><b>DHL takip kodu otomatik:</b> Gmail\u0027e gelen "Bireysel Gönderi Talebiniz" e-postalarındaki takip kodu siteye otomatik düşer. Betik DHL sayfasındaki alıcı adını okur; ad tek bir açık siparişteki müşteri adıyla eşleşirse kod ona kendiliğinden girilir; eşleşmezse ya da birden fazla sipariş uyarsa Kargo sayfasının üstünde "DHL kodu geldi, sipariş seçin" kutusu çıkar. Durum "Hazırlanıyor" kalır; şubeye teslimden sonra "Kargoya Verildi"yi siz işaretlersiniz (müşteriye e-posta o zaman gider).</li><li><b>Özel siparişte 4 ürün + birleşik ödeme:</b> müşteri formda "Siparişe başka ürün ekle" ile en fazla 4 ürün verebilir; her ürün AYRI sipariş olur, tasarımları tek tek gönderirsiniz. Her biri için ödeme isteğini ayrı girersiniz; müşteri onaylananları Hesabım'da işaretleyip tek seferde (kart ya da havale) öder, havalede tek "Ödemeyi onayla" hepsini onaylar.</li><li><b>Özel siparişte ödeme (tasarım onayından sonra):</b> müşteri tasarımı onaylayınca sipariş artık otomatik üretime ALINMAZ, "Ödeme bekleniyor" aşamasına geçer. Sipariş penceresindeki <b>💳 ÖDEME</b> kutusuna kesin fiyatı (ürün + kargo) yazıp <b>ÖDEME İSTE</b>\u0027e basın: müşteriye e-posta gider, Hesabım\u0027da ödeme kutusu açılır. Müşteri kayıtlı adresini seçip <b>kartla</b> (PayTR/banka) ya da <b>havale/EFT</b> ile öder. Kart ödemesi tamamlanınca sipariş kendiliğinden üretime geçer; havalede "Ödeme geldi" dediğinizde geçer. Tutar sunucuda saklanır, müşteri değiştiremez. Ödeme gelmeden üretim/kargo aşamasına geçmeye çalışırsanız uyarı çıkar.</li><li><b>Üyeler sayfası detaylandı:</b> üstte özet kutuları (toplam, yeni 7/30 gün, sipariş veren/vermeyen, sadık, onay bekleyen tasarım). Arama, filtre (sipariş verenler, hiç vermeyenler, sadık, açık siparişi olanlar, tasarım onayı bekleyenler, son 30 gün) ve sıralama. Tabloda sepet/özel sipariş sayısı, harcama, ortalama, son sipariş ve durum etiketleri. <b>👤 Detay</b>: iletişim, adresler, favori sayısı, tüm siparişler ve yalnızca sizin görebileceğiniz <b>yönetici notu</b>. Excel dosyasına sipariş, harcama ve not sütunları eklendi.</li><li><b>Özel yama siparişi ve sipariş formu artık üyelere açık:</b> giriş yapmayan müşteri formu göremez, "Giriş yap / üye ol" çıkar (hesaplayıcıda fiyat görmek serbest, "Sipariş formuna aktar" üyelik ister). Ad, telefon ve e-posta hesaptan otomatik dolar. Form, hesaplayıcıyla aynı seçeneklere sahip (ürün tipi, boyut, arka yüzey, tasarım durumu, <b>renk sayısı</b>, adet) ve aynı formülle <b>fiyatı gösteriyor</b>; hesaplayıcıdan aktarınca fiyat, renk ve adet de taşınır. Sipariş kaydında fiyat teklifi saklanır, Özel Siparişler listesinde ve detayda görünür.</li><li><b>Tasarım seçenekleri netleşti (sitede):</b> "Tasarımım var" müşteriler tarafından "yaptıracağım resim" diye anlaşılıyordu. Yeni adlar: <b>Nakışa hazır dosyam var</b> (+0), <b>Resim/logo nakışa çevrilsin (sade)</b> (+100), <b>Resim/logo nakışa çevrilsin (detaylı)</b> (+200). Fiyatlar aynı. Hesaplayıcıda ve sipariş formunda açıklama notu, sık sorulan sorularda cevap güncellendi. Not: bu üç seçeneğin adı artık sitede koddan gelir; panelden ad değiştirmeniz sitede görünmez, fiyatlar panelden değişmeye devam eder.</li><li><b>Müşterinin istediği görsel:</b> özel siparişte "🎨 Tasarım Gönder" ile açılan pencerede müşterinin yüklediği resim büyük görünür (tıklayınca tam boyut), altında müşteri notu var. Listede de küçük önizleme çıkar.</li><li><b>Tasarımı geri çek:</b> yanlış müşteriye gönderilen tasarım için sipariş penceresinde "↩ GÖNDERİLEN TASARIMI GERİ ÇEK" düğmesi. Tasarım müşterinin Hesabım sayfasından kalkar. Göndermeden önce de "Doğru müşteri mi?" onayı soruluyor. (Giden e-posta geri alınamaz; geri çekerken özür e-postası sorulur, ayrıca sipariş penceresinde "✉ ÖZÜR E-POSTASI GÖNDER" düğmesi var.)</li><li><b>"İptal" düğmesi:</b> hem özel hem sepet siparişlerinde. Sipariş silinmez, durumu "İptal" olur ve gelir/satışa sayılmaz.</li></ul>
       <b style="color:var(--accent)">v7.2 · 4 Aralık 2026</b>
       <ul style="margin:6px 0 14px 18px"><li><b>Google "Yönlendirmeli sayfa" bildirimi:</b> site haritasındaki 294 adresin hiçbiri yönlenmiyor. Haritadan gizli ürünler çıkarıldı (gizlenen ürünün adresi 404 veriyordu). Giriş/hesap sayfalarındaki "index.html" bağlantıları "/" yapıldı. Eski adresler (vercel.app, www'suz alan adı, adı değişen ürünler) bilerek yeni adrese yönleniyor; bu normaldir</li></ul>
       <b style="color:var(--accent)">v7.1 · 4 Aralık 2026</b>

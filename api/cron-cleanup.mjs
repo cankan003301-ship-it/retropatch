@@ -4,6 +4,7 @@ import { fb } from './_fb.mjs';
 import { campaignCron } from './_campaign.mjs';
 import { havaleRemind } from './_havale.mjs';
 import { alertSweep } from './_stockalert.mjs';
+import { aftercareCron } from './_aftercare.mjs';
 
 export function cronAuthorized(req) {
   const sec = process.env.CRON_SECRET;
@@ -32,6 +33,8 @@ export default async function handler(req, res) {
     try { havale = await havaleRemind(db, { force: true }); } catch (e) { havale = { error: e.message }; }
     let stock = null;
     try { stock = await alertSweep(); } catch (e) { stock = { error: e.message }; }
-    res.status(200).json({ cancelled: n, campaign, havale, stock });
+    let aftercare = null;
+    try { aftercare = await aftercareCron(db, fb().FieldValue); } catch (e) { console.error('[cron-cleanup] aftercare', e); aftercare = { error: e.message }; }
+    res.status(200).json({ cancelled: n, campaign, havale, stock, aftercare });
   } catch (e) { console.error('[cron-cleanup]', e); res.status(500).json({ error: 'Sunucu hatası' }); }
 }
