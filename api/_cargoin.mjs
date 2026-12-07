@@ -68,14 +68,58 @@ export async function cargoinApi(req, res) {
       return res.status(200).json({ ok: true, status: 'pending', by: how, name: rname, candidates: cands.length });
     }
 
+    // ── Betik: takip edilecek DHL kodları / durum bildirimi ──
+    if (act === 'track' || act === 'status') {
+      const secret = process.env.CARGO_INBOX_SECRET;
+      if (!secret || !same(req.headers['x-cargo-secret'], secret)) return fail(res, 401, 'Yetkisiz');
+      if (act === 'track') {
+        const s = await db.collection('orders').where('cargo.company', '==', 'mng').get();
+        const codes = s.docs.map(d => d.data()).filter(o => o.cargo && CODE_RE.test(String(o.cargo.trackingCode || '')) && o.cargo.status !== 'Teslim Edildi' && !['iptal', 'iade', 'tamamlandı'].includes(o.status)).map(o => o.cargo.trackingCode);
+        return res.status(200).json({ ok: true, codes: [...new Set(codes)].slice(0, 60) });
+      }
+      if (!CODE_RE.test(code)) return fail(res, 400, 'Geçersiz kod');
+      const raw = String(b.dhl || '').slice(0, 80), n = norm(raw).toUpperCase();
+      let to = '', alert = false;
+      if (/TESLIM EDILEMEDI|IADE|IPTAL/.test(n)) alert = true;
+      else if (/TESLIM EDILDI/.test(n)) to = 'Teslim Edildi';
+      else if (/ADRESINIZE YONLENDIRILDI|DAGITIM/.test(n)) to = 'Dağıtımda';
+      else if (/TESLIM ALINDI|TRANSFER|VARIS BIRIMI|ZAMANINDA ULASMADI|CIKIS SUBE/.test(n)) to = 'Kargoya Verildi';
+      const os = await db.collection('orders').where('cargo.trackingCode', '==', code).get();
+      if (os.empty) return res.status(200).json({ ok: true, skipped: 'sipariş yok' });
+      const RANK = { 'Hazırlanıyor': 0, 'Kargoya Verildi': 1, 'Dağıtımda': 2, 'Teslim Edildi': 3 };
+      const out = [];
+      for (const d of os.docs) {
+        const o = d.data(), cur = (o.cargo && o.cargo.status) || 'Hazırlanıyor';
+        const upd = { 'cargo.dhlStatus': raw, 'cargo.dhlAt': FieldValue.serverTimestamp(), 'cargo.dhlAlert': alert };
+        const up = to && (RANK[to] || 0) > (RANK[cur] || 0) && !['iptal', 'iade'].includes(o.status);
+        if (up) { upd['cargo.status'] = to; upd.status = to === 'Teslim Edildi' ? 'tamamlandı' : 'kargoda'; upd['cargo.autoStatus'] = true; }
+        await d.ref.update(upd);
+        if (up) {
+          const a = o.address || {}, base = { orderCode: o.orderCode || d.id, customerName: o.userName || a.name || 'Müşteri', customerEmail: o.userEmail || '', customerPhone: '',
+            items: (o.items || []).map(i => ({ name: i.name, qty: i.qty || 1, price: (i.price || 0) * (i.qty || 1) })), total: o.total || 0, whatsapp: '905375295290' };
+          const send = (type, data) => fetch('https://www.retropatch.com.tr/api/send-email', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-cargo-secret': secret },
+            body: JSON.stringify({ type, data }), signal: AbortSignal.timeout(8000) }).then(r => r.ok).catch(() => false);
+          let mailed = null;
+          if (base.customerEmail) {
+            if (to === 'Teslim Edildi') mailed = await send('order_completed', base);
+            else if ((RANK[cur] || 0) < 1) mailed = await send('cargo_updated', { ...base, cargoCompany: 'DHL eCommerce', trackingCode: code, trackingUrl: 'https://kargotakip.dhlecommerce.com.tr?takipNo=' + code });
+          }
+          out.push({ orderCode: o.orderCode || d.id, from: cur, to, mailed });
+        } else out.push({ orderCode: o.orderCode || d.id, kept: cur, alert });
+      }
+      return res.status(200).json({ ok: true, dhl: raw, map: to || (alert ? 'SORUN' : 'değişmedi'), out });
+    }
+
     const u = await who(req);
     if (!u || !ADMIN_EMAILS.includes(u.email)) return fail(res, 403, 'Yetkisiz');
 
     if (act === 'list') {
       const ps = await db.collection('cargo_inbox').where('status', '==', 'pending').get();
       const pending = ps.docs.map(d => d.data().code), names = Object.fromEntries(ps.docs.map(d => [d.data().code, d.data().name || '']));
-      const orders = pending.length ? (await openOrders(db)).filter(o => !unpaid(o)).map(o => ({ id: o.id, code: o.orderCode || o.id.slice(-6).toUpperCase(), name: (o.address && o.address.name) || o.userName || o.name || '', ready: ready(o) })) : [];
-      return res.status(200).json({ ok: true, pending, names, orders });
+      const orders = (await openOrders(db)).filter(o => !unpaid(o)).map(o => ({ id: o.id, code: o.orderCode || o.id.slice(-6).toUpperCase(), name: (o.address && o.address.name) || o.userName || o.name || '', ready: ready(o) }));
+      const al = await db.collection('orders').where('cargo.dhlAlert', '==', true).get();
+      const alerts = al.docs.map(d => d.data()).filter(o => !['iptal', 'iade', 'tamamlandı'].includes(o.status)).map(o => ({ code: o.cargo.trackingCode, orderCode: o.orderCode || '', name: (o.address && o.address.name) || o.userName || '', dhl: o.cargo.dhlStatus || '' }));
+      return res.status(200).json({ ok: true, pending, names, orders, alerts });
     }
     if (act === 'assign') {
       const orderId = String(b.orderId || '');

@@ -6,6 +6,9 @@ const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&a
 const fbx = async () => (await import('./_fb.mjs')).fb();
 async function adminOk(req) {
   try {
+    // Sunucu içi çağrı (DHL kargo durum güncellemesi): gizli anahtarla
+    const cs = process.env.CARGO_INBOX_SECRET, hs = String(req.headers['x-cargo-secret'] || '');
+    if (cs && hs && hs.length === cs.length) { const crypto = await import('node:crypto'); if (crypto.timingSafeEqual(Buffer.from(hs), Buffer.from(cs))) return true; }
     const m = /^Bearer (.+)$/.exec(req.headers.authorization || '');
     if (!m) return false;
     const u = await (await fbx()).auth.verifyIdToken(m[1]);
@@ -101,7 +104,7 @@ export default async function handler(req, res) {
   // CORS — sadece kendi domain
   res.setHeader('Access-Control-Allow-Origin', ALLOWED_ORIGINS.includes(req.headers.origin) ? req.headers.origin : ALLOWED_ORIGIN); res.setHeader('Vary', 'Origin');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, x-cargo-secret');
   res.setHeader('Vary', 'Origin');
   if (req.method === 'OPTIONS') return res.status(200).end();
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
