@@ -22,6 +22,14 @@ async function who(req) {
   if (!m) return null;
   try { return await fb().auth.verifyIdToken(m[1]); } catch (e) { return null; }
 }
+const norm = v => String(v || '').toLocaleLowerCase('tr').replace(/ı/g, 'i').replace(/i̇/g, 'i').replace(/ş/g, 's').replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ö/g, 'o').replace(/ç/g, 'c').replace(/[^a-z\s]/g, ' ').replace(/\s+/g, ' ').trim();
+// İsim eşleşmesi: alıcı adındaki tüm kelimeler sipariş adında olmalı (ya da tersi)
+function nameHit(o, nm) {
+  const t = norm(nm); if (t.split(' ').length < 2) return false;
+  const tw = t.split(' ');
+  return [o.address && o.address.name, o.userName, o.name].some(c => { const cw = norm(c).split(' ').filter(Boolean); if (cw.length < 2) return false;
+    return tw.every(w => cw.includes(w)) || cw.every(w => tw.includes(w)); });
+}
 const same = (a, b) => { const x = Buffer.from(String(a || '')), y = Buffer.from(String(b || '')); return x.length === y.length && crypto.timingSafeEqual(x, y); };
 
 async function setCargo(db, id, code) {
@@ -47,14 +55,17 @@ export async function cargoinApi(req, res) {
       if (cur.exists) return res.status(200).json({ ok: true, status: cur.data().status, dup: true });
       const dup = await db.collection('orders').where('cargo.trackingCode', '==', code).limit(1).get();
       if (!dup.empty) { await ref.set({ code, status: 'matched', orderId: dup.docs[0].id, at: FieldValue.serverTimestamp() }); return res.status(200).json({ ok: true, status: 'matched', dup: true }); }
-      const cands = (await openOrders(db)).filter(ready);
+      const all = await openOrders(db), rname = String(b.name || '').slice(0, 80);
+      let cands = [], how = 'ready';
+      if (rname) { cands = all.filter(o => !unpaid(o) && nameHit(o, rname)); how = 'name'; }
+      if (!rname || !cands.length) { if (!rname) { cands = all.filter(ready); how = 'ready'; } }
       if (cands.length === 1) {
         await setCargo(db, cands[0].id, code);
-        await ref.set({ code, status: 'matched', orderId: cands[0].id, orderCode: cands[0].orderCode || '', auto: true, at: FieldValue.serverTimestamp() });
-        return res.status(200).json({ ok: true, status: 'matched', orderCode: cands[0].orderCode || '' });
+        await ref.set({ code, status: 'matched', orderId: cands[0].id, orderCode: cands[0].orderCode || '', auto: how, name: rname, at: FieldValue.serverTimestamp() });
+        return res.status(200).json({ ok: true, status: 'matched', by: how, orderCode: cands[0].orderCode || '' });
       }
-      await ref.set({ code, status: 'pending', candidates: cands.length, at: FieldValue.serverTimestamp() });
-      return res.status(200).json({ ok: true, status: 'pending', candidates: cands.length });
+      await ref.set({ code, status: 'pending', candidates: cands.length, name: rname, at: FieldValue.serverTimestamp() });
+      return res.status(200).json({ ok: true, status: 'pending', by: how, name: rname, candidates: cands.length });
     }
 
     const u = await who(req);
@@ -62,9 +73,9 @@ export async function cargoinApi(req, res) {
 
     if (act === 'list') {
       const ps = await db.collection('cargo_inbox').where('status', '==', 'pending').get();
-      const pending = ps.docs.map(d => d.data().code);
+      const pending = ps.docs.map(d => d.data().code), names = Object.fromEntries(ps.docs.map(d => [d.data().code, d.data().name || '']));
       const orders = pending.length ? (await openOrders(db)).filter(o => !unpaid(o)).map(o => ({ id: o.id, code: o.orderCode || o.id.slice(-6).toUpperCase(), name: (o.address && o.address.name) || o.userName || o.name || '', ready: ready(o) })) : [];
-      return res.status(200).json({ ok: true, pending, orders });
+      return res.status(200).json({ ok: true, pending, names, orders });
     }
     if (act === 'assign') {
       const orderId = String(b.orderId || '');
