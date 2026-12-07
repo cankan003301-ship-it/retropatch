@@ -31,6 +31,26 @@ export function delayMail(name, code, track) {
 <p style="font-size:12px;color:#777">Sorunuz olursa bu e-postayı yanıtlayabilir ya da WhatsApp'tan yazabilirsiniz.</p>`);
 }
 
+export function proofRemindMail(name, code) {
+  return shell('Tasarımınız onayınızı bekliyor 🎨', `<p style="font-size:14px;line-height:1.7;color:#bbb">Merhaba <b style="color:#e8e8e8">${esc(name)}</b>,<br><b style="color:#c8a96e">#${esc(code)}</b> numaralı özel siparişinizin tasarımını birkaç gün önce gönderdik. Onayınız gelince üretime geçebiliyoruz.</p>
+<p style="font-size:14px;line-height:1.7;color:#bbb">Tasarımı Hesabım sayfasından görüp tek tıkla onaylayabilir ya da değişiklik isteyebilirsiniz.</p>
+<div style="text-align:center;margin:20px 0">${btn('https://www.retropatch.com.tr/hesap.html#orders', 'TASARIMI GÖR')}</div>
+<p style="font-size:12px;color:#777">Sorunuz varsa bu e-postayı yanıtlayabilir ya da WhatsApp'tan yazabilirsiniz.</p>`);
+}
+export function payRemindMail(name, code, total) {
+  return shell('Siparişiniz ödemenizi bekliyor 💳', `<p style="font-size:14px;line-height:1.7;color:#bbb">Merhaba <b style="color:#e8e8e8">${esc(name)}</b>,<br><b style="color:#c8a96e">#${esc(code)}</b> numaralı özel siparişinizin tasarımı onaylandı; ödemeniz alınınca hemen üretime başlayacağız.</p>
+<p style="font-size:14px;line-height:1.7;color:#bbb">Ödenecek tutar: <b style="color:#c8a96e">₺${esc(Number(total || 0).toLocaleString('tr-TR'))}</b></p>
+<div style="text-align:center;margin:20px 0">${btn('https://www.retropatch.com.tr/hesap.html#orders', 'ÖDEMEYİ YAP')}</div>
+<p style="font-size:12px;color:#777">Kartla ya da havale/EFT ile ödeyebilirsiniz. Sorunuz varsa bu e-postayı yanıtlayabilirsiniz.</p>`);
+}
+export function reorderMail(name, coupon, pct, days) {
+  return shell('Yeni yamalara ne dersiniz? 🧵', `<p style="font-size:14px;line-height:1.7;color:#bbb">Merhaba <b style="color:#e8e8e8">${esc(name)}</b>,<br>Bir süre önce bizden sipariş vermiştiniz, umarız yamalarınızı keyifle kullanıyorsunuzdur!</p>
+<p style="font-size:14px;line-height:1.7;color:#bbb">Bir sonraki siparişiniz için size özel <b style="color:#c8a96e">%${esc(pct)} indirim</b> kodu hazırladık:</p>
+<div style="text-align:center;margin:18px 0;padding:16px;border:1px dashed #c8a96e;font-size:24px;font-weight:900;letter-spacing:4px;color:#c8a96e">${esc(coupon)}</div>
+<p style="font-size:12px;color:#888;text-align:center">Kod tek kullanımlıktır, ${esc(days)} gün geçerlidir. Sepette "Kupon kodu" alanına yazmanız yeterli.</p>
+<div style="text-align:center;margin:20px 0">${btn('https://www.retropatch.com.tr/', 'ALIŞVERİŞE BAŞLA')}</div>`);
+}
+
 export async function aftercareCron(db, FieldValue) {
   const cfg = (await db.collection('settings').doc('aftercare').get()).data() || {};
   const out = { review: 0, delay: 0, remind: 0 }, now = Date.now();
@@ -56,6 +76,40 @@ export async function aftercareCron(db, FieldValue) {
       upd['cargo.delayMailed'] = ok ? FieldValue.serverTimestamp() : 'hata'; if (ok) out.delay++;
     }
     if (Object.keys(upd).length) await d.ref.update(upd);
+  }
+  // Özel sipariş: tasarım onayı / ödeme hatırlatması (her biri sipariş+tur başına bir kez)
+  if (cfg.customRemindOn) {
+    const nm = o => o.userName || (o.address && o.address.name) || 'Müşterimiz';
+    const sp = await db.collection('orders').where('proof.status', '==', 'pending').get();
+    for (const d of sp.docs) {
+      const o = d.data(), p = o.proof || {}, t = ms(p.sentAt), key = String(p.round || 1);
+      if (o.orderSource !== 'form' || !o.userEmail || ['iptal', 'iade'].includes(o.status) || !t || now - t < 3 * DAY || now - t > 30 * DAY || (o.proofReminded || {})[key]) continue;
+      const ok = await sendMail(o.userEmail, `Tasarımınız onayınızı bekliyor — #${o.orderCode || ''}`, proofRemindMail(nm(o), o.orderCode || d.id));
+      await d.ref.update({ ['proofReminded.' + key]: ok ? FieldValue.serverTimestamp() : 'hata' }); if (ok) out.proofRemind = (out.proofRemind || 0) + 1;
+    }
+    const cp = await db.collection('orders').where('cpay.status', '==', 'awaiting').get();
+    for (const d of cp.docs) {
+      const o = d.data(), c = o.cpay || {}, ps = (o.payment || {}).status, t = ms(c.at);
+      if (!o.userEmail || ['iptal', 'iade'].includes(o.status) || ps === 'paid' || ps === 'awaiting_transfer' || !t || now - t < 3 * DAY || now - t > 30 * DAY || c.reminded) continue;
+      const ok = await sendMail(o.userEmail, `Siparişiniz ödemenizi bekliyor — #${o.orderCode || ''}`, payRemindMail(nm(o), o.orderCode || d.id, c.total));
+      await d.ref.update({ 'cpay.reminded': ok ? FieldValue.serverTimestamp() : 'hata' }); if (ok) out.payRemind = (out.payRemind || 0) + 1;
+    }
+  }
+  // Tekrar sipariş: teslimden X gün sonra kişiye özel, tek kullanımlık indirim kodu
+  if (cfg.reorderOn) {
+    const pct = Math.min(50, Math.max(1, Number(cfg.reorderPct) || 10)), after = Number(cfg.reorderDays) || 30, valid = 30;
+    const s = await db.collection('orders').where('status', '==', 'tamamlandı').get();
+    const seen = new Set();
+    for (const d of s.docs) {
+      const o = d.data(), t = ms(o.cargo && o.cargo.deliveredAt), mail = String(o.userEmail || '').toLowerCase();
+      if (o.reorderMailed || !mail || !t || now - t < after * DAY || now - t > (after + 14) * DAY || seen.has(mail)) continue;
+      seen.add(mail);
+      const code = 'TEKRAR-' + Math.random().toString(36).slice(2, 7).toUpperCase();
+      const exp = new Date(now + valid * DAY).toISOString().slice(0, 10);
+      await db.collection('coupons').doc(code).set({ type: 'percent', value: pct, limit: 1, used: 0, active: true, public: false, expiry: exp, desc: 'Tekrar sipariş indirimi (' + (o.orderCode || '') + ')', auto: false, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(), reorderFor: o.orderCode || d.id });
+      const ok = await sendMail(o.userEmail, `Size özel %${pct} indirim 🧵`, reorderMail(o.userName || (o.address && o.address.name) || 'Müşterimiz', code, pct, valid));
+      await d.ref.update({ reorderMailed: ok ? code : 'hata' }); if (ok) out.reorder = (out.reorder || 0) + 1;
+    }
   }
   if (cfg.remindOn !== false && process.env.ADMIN_EMAIL) {
     const s = await db.collection('orders').where('status', 'in', ['yeni', 'hazırlanıyor', 'üretimde']).get();
