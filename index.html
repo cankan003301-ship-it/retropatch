@@ -2746,7 +2746,7 @@ function openModal(id) {
   if (mbpCirt) mbpCirt.textContent = '+' + (BACK_PRICES_IDX['Cırt Cırt']||75) + '₺';
   document.getElementById('modalSpecs').innerHTML = `
     <div class="modal-spec"><span class="modal-spec-key">Boyut</span><span class="modal-spec-val">${String(p.size||'—').replace(/(\s*cm)+\s*$/i,' cm')}</span></div>
-    <div class="modal-spec"><span class="modal-spec-key">Arka</span><span class="modal-spec-val">${p.back||'—'}</span></div>
+
     <div class="modal-spec"><span class="modal-spec-key">Durum</span><span class="modal-spec-val">${p.status||'Stokta'}</span></div>
     <div class="modal-spec"><span class="modal-spec-key">Satış</span><span class="modal-spec-val"><svg class=ic data-n=fire><use href=#i-fire></use></svg> ${p.sales||0}</span></div>
     <div class="modal-spec"><span class="modal-spec-key">Favori</span><span class="modal-spec-val" id="modalSpecFav"><svg class=ic data-n=heart><use href=#i-heart></use></svg> ${p.favorites||0}</span></div>`;

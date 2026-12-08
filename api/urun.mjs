@@ -246,7 +246,6 @@ export default async function handler(req, res) {
   const specs = [
     p.cat && ['Kategori', p.cat],
     p.size && p.size.trim() !== 'cm' && ['Boyut', p.size],
-    p.back && ['Arka yüzey', p.back],
     ['Stok', status],
   ].filter(Boolean);
 
