@@ -697,6 +697,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
           </div>
           <div class="fg"><label>İşlem Türü</label>
             <select id="bpType" onchange="updateBulkPricePreview()" style="width:100%;background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:10px 14px;font-family:'Barlow',sans-serif;font-size:14px;outline:none;">
+              <option value="infl_pct">📈 Enflasyon zammı (%) · yukarı 5'e yuvarla</option>
               <option value="fixed">Sabit Fiyat Belirle (₺)</option>
               <option value="increase_pct">Yüzde Artır (%)</option>
               <option value="decrease_pct">Yüzde İndir (%)</option>
@@ -711,7 +712,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
             <input type="number" id="bpValue" placeholder="0" min="0" oninput="updateBulkPricePreview()"
               style="width:100%;background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:10px 14px;font-family:'Barlow',sans-serif;font-size:14px;outline:none;">
           </div>
-          <div id="bpPreview" style="background:var(--bg3);border:1px solid rgba(200,169,110,.2);padding:12px 16px;margin-bottom:16px;font-size:12px;color:var(--accent);display:none;"></div>
+          <div id="bpInflNote" style="display:none;margin:-6px 0 12px;font-size:11px;line-height:1.6;color:var(--muted2);">TÜİK aylık TÜFE: Eylül 2026 %1,84 · Ekim %2,58 · Kasım %1,11 → son 3 ay birikimli ≈ <b style="color:var(--accent)">%5,6</b> · son 2 ay ≈ %3,7. Yeni fiyat yukarı doğru 5\'in katına yuvarlanır (ör. %5,6 ile 149 × 1,056 = 157,3 → 160). İndirimdeki ürünlerin eski (üstü çizili) fiyatı da aynı oranda artar.</div>
+          <label id="bpCalcWrap" style="display:none;align-items:flex-start;gap:8px;margin:0 0 12px;font-size:12px;cursor:pointer"><input type="checkbox" id="bpCalc" onchange="updateBulkPricePreview()" style="margin-top:2px;accent-color:var(--accent)"><span>Özel yama hesaplayıcısı fiyatlarını da aynı oranda artır (boyut fiyatları, renk farkı, arka yüzey ve tasarım ekleri)</span></label>
+          <div id="bpPreview" style="background:var(--bg3);border:1px solid rgba(200,169,110,.2);padding:12px 16px;margin-bottom:16px;font-size:12px;color:var(--accent);display:none;max-height:260px;overflow:auto;"></div>
+          <div id="bpUndo" style="margin:-6px 0 12px;font-size:11px;"></div>
           <button class="btn btn-accent" style="width:100%;padding:14px;font-size:17px;justify-content:center;" onclick="applyBulkPrice()"><svg class=ic data-n=save><use href=#i-save></use></svg> UYGULA</button>
         </div>
       </div>
@@ -3882,6 +3886,51 @@ function bulkScopeInit(scopeId) {
   el.options[1].textContent = 'Yalnızca seçilen ürünler (' + n + ')';
   el.value = n > 0 ? 'sel' : 'cat';
 }
+const r5u = x => Math.ceil(x / 5) * 5;
+function bpCalcScale(d, pct) {
+  const f = v => (Number(v) > 0 ? r5u(Number(v) * (1 + pct / 100)) : v);
+  const out = JSON.parse(JSON.stringify(d || {}));
+  (out.products || []).forEach(p => { if (p.basePrice) Object.keys(p.basePrice).forEach(k => { if (p.basePrice[k] != null) p.basePrice[k] = f(p.basePrice[k]); }); });
+  if (out.colorExtra != null) out.colorExtra = f(out.colorExtra);
+  (out.backs || []).forEach(b => b.extra = f(b.extra));
+  (out.designTypes || []).forEach(t => t.extra = f(t.extra));
+  return out;
+}
+function bpCalcPreview(pct) {
+  const d = calcAdminData || {}, n = bpCalcScale(d, pct);
+  const p0 = (d.products || [])[0], q0 = (n.products || [])[0];
+  return (p0 && p0.basePrice ? esc0(p0.name) + ': ' + Object.keys(p0.basePrice).map(k => '₺' + p0.basePrice[k] + '→₺' + q0.basePrice[k]).join(', ') + ' · ' : '') + 'renk farkı ₺' + (d.colorExtra || 0) + '→₺' + (n.colorExtra || 0) + ' · arka yüzey ve tasarım ekleri de aynı oranda';
+}
+function esc0(v) { return String(v || '').replace(/[<>&"]/g, ''); }
+async function bpApplyCalc(pct) {
+  const c = await db.collection('settings').doc('calculator').get();
+  const base = c.exists ? c.data() : calcAdminData;
+  const n = bpCalcScale(base, pct);
+  await db.collection('settings').doc('calculator').set({ products: n.products || base.products || [], colorExtra: n.colorExtra, backs: n.backs || [], designTypes: n.designTypes || [] }, { merge: true });
+  const b = await db.collection('settings').doc('backPrices').get();
+  if (b.exists) { const x = b.data(), y = {}; ['duz', 'utu', 'cirt'].forEach(k => { if (Number(x[k]) > 0) y[k] = r5u(Number(x[k]) * (1 + pct / 100)); }); if (Object.keys(y).length) await db.collection('settings').doc('backPrices').set(y, { merge: true }); }
+  try { loadCalcConfig(); } catch (e) {}
+}
+async function bpUndoShow() {
+  const el = document.getElementById('bpUndo'); if (!el) return;
+  try {
+    const d = await db.collection('settings').doc('priceBackup').get(); if (!d.exists || !d.data().items) { el.innerHTML = ''; return; }
+    const x = d.data(), t = x.at && x.at.toDate ? x.at.toDate().toLocaleString('tr-TR') : '';
+    el.innerHTML = `Son enflasyon zammı: %${x.pct} · ${t} · ${x.items.length} ürün${x.calc ? ' + hesaplayıcı' : ''} — <a href="#" onclick="bpUndo();return false" style="color:#e63946">Son zammı geri al</a>`;
+  } catch (e) { el.innerHTML = ''; }
+}
+async function bpUndo() {
+  const d = await db.collection('settings').doc('priceBackup').get(); if (!d.exists) return;
+  const x = d.data();
+  if (!confirm('Son enflasyon zammı geri alınsın mı?\n' + x.items.length + ' ürün eski fiyatına dönecek' + (x.calc ? ', hesaplayıcı fiyatları da' : '') + '.')) return;
+  try {
+    for (let i = 0; i < x.items.length; i += 450) { const b = db.batch(); x.items.slice(i, i + 450).forEach(it => b.update(db.collection('products').doc(it.id), { price: it.price, ...(it.oldPrice ? { oldPrice: it.oldPrice } : {}) })); await b.commit(); }
+    if (x.calc) await db.collection('settings').doc('calculator').set(x.calc);
+    if (x.back) await db.collection('settings').doc('backPrices').set(x.back);
+    await db.collection('settings').doc('priceBackup').delete();
+    toast('Fiyatlar geri alındı ✓', 'ok'); bpUndoShow(); try { loadCalcConfig(); } catch (e) {}
+  } catch (e) { toast('Geri alınamadı: ' + e.message, 'err'); }
+}
 function openBulkPriceModal() {
   bulkScopeInit('bpScope');
   updateBulkPricePreview();
@@ -3890,6 +3939,7 @@ function openBulkPriceModal() {
 
 function bpCalc(type, old, val) {
   const r5 = x => Math.max(0, Math.round(x / 5) * 5);
+  if (type === 'infl_pct') return old > 0 ? Math.ceil(old * (1 + val/100) / 5) * 5 : old;
   if (type === 'fixed') return val;
   if (type === 'increase_pct') return Math.round(old * (1 + val/100));
   if (type === 'decrease_pct') return Math.max(0, Math.round(old * (1 - val/100)));
@@ -3912,11 +3962,14 @@ function updateBulkPricePreview() {
   const preview = document.getElementById('bpPreview');
   const labels = {fixed:'Yeni Fiyat (₺)', increase_pct:'Artış (%)', decrease_pct:'İndirim (%)', increase_fixed:'Artış (₺)', decrease_fixed:'İndirim (₺)', dolap_disc:'Dolap fiyatından indirim (%)', dolap_net:'Net kazancın üstüne ek kâr (%)'};
   const dn = document.getElementById('bpDolapNote'); if (dn) dn.style.display = type.startsWith('dolap') ? 'block' : 'none';
-  if (labelEl) labelEl.textContent = labels[type] || 'Değer';
+  if (labelEl) labelEl.textContent = type === 'infl_pct' ? 'Enflasyon oranı (%) — ör. 5,6' : (labels[type] || 'Değer');
+  const inf = type === 'infl_pct', inN = document.getElementById('bpInflNote'), cw = document.getElementById('bpCalcWrap');
+  if (inN) inN.style.display = inf ? 'block' : 'none'; if (cw) cw.style.display = inf ? 'flex' : 'none';
+  bpUndoShow();
 
   if ((!val && !type.startsWith('dolap')) || !preview) return;
   const targets = bulkTargets('bpScope', 'bpCat');
-  const samples = targets.slice(0, 4);
+  const samples = type === 'infl_pct' ? targets : targets.slice(0, 4);
   const newPrices = samples.map(p => {
     const old = parseFloat(p.price) || 0;
     return { name: p.name, old, new: bpCalc(type, old, val) };
@@ -3924,17 +3977,26 @@ function updateBulkPricePreview() {
   preview.style.display = 'block';
   preview.innerHTML = `<strong style="color:var(--accent);">${targets.length} ürün etkilenecek</strong><br>` +
     newPrices.map(x => `<span style="color:var(--muted2);">${x.name}:</span> ₺${x.old} <svg class=ic data-n=arrow-r><use href=#i-arrow-r></use></svg> <strong style="color:var(--accent);">₺${x.new}</strong>`).join('<br>') +
-    (targets.length > 4 ? `<br><span style="opacity:.6;">...ve ${targets.length-4} ürün daha</span>` : '');
+    (targets.length > samples.length ? `<br><span style="opacity:.6;">...ve ${targets.length-samples.length} ürün daha</span>` : '') + (type === 'infl_pct' && document.getElementById('bpCalc')?.checked ? '<br><br><b>Hesaplayıcı:</b> ' + bpCalcPreview(val) : '');
 }
 
-function applyBulkPrice() {
+async function applyBulkPrice() {
   const type = document.getElementById('bpType').value;
   const val = parseFloat(document.getElementById('bpValue').value);
   const cat = document.getElementById('bpCat').value;
   if (isNaN(val) || val < 0 || (val === 0 && !type.startsWith('dolap'))) { toast('Geçerli bir değer girin!', 'err'); return; }
   const targets = bulkTargets('bpScope', 'bpCat');
   if (!targets.length) { toast(document.getElementById('bpScope').value === 'sel' ? 'Önce Ürünler sayfasında ürün seç' : 'Hedef ürün bulunamadı!', 'err'); return; }
-  if (!confirm(`${targets.length} ürünün fiyatı güncellensin mi?`)) return;
+  const doCalc = type === 'infl_pct' && document.getElementById('bpCalc')?.checked;
+  if (!confirm(`${targets.length} ürünün fiyatı güncellensin mi?` + (doCalc ? '\nÖzel yama hesaplayıcısı fiyatları da artacak.' : '') + (type === 'infl_pct' ? '\n\nEski fiyatlar yedeklenir; gerekirse "Son zammı geri al" ile dönebilirsiniz.' : ''))) return;
+  if (type === 'infl_pct') {
+    try {
+      const bk = { at: firebase.firestore.FieldValue.serverTimestamp(), pct: val, items: targets.map(p => ({ id: p.id, price: Number(p.price) || 0, ...(p.oldPrice ? { oldPrice: Number(p.oldPrice) } : {}) })) };
+      if (doCalc) { const c = await db.collection('settings').doc('calculator').get(); bk.calc = c.exists ? c.data() : null; const b = await db.collection('settings').doc('backPrices').get(); bk.back = b.exists ? b.data() : null; }
+      await db.collection('settings').doc('priceBackup').set(bk);
+    } catch (e) { toast('Yedek alınamadı, işlem durduruldu: ' + e.message, 'err'); return; }
+    if (doCalc) { try { await bpApplyCalc(val); } catch (e) { toast('Hesaplayıcı güncellenemedi: ' + e.message, 'err'); } }
+  }
   const chunks = [];
   for (let i = 0; i < targets.length; i += 490) chunks.push(targets.slice(i, i+490));
   Promise.all(chunks.map(chunk => {
@@ -3942,7 +4004,9 @@ function applyBulkPrice() {
     chunk.forEach(p => {
       const old = parseFloat(p.price) || 0;
       const np = bpCalc(type, old, val);
-      batch.update(db.collection('products').doc(p.id), { price: Math.round(np) });
+      const up = { price: Math.round(np) };
+      if (type === 'infl_pct' && Number(p.oldPrice) > 0) up.oldPrice = bpCalc(type, Number(p.oldPrice), val);
+      batch.update(db.collection('products').doc(p.id), up);
     });
     return batch.commit();
   })).then(() => {
@@ -7942,7 +8006,7 @@ function saveMarquee() {
     <div class="modal-hdr"><h3>&#10024; SÜRÜM NOTLARI</h3><button class="modal-x" onclick="closeModal('changelogModal')">&times;</button></div>
     <div class="modal-body" style="max-height:70vh;overflow:auto;font-size:13px;line-height:1.6;">
       <b style="color:var(--accent)">v7.3 · 5 Aralık 2026</b>
-      <ul style="margin:6px 0 14px 18px"><li><b>Özel siparişlerde "🎨 Tasarım Gönder" düğmesi:</b> Siparişler → Özel Siparişler listesinde her satırda artık bu düğme var (müşteri adına tıklamak da açar). Açılan pencerede "TASARIM ONAYI" kutusundan tasarımı müşteriye gönderirsiniz.</li><li><b>"Siparişe başka ürün ekle" düğmesi kaldırıldı:</b> özel sipariş formunda müşteri artık tek seferde bir ürün sipariş eder (daha önce verilmiş çoklu siparişler ve birleşik ödeme aynen çalışmaya devam eder).</li><li><b>Özel sipariş formu zorunlu alanlar:</b> ürün tipi, boyut, arka yüzey, tasarım durumu, renk sayısı ve adet artık seçilmeden sipariş gönderilemez (hazır seçili gelmez, "— Seçin —" yazar). "Nakışa hazır dosyam var" seçilirse <b>.emb / .pes / .dst / .jef</b> dosyası yüklemek zorunlu; nakış dosyası yüklemezse (ya da resim yüklerse) sipariş otomatik olarak "Resim/logo nakışa çevrilsin (sade)"ye çevrilir, fiyat güncellenir ve müşteri tekrar onaylar.</li><li><b>Yeni otomatik e-postalar:</b> Kargo > ⚙ Otomatik e-postalar\u0027a iki seçenek eklendi: <b>Özel sipariş hatırlatması</b> (3 gündür onaylanmayan tasarım / ödenmeyen ödeme isteği için müşteriye bir kez) ve <b>Tekrar sipariş indirimi</b> (teslimden 30 gün sonra kişiye özel tek kullanımlık indirim kodu). İkisi de siz açana kadar kapalı.</li><li><b>Kargo ekleri:</b> (1) Sipariş penceresinde ve Kargo Güncelle\u0027de <b>DHL formuna kopyala</b> düğmeleri (ad, telefon, il, ilçe, adres tek tıkla). (2) Kargo listesinde kargoya verilen/teslim edilen siparişlere <b>📲 WhatsApp</b> düğmesi (hazır mesajla sizin telefonunuzdan gider). (3) Kargo sayfasında <b>⚙ Otomatik e-postalar</b>: teslimden sonra yorum isteği, gecikme bildirimi, sabah hatırlatması — müşteriye gidenler siz açana kadar KAPALI. (4) 5 günden uzun kargoda kalan gönderiler için turuncu "Geciken kargo" uyarısı.</li><li><b>DHL kargo durumu otomatik:</b> betik saatte bir DHL sayfasına bakar: şubeye teslim/transfer → "Kargoya Verildi" (müşteriye takip e-postası), adrese yönlendirildi → "Dağıtımda", teslim edildi → "Teslim Edildi" (sipariş tamamlanır, müşteriye e-posta). Durum hiçbir zaman geri alınmaz; elle girdiğiniz daha ileri bir durumu ezmez. "Teslim edilemedi / iade / iptal" gelirse Kargo sayfasının üstünde kırmızı uyarı çıkar.</li><li><b>DHL takip kodu otomatik:</b> Gmail\u0027e gelen "Bireysel Gönderi Talebiniz" e-postalarındaki takip kodu siteye otomatik düşer. Betik DHL sayfasındaki alıcı adını okur; ad tek bir açık siparişteki müşteri adıyla eşleşirse kod ona kendiliğinden girilir; eşleşmezse ya da birden fazla sipariş uyarsa Kargo sayfasının üstünde "DHL kodu geldi, sipariş seçin" kutusu çıkar. Durum "Hazırlanıyor" kalır; şubeye teslimden sonra "Kargoya Verildi"yi siz işaretlersiniz (müşteriye e-posta o zaman gider).</li><li><b>Özel siparişte 4 ürün + birleşik ödeme:</b> müşteri formda "Siparişe başka ürün ekle" ile en fazla 4 ürün verebilir; her ürün AYRI sipariş olur, tasarımları tek tek gönderirsiniz. Her biri için ödeme isteğini ayrı girersiniz; müşteri onaylananları Hesabım'da işaretleyip tek seferde (kart ya da havale) öder, havalede tek "Ödemeyi onayla" hepsini onaylar.</li><li><b>Özel siparişte ödeme (tasarım onayından sonra):</b> müşteri tasarımı onaylayınca sipariş artık otomatik üretime ALINMAZ, "Ödeme bekleniyor" aşamasına geçer. Sipariş penceresindeki <b>💳 ÖDEME</b> kutusuna kesin fiyatı (ürün + kargo) yazıp <b>ÖDEME İSTE</b>\u0027e basın: müşteriye e-posta gider, Hesabım\u0027da ödeme kutusu açılır. Müşteri kayıtlı adresini seçip <b>kartla</b> (PayTR/banka) ya da <b>havale/EFT</b> ile öder. Kart ödemesi tamamlanınca sipariş kendiliğinden üretime geçer; havalede "Ödeme geldi" dediğinizde geçer. Tutar sunucuda saklanır, müşteri değiştiremez. Ödeme gelmeden üretim/kargo aşamasına geçmeye çalışırsanız uyarı çıkar.</li><li><b>Üyeler sayfası detaylandı:</b> üstte özet kutuları (toplam, yeni 7/30 gün, sipariş veren/vermeyen, sadık, onay bekleyen tasarım). Arama, filtre (sipariş verenler, hiç vermeyenler, sadık, açık siparişi olanlar, tasarım onayı bekleyenler, son 30 gün) ve sıralama. Tabloda sepet/özel sipariş sayısı, harcama, ortalama, son sipariş ve durum etiketleri. <b>👤 Detay</b>: iletişim, adresler, favori sayısı, tüm siparişler ve yalnızca sizin görebileceğiniz <b>yönetici notu</b>. Excel dosyasına sipariş, harcama ve not sütunları eklendi.</li><li><b>Özel yama siparişi ve sipariş formu artık üyelere açık:</b> giriş yapmayan müşteri formu göremez, "Giriş yap / üye ol" çıkar (hesaplayıcıda fiyat görmek serbest, "Sipariş formuna aktar" üyelik ister). Ad, telefon ve e-posta hesaptan otomatik dolar. Form, hesaplayıcıyla aynı seçeneklere sahip (ürün tipi, boyut, arka yüzey, tasarım durumu, <b>renk sayısı</b>, adet) ve aynı formülle <b>fiyatı gösteriyor</b>; hesaplayıcıdan aktarınca fiyat, renk ve adet de taşınır. Sipariş kaydında fiyat teklifi saklanır, Özel Siparişler listesinde ve detayda görünür.</li><li><b>Tasarım seçenekleri netleşti (sitede):</b> "Tasarımım var" müşteriler tarafından "yaptıracağım resim" diye anlaşılıyordu. Yeni adlar: <b>Nakışa hazır dosyam var</b> (+0), <b>Resim/logo nakışa çevrilsin (sade)</b> (+100), <b>Resim/logo nakışa çevrilsin (detaylı)</b> (+200). Fiyatlar aynı. Hesaplayıcıda ve sipariş formunda açıklama notu, sık sorulan sorularda cevap güncellendi. Not: bu üç seçeneğin adı artık sitede koddan gelir; panelden ad değiştirmeniz sitede görünmez, fiyatlar panelden değişmeye devam eder.</li><li><b>Müşterinin istediği görsel:</b> özel siparişte "🎨 Tasarım Gönder" ile açılan pencerede müşterinin yüklediği resim büyük görünür (tıklayınca tam boyut), altında müşteri notu var. Listede de küçük önizleme çıkar.</li><li><b>Tasarımı geri çek:</b> yanlış müşteriye gönderilen tasarım için sipariş penceresinde "↩ GÖNDERİLEN TASARIMI GERİ ÇEK" düğmesi. Tasarım müşterinin Hesabım sayfasından kalkar. Göndermeden önce de "Doğru müşteri mi?" onayı soruluyor. (Giden e-posta geri alınamaz; geri çekerken özür e-postası sorulur, ayrıca sipariş penceresinde "✉ ÖZÜR E-POSTASI GÖNDER" düğmesi var.)</li><li><b>"İptal" düğmesi:</b> hem özel hem sepet siparişlerinde. Sipariş silinmez, durumu "İptal" olur ve gelir/satışa sayılmaz.</li></ul>
+      <ul style="margin:6px 0 14px 18px"><li><b>Özel siparişlerde "🎨 Tasarım Gönder" düğmesi:</b> Siparişler → Özel Siparişler listesinde her satırda artık bu düğme var (müşteri adına tıklamak da açar). Açılan pencerede "TASARIM ONAYI" kutusundan tasarımı müşteriye gönderirsiniz.</li><li><b>Enflasyon zammı:</b> Ürünler > Toplu Fiyat > "📈 Enflasyon zammı" — oranı yazın (son 3 ay TÜİK ≈ %5,6), tüm ürünlerin eski→yeni fiyat listesini görün, uygulayın. Fiyatlar yukarı doğru 5\u0027in katına yuvarlanır, indirimdeki ürünlerin üstü çizili fiyatı da artar. İsterseniz özel yama hesaplayıcısı fiyatları da aynı oranda artar. Eski fiyatlar yedeklenir: "Son zammı geri al" ile tek tıkla dönülür.</li><li><b>"Siparişe başka ürün ekle" düğmesi kaldırıldı:</b> özel sipariş formunda müşteri artık tek seferde bir ürün sipariş eder (daha önce verilmiş çoklu siparişler ve birleşik ödeme aynen çalışmaya devam eder).</li><li><b>Özel sipariş formu zorunlu alanlar:</b> ürün tipi, boyut, arka yüzey, tasarım durumu, renk sayısı ve adet artık seçilmeden sipariş gönderilemez (hazır seçili gelmez, "— Seçin —" yazar). "Nakışa hazır dosyam var" seçilirse <b>.emb / .pes / .dst / .jef</b> dosyası yüklemek zorunlu; nakış dosyası yüklemezse (ya da resim yüklerse) sipariş otomatik olarak "Resim/logo nakışa çevrilsin (sade)"ye çevrilir, fiyat güncellenir ve müşteri tekrar onaylar.</li><li><b>Yeni otomatik e-postalar:</b> Kargo > ⚙ Otomatik e-postalar\u0027a iki seçenek eklendi: <b>Özel sipariş hatırlatması</b> (3 gündür onaylanmayan tasarım / ödenmeyen ödeme isteği için müşteriye bir kez) ve <b>Tekrar sipariş indirimi</b> (teslimden 30 gün sonra kişiye özel tek kullanımlık indirim kodu). İkisi de siz açana kadar kapalı.</li><li><b>Kargo ekleri:</b> (1) Sipariş penceresinde ve Kargo Güncelle\u0027de <b>DHL formuna kopyala</b> düğmeleri (ad, telefon, il, ilçe, adres tek tıkla). (2) Kargo listesinde kargoya verilen/teslim edilen siparişlere <b>📲 WhatsApp</b> düğmesi (hazır mesajla sizin telefonunuzdan gider). (3) Kargo sayfasında <b>⚙ Otomatik e-postalar</b>: teslimden sonra yorum isteği, gecikme bildirimi, sabah hatırlatması — müşteriye gidenler siz açana kadar KAPALI. (4) 5 günden uzun kargoda kalan gönderiler için turuncu "Geciken kargo" uyarısı.</li><li><b>DHL kargo durumu otomatik:</b> betik saatte bir DHL sayfasına bakar: şubeye teslim/transfer → "Kargoya Verildi" (müşteriye takip e-postası), adrese yönlendirildi → "Dağıtımda", teslim edildi → "Teslim Edildi" (sipariş tamamlanır, müşteriye e-posta). Durum hiçbir zaman geri alınmaz; elle girdiğiniz daha ileri bir durumu ezmez. "Teslim edilemedi / iade / iptal" gelirse Kargo sayfasının üstünde kırmızı uyarı çıkar.</li><li><b>DHL takip kodu otomatik:</b> Gmail\u0027e gelen "Bireysel Gönderi Talebiniz" e-postalarındaki takip kodu siteye otomatik düşer. Betik DHL sayfasındaki alıcı adını okur; ad tek bir açık siparişteki müşteri adıyla eşleşirse kod ona kendiliğinden girilir; eşleşmezse ya da birden fazla sipariş uyarsa Kargo sayfasının üstünde "DHL kodu geldi, sipariş seçin" kutusu çıkar. Durum "Hazırlanıyor" kalır; şubeye teslimden sonra "Kargoya Verildi"yi siz işaretlersiniz (müşteriye e-posta o zaman gider).</li><li><b>Özel siparişte 4 ürün + birleşik ödeme:</b> müşteri formda "Siparişe başka ürün ekle" ile en fazla 4 ürün verebilir; her ürün AYRI sipariş olur, tasarımları tek tek gönderirsiniz. Her biri için ödeme isteğini ayrı girersiniz; müşteri onaylananları Hesabım'da işaretleyip tek seferde (kart ya da havale) öder, havalede tek "Ödemeyi onayla" hepsini onaylar.</li><li><b>Özel siparişte ödeme (tasarım onayından sonra):</b> müşteri tasarımı onaylayınca sipariş artık otomatik üretime ALINMAZ, "Ödeme bekleniyor" aşamasına geçer. Sipariş penceresindeki <b>💳 ÖDEME</b> kutusuna kesin fiyatı (ürün + kargo) yazıp <b>ÖDEME İSTE</b>\u0027e basın: müşteriye e-posta gider, Hesabım\u0027da ödeme kutusu açılır. Müşteri kayıtlı adresini seçip <b>kartla</b> (PayTR/banka) ya da <b>havale/EFT</b> ile öder. Kart ödemesi tamamlanınca sipariş kendiliğinden üretime geçer; havalede "Ödeme geldi" dediğinizde geçer. Tutar sunucuda saklanır, müşteri değiştiremez. Ödeme gelmeden üretim/kargo aşamasına geçmeye çalışırsanız uyarı çıkar.</li><li><b>Üyeler sayfası detaylandı:</b> üstte özet kutuları (toplam, yeni 7/30 gün, sipariş veren/vermeyen, sadık, onay bekleyen tasarım). Arama, filtre (sipariş verenler, hiç vermeyenler, sadık, açık siparişi olanlar, tasarım onayı bekleyenler, son 30 gün) ve sıralama. Tabloda sepet/özel sipariş sayısı, harcama, ortalama, son sipariş ve durum etiketleri. <b>👤 Detay</b>: iletişim, adresler, favori sayısı, tüm siparişler ve yalnızca sizin görebileceğiniz <b>yönetici notu</b>. Excel dosyasına sipariş, harcama ve not sütunları eklendi.</li><li><b>Özel yama siparişi ve sipariş formu artık üyelere açık:</b> giriş yapmayan müşteri formu göremez, "Giriş yap / üye ol" çıkar (hesaplayıcıda fiyat görmek serbest, "Sipariş formuna aktar" üyelik ister). Ad, telefon ve e-posta hesaptan otomatik dolar. Form, hesaplayıcıyla aynı seçeneklere sahip (ürün tipi, boyut, arka yüzey, tasarım durumu, <b>renk sayısı</b>, adet) ve aynı formülle <b>fiyatı gösteriyor</b>; hesaplayıcıdan aktarınca fiyat, renk ve adet de taşınır. Sipariş kaydında fiyat teklifi saklanır, Özel Siparişler listesinde ve detayda görünür.</li><li><b>Tasarım seçenekleri netleşti (sitede):</b> "Tasarımım var" müşteriler tarafından "yaptıracağım resim" diye anlaşılıyordu. Yeni adlar: <b>Nakışa hazır dosyam var</b> (+0), <b>Resim/logo nakışa çevrilsin (sade)</b> (+100), <b>Resim/logo nakışa çevrilsin (detaylı)</b> (+200). Fiyatlar aynı. Hesaplayıcıda ve sipariş formunda açıklama notu, sık sorulan sorularda cevap güncellendi. Not: bu üç seçeneğin adı artık sitede koddan gelir; panelden ad değiştirmeniz sitede görünmez, fiyatlar panelden değişmeye devam eder.</li><li><b>Müşterinin istediği görsel:</b> özel siparişte "🎨 Tasarım Gönder" ile açılan pencerede müşterinin yüklediği resim büyük görünür (tıklayınca tam boyut), altında müşteri notu var. Listede de küçük önizleme çıkar.</li><li><b>Tasarımı geri çek:</b> yanlış müşteriye gönderilen tasarım için sipariş penceresinde "↩ GÖNDERİLEN TASARIMI GERİ ÇEK" düğmesi. Tasarım müşterinin Hesabım sayfasından kalkar. Göndermeden önce de "Doğru müşteri mi?" onayı soruluyor. (Giden e-posta geri alınamaz; geri çekerken özür e-postası sorulur, ayrıca sipariş penceresinde "✉ ÖZÜR E-POSTASI GÖNDER" düğmesi var.)</li><li><b>"İptal" düğmesi:</b> hem özel hem sepet siparişlerinde. Sipariş silinmez, durumu "İptal" olur ve gelir/satışa sayılmaz.</li></ul>
       <b style="color:var(--accent)">v7.2 · 4 Aralık 2026</b>
       <ul style="margin:6px 0 14px 18px"><li><b>Google "Yönlendirmeli sayfa" bildirimi:</b> site haritasındaki 294 adresin hiçbiri yönlenmiyor. Haritadan gizli ürünler çıkarıldı (gizlenen ürünün adresi 404 veriyordu). Giriş/hesap sayfalarındaki "index.html" bağlantıları "/" yapıldı. Eski adresler (vercel.app, www'suz alan adı, adı değişen ürünler) bilerek yeni adrese yönleniyor; bu normaldir</li></ul>
       <b style="color:var(--accent)">v7.1 · 4 Aralık 2026</b>
