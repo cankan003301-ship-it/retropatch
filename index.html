@@ -2869,18 +2869,30 @@ function ordNeedsEmb() {
   const rn = ordReadyName(), ds = document.getElementById('designSelect');
   return (ds && ds.value === rn) || ((window._ordLines || []).some(l => l.design === rn));
 }
+function ordToBasic(why) {
+  const ds = document.getElementById('designSelect'); let bn = '';
+  try { const x = CW.data.designTypes.find(t => t.id === 'basit'); bn = x ? x.name : ''; } catch (e) {}
+  if (!ds || !bn || ![...ds.options].some(o => o.value === bn)) return false;
+  ds.value = bn; ordFileRule(); try { ordCalc(); } catch (e) {}
+  const pb = document.getElementById('ordPrice'); if (pb) pb.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  showToast(why + ' Tasarım durumu "' + bn + '" olarak değiştirildi; fiyat güncellendi. Kontrol edip SİPARİŞİ GÖNDER\'e tekrar basın.');
+  return true;
+}
 const isEmbName = n => EMB_EXT.includes(String(n || '').split('.').pop().toLowerCase());
 function ordFileRule() {
   const need = ordNeedsEmb(), tag = document.getElementById('fileRuleTag'), note = document.getElementById('fileRuleNote'), sub = document.getElementById('fileUploadSub');
   if (tag) { tag.textContent = need ? '(ZORUNLU · .EMB / .PES / .DST / .JEF)' : '(OPSİYONEL)'; tag.style.color = need ? '#e67e22' : 'var(--muted)'; }
-  if (note) { note.style.display = need ? 'block' : 'none'; note.innerHTML = 'Nakışa hazır dosyanız varsa <b>.emb, .pes, .dst veya .jef</b> dosyasını yükleyin. Elinizde yalnızca resim/logo varsa yukarıdan <b>“Resim/logo nakışa çevrilsin”</b> seçeneklerinden birini seçin.'; }
-  if (sub) sub.textContent = need ? 'Sadece nakış dosyası: EMB, PES, DST, JEF · Maks 10MB' : 'PNG, JPG, PDF, AI, SVG · nakış dosyası: EMB, PES, DST, JEF · Maks 10MB';
+  if (note) { note.style.display = need ? 'block' : 'none'; note.innerHTML = 'Nakışa hazır dosyanız varsa <b>.emb, .pes, .dst veya .jef</b> dosyasını yükleyin. Nakış dosyanız yoksa sipariş <b>“Resim/logo nakışa çevrilsin (sade)”</b> olarak alınır; resminizi yükleyebilirsiniz.'; }
+  if (sub) sub.textContent = need ? 'Nakış dosyası: EMB, PES, DST, JEF · Maks 10MB' : 'PNG, JPG, PDF, AI, SVG · nakış dosyası: EMB, PES, DST, JEF · Maks 10MB';
 }
 function handleFileSelect(input) {
   const file = input.files[0];
   if (!file) return;
   if (file.size > 10 * 1024 * 1024) { showToast('⚠ Dosya 10MB\'dan büyük olamaz.'); input.value=''; return; }
-  if (ordNeedsEmb() && !isEmbName(file.name)) { showToast('⚠ "Nakışa hazır dosyam var" seçtiniz: .emb, .pes, .dst veya .jef dosyası yükleyin. Resminiz varsa "Resim/logo nakışa çevrilsin" seçin.'); input.value=''; return; }
+  if (ordNeedsEmb() && !isEmbName(file.name)) {
+    const rn = ordReadyName(), ds = document.getElementById('designSelect');
+    if ((window._ordLines || []).some(l => l.design === rn) || !(ds && ds.value === rn) || !ordToBasic('Yüklediğiniz dosya nakış dosyası değil (.emb/.pes/.dst/.jef), resminizi nakışa çevireceğiz.')) { showToast('⚠ Nakışa hazır dosya için .emb, .pes, .dst veya .jef yükleyin.'); input.value=''; return; }
+  }
   uploadedFileName = file.name;
   const preview = document.getElementById('filePreview');
   const previewImg = document.getElementById('filePreviewImg');
@@ -3002,6 +3014,8 @@ function submitForm(e) {
   if (lines.some(l => l.design === ordReadyName()) || ordNeedsEmb()) {
     const fi = document.getElementById('designFile');
     if (fi && fi.files[0] && !uploadedFileUrl) { showToast('⏳ Dosyanız yükleniyor, birkaç saniye sonra tekrar deneyin.'); return; }
+    const _ds = document.getElementById('designSelect');
+    if ((!uploadedFileUrl || !isEmbName(uploadedFileName)) && _ds && _ds.value === ordReadyName() && !(window._ordLines || []).some(l => l.design === ordReadyName())) { ordToBasic('Nakış dosyası (.emb/.pes/.dst/.jef) yüklenmedi.'); return; }
     if (!uploadedFileUrl || !isEmbName(uploadedFileName)) { showToast('⚠ "Nakışa hazır dosyam var" seçtiniz: lütfen .emb, .pes, .dst veya .jef dosyanızı yükleyin. Dosyanız yoksa "Resim/logo nakışa çevrilsin" seçeneklerinden birini seçin.'); const fa = document.getElementById('fileUploadArea'); if (fa) fa.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
   }
   const multi = lines.length > 1, batchId = multi ? 'B' + Date.now().toString(36).toUpperCase() : '';
