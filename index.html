@@ -1376,15 +1376,16 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const ts = document.getElementById('orderType');
     if (ts) {
       const keepT = ts.value;
-      ts.innerHTML = d.products.map(p => '<option value="' + esc(p.name) + '">' + esc(p.name) + '</option>').join('');
-      if ([...ts.options].some(o => o.value === keepT)) ts.value = keepT;
+      ts.innerHTML = '<option value="" disabled selected>— Seçin —</option>' + d.products.map(p => '<option value="' + esc(p.name) + '">' + esc(p.name) + '</option>').join('');
+      if (keepT && [...ts.options].some(o => o.value === keepT)) ts.value = keepT;
     }
     // Sipariş formundaki "Tasarım Durumu" hesaplayıcıdaki seçeneklerle aynı olsun
     const ds = document.getElementById('designSelect');
     if (ds) {
       const keep = ds.value;
-      ds.innerHTML = d.designTypes.map(dg => '<option value="' + esc(dg.name) + '">' + esc(dg.name) + (dg.extra ? ' (+₺' + dg.extra + ')' : '') + '</option>').join('');
-      if ([...ds.options].some(o => o.value === keep)) ds.value = keep;
+      ds.innerHTML = '<option value="" disabled selected>— Seçin —</option>' + d.designTypes.map(dg => '<option value="' + esc(dg.name) + '">' + esc(dg.name) + (dg.extra ? ' (+₺' + dg.extra + ')' : '') + '</option>').join('');
+      if (keep && [...ds.options].some(o => o.value === keep)) ds.value = keep;
+      try { ordFileRule(); } catch (e) {}
     }
     cwCalc();
     try { ordCalc(); } catch (e) {}
@@ -1481,7 +1482,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     window._ordLines.push(Object.assign({}, cur));
     window._ordFresh = true;
     const q = document.getElementById('orderForm').querySelector('input[type=number]'); if (q) q.value = 1;
-    ordLinesRender(); showToast('Ürün eklendi. Şimdi sıradaki ürünü seçin.');
+    ordLinesRender(); try { ordFileRule(); } catch (e) {} showToast('Ürün eklendi. Şimdi sıradaki ürünü seçin.');
   };
   window.ordRemoveLine = function (i) { window._ordLines.splice(i, 1); if (!window._ordLines.length) window._ordFresh = false; ordCalc(); };
   document.addEventListener('DOMContentLoaded', () => {
@@ -1674,25 +1675,26 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         </div>
         <div class="form-group"><label>E-posta *</label><input type="email" placeholder="ornek@email.com" required autocomplete="email"></div>
         <div class="form-row">
-          <div class="form-group"><label>Ürün Tipi</label><select id="orderType"><option>Nakış Yama</option><option>Tişört</option><option>Sweatshirt</option><option>Şapka</option><option>Çanta</option><option>Ceket/Mont</option></select></div>
-          <div class="form-group"><label>Boyut</label><select id="orderSize" onchange="pvUpdate()"><option data-h="5" data-id="kucuk">Küçük (≤5 cm)</option><option data-h="8" data-id="orta">Orta (5–10 cm)</option><option data-h="12" data-id="buyuk">Büyük (10–15 cm)</option><option data-h="17" data-id="xlarge">X-Büyük (15+ cm)</option></select></div>
+          <div class="form-group"><label>Ürün Tipi *</label><select id="orderType" required><option value="" disabled selected>— Seçin —</option><option>Nakış Yama</option><option>Tişört</option><option>Sweatshirt</option><option>Şapka</option><option>Çanta</option><option>Ceket/Mont</option></select></div>
+          <div class="form-group"><label>Boyut *</label><select id="orderSize" onchange="pvUpdate()" required><option value="" disabled selected>— Seçin —</option><option data-h="5" data-id="kucuk">Küçük (≤5 cm)</option><option data-h="8" data-id="orta">Orta (5–10 cm)</option><option data-h="12" data-id="buyuk">Büyük (10–15 cm)</option><option data-h="17" data-id="xlarge">X-Büyük (15+ cm)</option></select></div>
         </div>
         <div class="form-row">
-          <div class="form-group"><label>Arka Yüzey</label><select id="backSelect" onchange="updateOrderPrice(this.value)"><option value="Ütüyle Yapışan">Ütüyle Yapışan (+50₺)</option><option value="Cırt Cırt">Cırt Cırt (+75₺)</option><option value="Düz">Düz (+0₺)</option></select></div>
-          <div class="form-group"><label>Adet</label><input type="number" min="1" value="1"></div>
+          <div class="form-group"><label>Arka Yüzey *</label><select id="backSelect" onchange="updateOrderPrice(this.value)" required><option value="" disabled selected>— Seçin —</option><option value="Ütüyle Yapışan">Ütüyle Yapışan (+50₺)</option><option value="Cırt Cırt">Cırt Cırt (+75₺)</option><option value="Düz">Düz (+0₺)</option></select></div>
+          <div class="form-group"><label>Adet *</label><input type="number" min="1" value="1" required></div>
         </div>
         <div class="form-row">
-        <div class="form-group"><label>Tasarım Durumu</label><select id="designSelect"><option value="Nakışa hazır dosyam var">Nakışa hazır dosyam var (.emb/.dst/vektör)</option><option value="Resim/logo nakışa çevrilsin (sade)">Resim/logo nakışa çevrilsin (sade) (+₺100)</option><option value="Resim/logo nakışa çevrilsin (detaylı)">Resim/logo nakışa çevrilsin (detaylı) (+₺200)</option></select><div style="margin-top:6px;font-size:11px;color:var(--muted2);line-height:1.5;">Fotoğraf, ekran görüntüsü ya da logo yüklüyorsanız 2. veya 3. seçeneği seçin. Biz nakışa çevirip üretimden önce onayınıza sunarız.</div></div>
-        <div class="form-group"><label>Renk Sayısı</label><select id="ordColor"><option value="1">1 Renk</option><option value="2">2 Renk</option><option value="3">3 Renk</option><option value="4">4 Renk</option><option value="5">5 Renk</option><option value="6">6 Renk</option></select></div>
+        <div class="form-group"><label>Tasarım Durumu *</label><select id="designSelect" onchange="ordFileRule()" required><option value="" disabled selected>— Seçin —</option><option value="Nakışa hazır dosyam var">Nakışa hazır dosyam var (.emb/.dst/vektör)</option><option value="Resim/logo nakışa çevrilsin (sade)">Resim/logo nakışa çevrilsin (sade) (+₺100)</option><option value="Resim/logo nakışa çevrilsin (detaylı)">Resim/logo nakışa çevrilsin (detaylı) (+₺200)</option></select><div style="margin-top:6px;font-size:11px;color:var(--muted2);line-height:1.5;">Fotoğraf, ekran görüntüsü ya da logo yüklüyorsanız 2. veya 3. seçeneği seçin. Biz nakışa çevirip üretimden önce onayınıza sunarız.</div></div>
+        <div class="form-group"><label>Renk Sayısı *</label><select id="ordColor" required><option value="" disabled selected>— Seçin —</option><option value="1">1 Renk</option><option value="2">2 Renk</option><option value="3">3 Renk</option><option value="4">4 Renk</option><option value="5">5 Renk</option><option value="6">6 Renk</option></select></div>
         </div>
         <div class="form-group"><label>Tasarım / Notlar</label><textarea placeholder="Tasarım hakkında bilgi verin..."></textarea></div>
         <div class="form-group">
-          <label>Tasarım Dosyası <span style="color:var(--muted);font-size:9px;letter-spacing:1px;">(OPSİYONEL)</span></label>
+          <label>Tasarım Dosyası <span id="fileRuleTag" style="color:var(--muted);font-size:9px;letter-spacing:1px;">(OPSİYONEL)</span></label>
+          <div id="fileRuleNote" style="display:none;margin:-2px 0 8px;font-size:12px;line-height:1.5;color:#e67e22;"></div>
           <div class="file-upload-area" id="fileUploadArea">
-            <input type="file" id="designFile" accept=".png,.jpg,.jpeg,.pdf,.ai,.svg,.eps" onchange="handleFileSelect(this)">
+            <input type="file" id="designFile" accept=".png,.jpg,.jpeg,.pdf,.ai,.svg,.eps,.emb,.pes,.dst,.jef" onchange="handleFileSelect(this)">
             <div class="file-upload-icon"><svg class=ic data-n=clip><use href=#i-clip></use></svg></div>
             <div class="file-upload-txt">Tasarım dosyasını buraya sürükle veya tıkla</div>
-            <div class="file-upload-sub">PNG, JPG, PDF, AI, SVG · Maks 10MB</div>
+            <div class="file-upload-sub" id="fileUploadSub">PNG, JPG, PDF, AI, SVG · nakış dosyası: EMB, PES, DST, JEF · Maks 10MB</div>
           </div>
           <div class="file-preview" id="filePreview">
             <button class="file-remove" onclick="removeFile()" type="button"><svg class=ic data-n=close><use href=#i-close></use></svg></button>
@@ -2439,7 +2441,7 @@ db.collection("settings").doc("backPrices").get().then(s=>{
   const prices={"Düz":d.duz||0,"Ütüyle Yapışan":d.utu||50,"Cırt Cırt":d.cirt||75};
   Object.assign(BACK_PRICES_IDX,prices);
   const sel=document.getElementById("backSelect");
-  if(sel){sel.options[0].text="Ütüyle Yapışan (+"+(prices["Ütüyle Yapışan"])+"₺)";sel.options[1].text="Cırt Cırt (+"+(prices["Cırt Cırt"])+"₺)";sel.options[2].text="Düz (+"+(prices["Düz"])+"₺)";}
+  if(sel){[...sel.options].forEach(o=>{if(o.value&&prices[o.value]!=null)o.text=o.value+" (+"+prices[o.value]+"₺)";});if(0)sel.options[2].text="Düz (+"+(prices["Düz"])+"₺)";}
 }).catch(()=>{});
 
 let allProducts = [];
@@ -2859,10 +2861,27 @@ const IMAGEKIT_ENDPOINT = 'https://ik.imagekit.io/qqsmrt6nv';
 const IMAGEKIT_PUBLIC_KEY = 'public_hy4ZT2a0P7CQW1tDB/QkgAr+Jw8=';
 let uploadedFileUrl = null;
 
+// Nakışa hazır dosya seçildiyse .emb/.pes/.dst/.jef yüklemek zorunlu
+const EMB_EXT = ['emb', 'pes', 'dst', 'jef'];
+let uploadedFileName = '';
+function ordReadyName() { try { const x = CW.data.designTypes.find(t => t.id === 'yok'); return x ? x.name : 'Nakışa hazır dosyam var'; } catch (e) { return 'Nakışa hazır dosyam var'; } }
+function ordNeedsEmb() {
+  const rn = ordReadyName(), ds = document.getElementById('designSelect');
+  return (ds && ds.value === rn) || ((window._ordLines || []).some(l => l.design === rn));
+}
+const isEmbName = n => EMB_EXT.includes(String(n || '').split('.').pop().toLowerCase());
+function ordFileRule() {
+  const need = ordNeedsEmb(), tag = document.getElementById('fileRuleTag'), note = document.getElementById('fileRuleNote'), sub = document.getElementById('fileUploadSub');
+  if (tag) { tag.textContent = need ? '(ZORUNLU · .EMB / .PES / .DST / .JEF)' : '(OPSİYONEL)'; tag.style.color = need ? '#e67e22' : 'var(--muted)'; }
+  if (note) { note.style.display = need ? 'block' : 'none'; note.innerHTML = 'Nakışa hazır dosyanız varsa <b>.emb, .pes, .dst veya .jef</b> dosyasını yükleyin. Elinizde yalnızca resim/logo varsa yukarıdan <b>“Resim/logo nakışa çevrilsin”</b> seçeneklerinden birini seçin.'; }
+  if (sub) sub.textContent = need ? 'Sadece nakış dosyası: EMB, PES, DST, JEF · Maks 10MB' : 'PNG, JPG, PDF, AI, SVG · nakış dosyası: EMB, PES, DST, JEF · Maks 10MB';
+}
 function handleFileSelect(input) {
   const file = input.files[0];
   if (!file) return;
   if (file.size > 10 * 1024 * 1024) { showToast('⚠ Dosya 10MB\'dan büyük olamaz.'); input.value=''; return; }
+  if (ordNeedsEmb() && !isEmbName(file.name)) { showToast('⚠ "Nakışa hazır dosyam var" seçtiniz: .emb, .pes, .dst veya .jef dosyası yükleyin. Resminiz varsa "Resim/logo nakışa çevrilsin" seçin.'); input.value=''; return; }
+  uploadedFileName = file.name;
   const preview = document.getElementById('filePreview');
   const previewImg = document.getElementById('filePreviewImg');
   const previewName = document.getElementById('filePreviewName');
@@ -2908,7 +2927,7 @@ function removeFile() {
   document.getElementById('designFile').value = '';
   document.getElementById('filePreview').style.display = 'none';
   document.getElementById('filePreviewImg').src = '';
-  uploadedFileUrl = null;
+  uploadedFileUrl = null; uploadedFileName = '';
   pvHide();
 }
 
@@ -2979,6 +2998,12 @@ function submitForm(e) {
   let pr = (typeof ordCalc === 'function') ? ordCalc() : null;
   const lines = (typeof ordAllLines === 'function') ? ordAllLines() : (pr ? [pr] : []);
   if (lines.length) pr = lines[0];
+  if (!lines.length) { showToast('⚠ Lütfen ürün, boyut, arka yüzey, tasarım durumu ve renk sayısını seçin.'); return; }
+  if (lines.some(l => l.design === ordReadyName()) || ordNeedsEmb()) {
+    const fi = document.getElementById('designFile');
+    if (fi && fi.files[0] && !uploadedFileUrl) { showToast('⏳ Dosyanız yükleniyor, birkaç saniye sonra tekrar deneyin.'); return; }
+    if (!uploadedFileUrl || !isEmbName(uploadedFileName)) { showToast('⚠ "Nakışa hazır dosyam var" seçtiniz: lütfen .emb, .pes, .dst veya .jef dosyanızı yükleyin. Dosyanız yoksa "Resim/logo nakışa çevrilsin" seçeneklerinden birini seçin.'); const fa = document.getElementById('fileUploadArea'); if (fa) fa.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+  }
   const multi = lines.length > 1, batchId = multi ? 'B' + Date.now().toString(36).toUpperCase() : '';
   const selects = f.querySelectorAll('select');
   const fileInput = document.getElementById('designFile');
@@ -3021,6 +3046,7 @@ function submitForm(e) {
     f.reset();
     removeFile();
     window._ordLines = []; window._ordFresh = false;
+    try { ordFileRule(); } catch (e) {}
     ordAutofill();
   }).catch(() => showToast('Hata oluştu.'));
 }
