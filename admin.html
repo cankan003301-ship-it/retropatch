@@ -1329,8 +1329,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
             Takip bağlantısına <b>{kod}</b> yazarsanız takip numarası otomatik eklenir (örn. <span style="color:var(--muted);">https://firma.com/takip?no={kod}</span>).</div>
           <div style="margin:-6px 0 16px;padding:12px 14px;border:1px solid rgba(52,152,219,.4);background:rgba(52,152,219,.05);font-size:12px;line-height:1.7;">
             <b style="color:#3498db">📦 Basit Kargo tarifesi (maliyet + ₺75)</b><br>Aras <b>₺178</b> · HepsiJET <b>₺183</b> · Sürat <b>₺186</b> · PTT <b>₺209</b> · DHL eCommerce <b>₺226</b> · Yurtiçi <b>₺277</b> · kapıda ödeme <b>açık</b>: nakit <b>+₺50</b> (Aras, HepsiJET, Sürat), kartla <b>+₺100</b> (Aras, Sürat)
-            <br><button class="btn btn-accent btn-sm" style="margin-top:6px" onclick="applyCodKeepPrices()">✓ Fiyatlara dokunma, sadece kapıda ödemeyi aç</button>
-            <button class="btn btn-sm" style="background:#3498db;color:#fff;margin-top:6px" onclick="applyBkTariff()">Bu tarifeyi uygula</button> <span style="color:var(--muted2)">(6 firma sepette aktif olur; ücretsiz kargo sınırı değişmez)</span></div>
+            <br><button class="btn btn-sm" style="background:#3498db;color:#fff;margin-top:6px" onclick="applyBkTariff()">Bu tarifeyi uygula</button> <span style="color:var(--muted2)">(6 firma sepette aktif olur; ücretsiz kargo sınırı değişmez)</span></div>
           <div class="tbl-wrap"><table>
             <thead><tr><th>Firma Adı *</th><th style="width:110px">Fiyat (₺)</th><th>Takip Bağlantısı (opsiyonel)</th><th style="width:80px" title="Kapıda nakit tahsilat yapıyor mu">Kapıda nakit</th><th style="width:80px" title="Kapıda kartla tahsilat yapıyor mu">Kapıda kart</th><th style="width:70px">Aktif</th><th style="width:50px"></th></tr></thead>
             <tbody id="cargoCoBody"></tbody>
