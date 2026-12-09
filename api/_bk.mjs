@@ -77,7 +77,8 @@ export async function bkApi(req, res) {
 
     if (act === 'hook') {
       const hs = process.env.BASITKARGO_HOOK_SECRET;
-      if (!hs || !same(req.query.s, hs)) return fail(res, 401, 'Yetkisiz');
+      const ah = String(req.headers.authorization || '').replace(/^(Bearer|Basic|Token)\s+/i, '').trim(), xk = String(req.headers['x-api-key'] || req.headers['x-webhook-secret'] || '');
+      if (!hs || !(same(req.query.s, hs) || same(ah, hs) || same(xk, hs))) return fail(res, 401, 'Yetkisiz');
       const id = String(b.id || b.orderId || '').trim();
       if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) return res.status(200).json({ ok: true, skipped: 'id yok' });
       const snap = await findOrder(db, id);
