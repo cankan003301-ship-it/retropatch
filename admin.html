@@ -1329,7 +1329,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
             Takip bağlantısına <b>{kod}</b> yazarsanız takip numarası otomatik eklenir (örn. <span style="color:var(--muted);">https://firma.com/takip?no={kod}</span>).</div>
           <div style="margin:-6px 0 16px;padding:12px 14px;border:1px solid rgba(52,152,219,.4);background:rgba(52,152,219,.05);font-size:12px;line-height:1.7;">
             <b style="color:#3498db">📦 Basit Kargo tarifesi (maliyet + ₺75)</b><br>Aras <b>₺178</b> · HepsiJET <b>₺183</b> · Sürat <b>₺186</b> · PTT <b>₺209</b> · DHL eCommerce <b>₺226</b> · Yurtiçi <b>₺277</b> · kapıda ödeme <b>açık</b>: nakit <b>+₺50</b> (Aras, HepsiJET, Sürat), kartla <b>+₺100</b> (Aras, Sürat)
-            <br><button class="btn btn-sm" style="background:#3498db;color:#fff;margin-top:6px" onclick="applyBkTariff()">Bu tarifeyi uygula</button> <span style="color:var(--muted2)">(6 firma sepette aktif olur; ücretsiz kargo sınırı değişmez)</span></div>
+            <br><button class="btn btn-accent btn-sm" style="margin-top:6px" onclick="applyCodKeepPrices()">✓ Fiyatlara dokunma, sadece kapıda ödemeyi aç</button>
+            <button class="btn btn-sm" style="background:#3498db;color:#fff;margin-top:6px" onclick="applyBkTariff()">Bu tarifeyi uygula</button> <span style="color:var(--muted2)">(6 firma sepette aktif olur; ücretsiz kargo sınırı değişmez)</span></div>
           <div class="tbl-wrap"><table>
             <thead><tr><th>Firma Adı *</th><th style="width:110px">Fiyat (₺)</th><th>Takip Bağlantısı (opsiyonel)</th><th style="width:80px" title="Kapıda nakit tahsilat yapıyor mu">Kapıda nakit</th><th style="width:80px" title="Kapıda kartla tahsilat yapıyor mu">Kapıda kart</th><th style="width:70px">Aktif</th><th style="width:50px"></th></tr></thead>
             <tbody id="cargoCoBody"></tbody>
@@ -7867,6 +7868,23 @@ const BK_TARIFF = [
   { key: 'mng', name: 'DHL eCommerce', price: 226, trackUrl: 'https://kargotakip.dhlecommerce.com.tr?takipNo={kod}', cod: { cash: false, card: false }, active: true },
   { key: 'yurtici', name: 'Yurtiçi Kargo', price: 277, trackUrl: 'https://www.yurticikargo.com/tr/online-islemler/gonderi-sorgula?code={kod}', cod: { cash: false, card: false }, active: true }
 ];
+const COD_BY_KEY = { aras: { cash: true, card: true }, hepsijet: { cash: true, card: false }, surat: { cash: true, card: true },
+  ptt: { cash: false, card: false }, mng: { cash: false, card: false }, yurtici: { cash: false, card: false }, kolaygelsin: { cash: false, card: false } };
+async function applyCodKeepPrices() {
+  try {
+    const d = (await db.collection('settings').doc('kargo').get()).data() || {};
+    // Tarife daha önce uygulandıysa önceki (eski) fiyatlara dön
+    const base = (d.tariffAt && Array.isArray(d.prevCompanies) && d.prevCompanies.length) ? d.prevCompanies : (Array.isArray(d.companies) && d.companies.length ? d.companies : cargoCompanies);
+    const rows = base.map(c => ({ ...c, cod: COD_BY_KEY[c.key] || { cash: false, card: false } }));
+    const list = rows.map(c => c.name + ' ₺' + c.price + (c.active === false ? ' (pasif)' : '') + ' — kapıda: ' + (c.cod.cash && c.cod.card ? 'nakit+kart' : c.cod.cash ? 'nakit' : 'yok')).join('\n');
+    if (!confirm('Kargo fiyatları ŞÖYLE kalacak, sadece kapıda ödeme açılacak (nakit +₺50, kart +₺100):\n\n' + list + (d.tariffAt ? '\n\n(Daha önce uygulanan Basit Kargo tarifesi geri alınır.)' : '') + '\n\nUygulansın mı?')) return;
+    await db.collection('settings').doc('kargo').set({ companies: rows, tariffAt: firebase.firestore.FieldValue.delete(), prevCompanies: firebase.firestore.FieldValue.delete() }, { merge: true });
+    await db.collection('settings').doc('siparis').set({ kapidaOdeme: true, kapidaFiyat: 50, kapidaKartFiyat: 100 }, { merge: true });
+    cargoCompanies = rows.map(c => ({ ...c })); renderCargoCompanies(); fillCargoDatalist();
+    try { document.getElementById('kapidaFiyat').value = 50; document.getElementById('kapidaKartFiyat').value = 100; document.getElementById('kapidaOdeme').value = '1'; } catch (e) {}
+    toast('✓ Fiyatlar aynı kaldı · kapıda ödeme açık', 'ok');
+  } catch (e) { toast('Kaydedilemedi: ' + e.message, 'err'); }
+}
 async function applyBkTariff() {
   const old = (cargoCompanies || []).map(c => c.name + ' ₺' + c.price + (c.active === false ? ' (pasif)' : '')).join(', ');
   if (!confirm('Sepetteki kargo firmaları ve fiyatları şöyle olacak:\nAras ₺178 · HepsiJET ₺183 · Sürat ₺186 · PTT ₺209 · DHL ₺226 · Yurtiçi ₺277\nKapıda ödeme: AÇIK · nakit +₺50 (Aras, HepsiJET, Sürat) · kartla +₺100 (Aras, Sürat)\n\nŞu anki: ' + old + '\n\nUygulansın mı?')) return;
