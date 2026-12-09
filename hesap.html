@@ -1598,9 +1598,11 @@ function trackSteps(status) {
 
 function cargoTrackUrl(company, code) {
   const urls = {
-    mng:     `https://www.dhlecommerce.com.tr/gonderitakip?barkod=${code}`,
-    yurtici: `https://www.yurticikargo.com/`,
-    ptt:     `https://www.ptt.gov.tr/`,
+    aras:    `https://kargotakip.araskargo.com.tr/mainpage.aspx?code=${code}`,
+    hepsijet:`https://www.hepsijet.com/gonderi-takibi/${code}`,
+    mng:     `https://kargotakip.dhlecommerce.com.tr?takipNo=${code}`,
+    yurtici: `https://www.yurticikargo.com/tr/online-islemler/gonderi-sorgula?code=${code}`,
+    ptt:     `https://gonderitakip.ptt.gov.tr/Track/Verify?q=${code}`,
     surat:   `https://www.suratkargo.com.tr/KargoTakip/?kargotakipno=${code}`
   };
   return urls[company] || '#';

@@ -6,6 +6,7 @@ import { logError, adminErrors } from './_errors.mjs';
 import { proofAnswer } from './_proof.mjs';
 import { cpayApi } from './_cpay.mjs';
 import { cargoinApi } from './_cargoin.mjs';
+import { bkApi } from './_bk.mjs';
 import { dolapFetch } from './_dolap.mjs';
 import { campaignApi } from './_campaign.mjs';
 import { havaleApi } from './_havale.mjs';
@@ -28,6 +29,7 @@ export default async function handler(req, res) {
   if (req.method === 'GET' && req.query && req.query.dolap) return dolapFetch(req, res);
   if (req.method === 'GET' && req.query && req.query.havale) return havaleApi(req, res);   // saatlik havale hatırlatma
   if (req.method === 'POST' && req.query && req.query.campaign) return campaignApi(req, res);   // admin: aylık kampanya
+  if (req.method === 'POST' && req.query && req.query.bk) return bkApi(req, res);   // Basit Kargo
   if (req.method === 'POST' && req.query && req.query.cargoin) return cargoinApi(req, res);   // DHL takip kodu (Gmail betiği / admin)
   if (req.method === 'POST' && req.query && req.query.cpay) return cpayApi(req, res);   // özel sipariş ödemesi (admin fiyat / müşteri yöntem)
   if (req.method === 'POST' && req.query && req.query.proof) return proofAnswer(req, res);   // tasarım onayı (müşteri)
