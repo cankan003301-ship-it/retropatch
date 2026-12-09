@@ -1331,7 +1331,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
             <b style="color:#3498db">📦 Basit Kargo tarifesi (maliyet + ₺75)</b><br>HepsiJET <b>₺183</b> · Sürat <b>₺186</b> · Aras <b>₺206</b> · PTT <b>₺209</b> · DHL eCommerce <b>₺226</b> · Yurtiçi <b>₺277</b> · kapıda ödeme <b>açık</b>: nakit <b>+₺50</b> (Aras, HepsiJET, Sürat), kartla <b>+₺100</b> (Aras, Sürat)
             <br><button class="btn btn-sm" style="background:#3498db;color:#fff;margin-top:6px" onclick="applyBkTariff()">Bu tarifeyi uygula</button> <span style="color:var(--muted2)">(6 firma sepette aktif olur; ücretsiz kargo sınırı değişmez)</span></div>
           <div class="tbl-wrap"><table>
-            <thead><tr><th>Firma Adı *</th><th style="width:110px">Fiyat (₺)</th><th>Takip Bağlantısı (opsiyonel)</th><th style="width:80px" title="Kapıda nakit tahsilat yapıyor mu">Kapıda nakit</th><th style="width:80px" title="Kapıda kartla tahsilat yapıyor mu">Kapıda kart</th><th style="width:70px">Aktif</th><th style="width:50px"></th></tr></thead>
+            <thead><tr><th style="width:96px">Logo</th><th>Firma Adı *</th><th style="width:110px">Fiyat (₺)</th><th>Takip Bağlantısı (opsiyonel)</th><th style="width:80px" title="Kapıda nakit tahsilat yapıyor mu">Kapıda nakit</th><th style="width:80px" title="Kapıda kartla tahsilat yapıyor mu">Kapıda kart</th><th style="width:70px">Aktif</th><th style="width:50px"></th></tr></thead>
             <tbody id="cargoCoBody"></tbody>
           </table></div>
           <button class="btn btn-outline" style="margin-top:12px;" onclick="addCargoCompany()">+ FİRMA EKLE</button>
@@ -7888,9 +7888,11 @@ async function applyBkTariff() {
   const old = (cargoCompanies || []).map(c => c.name + ' ₺' + c.price + (c.active === false ? ' (pasif)' : '')).join(', ');
   if (!confirm('Sepetteki kargo firmaları ve fiyatları şöyle olacak:\nHepsiJET ₺183 · Sürat ₺186 · Aras ₺206 · PTT ₺209 · DHL ₺226 · Yurtiçi ₺277\nKapıda ödeme: AÇIK · nakit +₺50 (Aras, HepsiJET, Sürat) · kartla +₺100 (Aras, Sürat)\n\nŞu anki: ' + old + '\n\nUygulansın mı?')) return;
   try {
-    await db.collection('settings').doc('kargo').set({ companies: BK_TARIFF, prevCompanies: cargoCompanies, tariffAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+    const _logos = Object.fromEntries((cargoCompanies || []).filter(c => c.key && c.logo).map(c => [c.key, c.logo]));
+    const _tar = BK_TARIFF.map(c => ({ ...c, ...(_logos[c.key] ? { logo: _logos[c.key] } : {}) }));
+    await db.collection('settings').doc('kargo').set({ companies: _tar, prevCompanies: cargoCompanies, tariffAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
     await db.collection('settings').doc('siparis').set({ kapidaOdeme: true, kapidaFiyat: 50, kapidaKartFiyat: 100 }, { merge: true });
-    cargoCompanies = BK_TARIFF.map(c => ({ ...c })); renderCargoCompanies(); fillCargoDatalist();
+    cargoCompanies = _tar.map(c => ({ ...c })); renderCargoCompanies(); fillCargoDatalist();
     try { const k = document.getElementById('kapidaFiyat'); if (k) k.value = 50; const k2 = document.getElementById('kapidaKartFiyat'); if (k2) k2.value = 100; const k3 = document.getElementById('kapidaOdeme'); if (k3) k3.value = '1'; } catch (e) {}
     toast('✓ Basit Kargo tarifesi uygulandı · kapıda ödeme açık (nakit +₺50, kart +₺100)', 'ok');
   } catch (e) { toast('Kaydedilemedi: ' + e.message, 'err'); }
@@ -7898,7 +7900,8 @@ async function applyBkTariff() {
 function renderCargoCompanies() {
   const b = document.getElementById('cargoCoBody'); if (!b) return;
   const inp = 'width:100%;background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:7px 10px;font-size:13px;outline:none;';
-  b.innerHTML = cargoCompanies.map((c, i) => `<tr data-key="${dgEsc(c.key || '')}">
+  b.innerHTML = cargoCompanies.map((c, i) => `<tr data-key="${dgEsc(c.key || '')}" data-logo="${dgEsc(c.logo || '')}">
+    <td style="text-align:center;white-space:nowrap"><label style="cursor:pointer;display:inline-flex;align-items:center;justify-content:center;width:84px;height:36px;background:#fff;border:1px dashed var(--border);" title="Logo yükle (PNG/SVG, şeffaf arka plan önerilir)">${c.logo ? `<img src="${dgEsc(c.logo)}" alt="" style="max-width:78px;max-height:30px;object-fit:contain">` : '<span style="font-size:10px;color:#888">+ logo</span>'}<input type="file" accept="image/png,image/svg+xml,image/jpeg,image/webp" style="display:none" onchange="cargoLogoUpload(this, ${i})"></label>${c.logo ? `<br><a href="#" onclick="cargoLogoRemove(${i});return false" style="font-size:10px;color:var(--muted2)">kaldır</a>` : ''}</td>
     <td><input type="text" class="cc-name" value="${dgEsc(c.name)}" placeholder="Firma adı" style="${inp}"></td>
     <td><input type="number" class="cc-price" value="${c.price ?? ''}" min="0" step="1" style="${inp}"></td>
     <td><input type="text" class="cc-url" value="${dgEsc(c.trackUrl || '')}" placeholder="https://…?no={kod}" style="${inp}"></td>
@@ -7908,9 +7911,28 @@ function renderCargoCompanies() {
     <td><button class="btn btn-danger btn-sm" onclick="removeCargoCompany(${i})" title="Sil"><svg class=ic data-n=trash><use href=#i-trash></use></svg></button></td></tr>`).join('');
 }
 
+async function cargoLogoUpload(input, i) {
+  const file = input.files[0]; if (!file) return;
+  if (file.size > 1024 * 1024) { toast('Logo en fazla 1 MB olmalı', 'err'); return; }
+  cargoCompanies = readCargoRows();
+  try {
+    toast('⏳ Logo yükleniyor...', 'ok');
+    const auth = await (await fetch('/api/imagekit-auth')).json();
+    const fd = new FormData();
+    fd.append('file', file); fd.append('fileName', 'kargo-' + (cargoCompanies[i].key || 'firma') + '-' + file.name.replace(/[^a-zA-Z0-9._-]/g, '_'));
+    fd.append('folder', '/cargo'); fd.append('publicKey', 'public_hy4ZT2a0P7CQW1tDB/QkgAr+Jw8=');
+    fd.append('signature', auth.signature); fd.append('expire', auth.expire); fd.append('token', auth.token);
+    const d = await (await fetch('https://upload.imagekit.io/api/v1/files/upload', { method: 'POST', body: fd })).json();
+    if (!d.url) throw new Error(d.message || 'Yüklenemedi');
+    cargoCompanies[i].logo = d.url; renderCargoCompanies();
+    toast('Logo eklendi. Görünmesi için KAYDET\'e basın.', 'ok');
+  } catch (e) { toast('Logo yüklenemedi: ' + e.message, 'err'); }
+}
+function cargoLogoRemove(i) { cargoCompanies = readCargoRows(); cargoCompanies[i].logo = ''; renderCargoCompanies(); toast('Logo kaldırıldı, KAYDET\'e basın', 'ok'); }
 function readCargoRows() {
   return [...document.querySelectorAll('#cargoCoBody tr')].map(tr => ({
     key: tr.dataset.key || '',
+    logo: tr.dataset.logo || '',
     name: tr.querySelector('.cc-name').value.trim(),
     price: parseFloat(tr.querySelector('.cc-price').value),
     trackUrl: tr.querySelector('.cc-url').value.trim(),
@@ -8152,7 +8174,7 @@ function saveMarquee() {
     <div class="modal-hdr"><h3>&#10024; SÜRÜM NOTLARI</h3><button class="modal-x" onclick="closeModal('changelogModal')">&times;</button></div>
     <div class="modal-body" style="max-height:70vh;overflow:auto;font-size:13px;line-height:1.6;">
       <b style="color:var(--accent)">v7.6 · 9 Aralık 2026</b>
-      <ul style="margin:6px 0 14px 18px"><li><b>Kapıda ödeme kargo firmasına göre:</b> Kargo > Firmalar tablosunda her firma için "Kapıda nakit" ve "Kapıda kart" kutuları var. Sepette müşteri kapıda ödemeyi yalnızca bunu yapan firmayı seçince görür (tarife: nakit Aras/HepsiJET/Sürat, kart Aras/Sürat; DHL, Yurtiçi ve PTT\u0027de kapıda ödeme yok). Tarifeye Aras (₺206, şehir dışı fiyatı + ₺75) eklendi.</li><li><b>Kapıda ödeme: nakit / kart:</b> müşteri kapıda ödemede "Nakit" (+₺50) ya da "Kartla — kuryenin POS cihazı" (+₺100) seçer; ücretler Ayarlar > Sipariş\u0027ten değiştirilebilir. Siparişte hangisi seçildiği görünür ve Basit Kargo\u0027ya doğru tahsilat türüyle gider.</li><li><b>Basit Kargo tarifesi:</b> Kargo > Firmalar sekmesinde "Bu tarifeyi uygula" ile sepetteki kargo fiyatları Basit Kargo maliyeti + ₺75 olur (HepsiJET ₺183, Sürat ₺186, PTT ₺209, DHL ₺226, Yurtiçi ₺277), kapıda ödeme ücreti ₺50. Basit Kargo\u0027ya gönderirken müşterinin seçtiği firma otomatik seçili gelir.</li><li><b>Basit Kargo entegrasyonu:</b> sipariş penceresinde <b>📦 BASİT KARGO\u0027YA GÖNDER</b> — alıcı bilgileri ve sipariş kodu otomatik gider; kargo firmasını Basit Kargo\u0027da seçebilir ya da "en ucuz / en hızlı" ile kodu hemen alabilirsiniz. Durumlar (kargoya verildi, dağıtımda, teslim edildi) Basit Kargo bildirimiyle siparişe kendiliğinden işlenir, müşteri e-postaları gider; gecikme/iade/kayıp kırmızı uyarı olarak çıkar. Kargo sayfasında "Basit Kargo durumlarını güncelle" ile elle de çekebilirsiniz; her sabah da otomatik çekilir.</li></ul>
+      <ul style="margin:6px 0 14px 18px"><li><b>Kargo firması logoları:</b> Kargo > Firmalar tablosunda her firmanın solundaki "+ logo" kutusuna tıklayıp logo yükleyin, sonra KAYDET. Logolar sepette kargo seçeneklerinde firma adının yanında görünür. Tarife düğmesi yüklü logoları korur.</li><li><b>Kapıda ödeme kargo firmasına göre:</b> Kargo > Firmalar tablosunda her firma için "Kapıda nakit" ve "Kapıda kart" kutuları var. Sepette müşteri kapıda ödemeyi yalnızca bunu yapan firmayı seçince görür (tarife: nakit Aras/HepsiJET/Sürat, kart Aras/Sürat; DHL, Yurtiçi ve PTT\u0027de kapıda ödeme yok). Tarifeye Aras (₺206, şehir dışı fiyatı + ₺75) eklendi.</li><li><b>Kapıda ödeme: nakit / kart:</b> müşteri kapıda ödemede "Nakit" (+₺50) ya da "Kartla — kuryenin POS cihazı" (+₺100) seçer; ücretler Ayarlar > Sipariş\u0027ten değiştirilebilir. Siparişte hangisi seçildiği görünür ve Basit Kargo\u0027ya doğru tahsilat türüyle gider.</li><li><b>Basit Kargo tarifesi:</b> Kargo > Firmalar sekmesinde "Bu tarifeyi uygula" ile sepetteki kargo fiyatları Basit Kargo maliyeti + ₺75 olur (HepsiJET ₺183, Sürat ₺186, PTT ₺209, DHL ₺226, Yurtiçi ₺277), kapıda ödeme ücreti ₺50. Basit Kargo\u0027ya gönderirken müşterinin seçtiği firma otomatik seçili gelir.</li><li><b>Basit Kargo entegrasyonu:</b> sipariş penceresinde <b>📦 BASİT KARGO\u0027YA GÖNDER</b> — alıcı bilgileri ve sipariş kodu otomatik gider; kargo firmasını Basit Kargo\u0027da seçebilir ya da "en ucuz / en hızlı" ile kodu hemen alabilirsiniz. Durumlar (kargoya verildi, dağıtımda, teslim edildi) Basit Kargo bildirimiyle siparişe kendiliğinden işlenir, müşteri e-postaları gider; gecikme/iade/kayıp kırmızı uyarı olarak çıkar. Kargo sayfasında "Basit Kargo durumlarını güncelle" ile elle de çekebilirsiniz; her sabah da otomatik çekilir.</li></ul>
       <b style="color:var(--accent)">v7.5 · 8 Aralık 2026</b>
       <ul style="margin:6px 0 14px 18px"><li><b>Hesaplayıcıda "Nakışa hazır dosyam var":</b> seçilince müşteriye ".emb/.pes/.dst/.jef dosyanız var mı?" diye sorulur; yoksa otomatik "Resim/logo nakışa çevrilsin (sade)" seçilir. WhatsApp mesajına da "(nakış dosyam: .emb/.pes/.dst/.jef)" notu eklenir.</li><li><b>Kâr/maliyet artık her üründe:</b> maliyeti elle girilmemiş ürünlerde maliyet boyuttan otomatik tahmin edilir (boyut alanı boşsa ürün adı/açıklamasındaki "8x5 cm" gibi ölçüden; "3 adet" setlerde adetle çarpılır). Tahminler "≈" ve italik görünür; gerçek maliyeti yazdığınız ürünlerde sizin rakamınız kullanılır. Boyutu hiçbir yerde yazmayan ürünler Kâr Raporu\u0027nda ayrıca sayılır.</li><li><b>Ürünlerde "Arka yüzey" alanı kaldırıldı:</b> arka yüzeyi zaten müşteri ürün penceresinde seçiyor (Düz / Ütüyle / Cırt); üründeki alan yanlış bilgi gösteriyor ve fiyata fark ekleyip müşteriye iki kez ödetebiliyordu. Ürünler sayfasındaki <b>🧹 Arka Yüzey Kontrolü</b> düğmesi, eski alanla fiyatına fark eklenmiş olabilecek ürünleri listeler; her biri için "Farkı düş" ya da "Fiyat doğru" deyin.</li><li><b>Dolap yer imi düzeltildi (v2):</b> eski yer imi sadece ekranda görünen ilk 20 ilanı okuyordu. Yeni sürüm Dolap\u0027taki tüm ilanları (246) okur. <b>Eski "Dolap → RetroPatch" yer imini silip</b> Toplu Ekle penceresindeki yeni "Dolap → RetroPatch v2" bağlantısını yer imleri çubuğuna sürükleyin.</li><li><b>Enflasyon zammı:</b> Ürünler > Toplu Fiyat > "📈 Enflasyon zammı" — oranı yazın (son 3 ay TÜİK ≈ %5,6), tüm ürünlerin eski→yeni fiyat listesini görün, uygulayın. Fiyatlar yukarı doğru 5\u0027in katına yuvarlanır, indirimdeki ürünlerin üstü çizili fiyatı da artar. İsterseniz özel yama hesaplayıcısı fiyatları da aynı oranda artar. Eski fiyatlar yedeklenir: "Son zammı geri al" ile tek tıkla dönülür.</li><li><b>"Siparişe başka ürün ekle" düğmesi kaldırıldı:</b> özel sipariş formunda müşteri artık tek seferde bir ürün sipariş eder (daha önce verilmiş çoklu siparişler ve birleşik ödeme aynen çalışmaya devam eder).</li><li><b>Özel sipariş formu zorunlu alanlar:</b> ürün tipi, boyut, arka yüzey, tasarım durumu, renk sayısı ve adet artık seçilmeden sipariş gönderilemez (hazır seçili gelmez, "— Seçin —" yazar). "Nakışa hazır dosyam var" seçilirse <b>.emb / .pes / .dst / .jef</b> dosyası yüklemek zorunlu; nakış dosyası yüklemezse (ya da resim yüklerse) sipariş otomatik olarak "Resim/logo nakışa çevrilsin (sade)"ye çevrilir, fiyat güncellenir ve müşteri tekrar onaylar.</li></ul>
       <b style="color:var(--accent)">v7.4 · 7 Aralık 2026</b>

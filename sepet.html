@@ -801,10 +801,11 @@ function loadKargoSettings() {
               const info = document.createElement('div'); info.className = 'cargo-opt-info';
               const nm = document.createElement('div'); nm.className = 'cargo-opt-name'; nm.textContent = c.name;
               const sr = document.createElement('div'); sr.style.cssText = 'font-size:11px;color:var(--muted);'; sr.textContent = d.sure || '1-3 iş günü';
+              if (c.logo && /^https:\/\//.test(c.logo)) { const lg = document.createElement('div'); lg.style.cssText = 'flex:0 0 auto;width:64px;height:34px;background:#fff;display:flex;align-items:center;justify-content:center;padding:3px;border-radius:3px;'; const im = document.createElement('img'); im.src = c.logo; im.alt = c.name; im.loading = 'lazy'; im.style.cssText = 'max-width:100%;max-height:100%;object-fit:contain;'; im.onerror = () => lg.remove(); lg.appendChild(im); lb.appendChild(lg); }
               info.appendChild(nm); info.appendChild(sr);
               if (c.cod && (c.cod.cash || c.cod.card)) { const cd = document.createElement('div'); cd.className = 'cod-tag'; cd.style.cssText = 'font-size:10px;color:#2ecc71;letter-spacing:.5px;margin-top:2px;'; cd.textContent = '✓ Kapıda ödeme: ' + (c.cod.cash && c.cod.card ? 'nakit veya kart' : c.cod.cash ? 'sadece nakit' : 'sadece kart'); info.appendChild(cd); }
               const pr = document.createElement('div'); pr.className = 'cargo-opt-price'; pr.textContent = '…';
-              lb.appendChild(inp); lb.appendChild(info); lb.appendChild(pr); box.appendChild(lb);
+              lb.insertBefore(inp, lb.firstChild); lb.appendChild(info); lb.appendChild(pr); box.appendChild(lb);
             });
           }
         }
