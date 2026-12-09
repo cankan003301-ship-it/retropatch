@@ -5707,8 +5707,8 @@ function bkBox(o) {
     <div style="font-size:11px;color:var(--muted2);margin-bottom:8px">Alıcı adı, telefon, adres ve sipariş kodu Basit Kargo'ya otomatik gider. Durumlar (kargoya verildi / dağıtımda / teslim edildi) siparişe kendiliğinden işlenir.</div>
     <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
       <select id="bkHandler" style="flex:1;min-width:200px;background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:7px">
-        <option value="">Kargo firmasını Basit Kargo'da seçeceğim</option><option value="ECONOMIC">En ucuz kargo (otomatik) + kod al</option><option value="FAST">En hızlı kargo (otomatik) + kod al</option>
-        ${[['MNG','DHL eCommerce','mng'],['YURTICI','Yurtiçi','yurtici'],['ARAS','Aras','aras'],['SURAT','Sürat','surat'],['PTT','PTT','ptt'],['HEPSIJET','HepsiJET','hepsijet'],['KOLAYGELSIN','Kolay Gelsin','kolaygelsin']].map(x => `<option value="${x[0]}" ${c.company === x[2] ? 'selected' : ''}>${x[1]}${c.company === x[2] ? ' (müşterinin seçtiği)' : ''}</option>`).join('')}</select>
+        <option value="" selected>Taslak aç — firmayı Basit Kargo'da seçeceğim (bakiye düşmez)</option><option value="ECONOMIC">En ucuz kargo (otomatik) + kod al</option><option value="FAST">En hızlı kargo (otomatik) + kod al</option>
+        ${[['MNG','DHL eCommerce','mng'],['YURTICI','Yurtiçi','yurtici'],['ARAS','Aras','aras'],['SURAT','Sürat','surat'],['PTT','PTT','ptt'],['HEPSIJET','HepsiJET','hepsijet'],['KOLAYGELSIN','Kolay Gelsin','kolaygelsin']].map(x => `<option value="${x[0]}">${x[1]} + kod al${c.company === x[2] ? ' (müşterinin seçtiği)' : ''}</option>`).join('')}</select>
       <span style="font-size:11px;color:var(--muted2)">kg</span><input id="bkKg" type="number" step="0.1" min="0.1" value="0.3" style="width:64px">
       <button class="btn btn-sm" id="bkBtn" style="background:#3498db;color:#fff" onclick="bkCreate('${o.id}')">GÖNDER</button>
     </div></div>`;
