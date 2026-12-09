@@ -86,6 +86,14 @@ export async function bkApi(req, res) {
       return res.status(200).json({ ok: true, out: await apply(db, FieldValue, snap.ref, snap.data(), bko) });
     }
 
+    // Webhook kurulamazsa: Gmail betiği saatte bir bununla durumları çeker
+    if (act === 'poll') {
+      const cs = process.env.CARGO_INBOX_SECRET;
+      if (!cs || !same(req.headers['x-cargo-secret'], cs)) return fail(res, 401, 'Yetkisiz');
+      const n = await bkSyncCron(db, FieldValue);
+      return res.status(200).json({ ok: true, n });
+    }
+
     const u = await who(req);
     if (!u || !ADMIN_EMAILS.includes(u.email)) return fail(res, 403, 'Yetkisiz');
 
