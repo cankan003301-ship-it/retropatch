@@ -650,6 +650,7 @@ button .ic[data-n],.btn .ic[data-n],[class*=btn] .ic[data-n],a .ic[data-n]{color
 
 
 
+          <div id="kapidaNoCod" style="display:none;font-size:12px;color:var(--muted);margin:8px 0 12px;padding:10px 12px;border:1px solid rgba(200,169,110,.3);background:rgba(200,169,110,.05);line-height:1.6;"></div>
           <div id="digitalPayNote" style="display:none;font-size:12px;color:var(--muted);margin:8px 0 12px;padding:10px 12px;border:1px solid rgba(200,169,110,.3);background:rgba(200,169,110,.05);line-height:1.6;"><svg class=ic data-n=save><use href=#i-save></use></svg> Sepetinizde dijital dosya var: ödeme yalnızca <b>Havale / EFT</b> ile yapılır. Dosyalar ödemeniz onaylanınca <b>Dosyalarım</b> sayfasında açılır.</div>
 
           <!-- HAVALE BİLGİLERİ -->
@@ -730,6 +731,8 @@ const db = firebase.firestore();
 // Kargo fiyatları - Firestore'dan yüklenecek, varsayılan değerler
 let CARGO_PRICES = { mng:170, yurtici:150, ptt:150, surat:150 };
 let CARGO_NAMES = { mng:'DHL eCommerce', yurtici:'Yurtiçi Kargo', ptt:'PTT Kargo', surat:'Sürat Kargo' };
+let CARGO_COD = {};   // firma → {cash, card}; kayıt yoksa ikisi de serbest
+function codOf(k){ const c = CARGO_COD[k]; return c ? { cash: !!c.cash, card: !!c.card } : { cash: true, card: true }; }
 let kargoSettings = { mng:170, yurtici:150, ptt:150, surat:150, limit: 1000, sure: '' };
 
 // IBAN yalnızca sipariş verildikten sonra çekilir ve gösterilir (sepet sayfasında yüklenmez)
@@ -786,7 +789,7 @@ function loadKargoSettings() {
         const act = d.companies.filter(c => c && c.key && c.name && c.active !== false);
         if (act.length) {
           CARGO_PRICES = {}; CARGO_NAMES = {};
-          act.forEach(c => { CARGO_PRICES[c.key] = Number(c.price) || 0; CARGO_NAMES[c.key] = c.name; });
+          act.forEach(c => { CARGO_PRICES[c.key] = Number(c.price) || 0; CARGO_NAMES[c.key] = c.name; if (c.cod) CARGO_COD[c.key] = c.cod; });
           if (!CARGO_NAMES[selectedCargo]) selectedCargo = act[0].key;
           const box = document.getElementById('cargoOptions');
           if (box) {
@@ -809,6 +812,7 @@ function loadKargoSettings() {
       if (d.limit !== undefined) window.FREE_CARGO_LIMIT = d.limit;
       // Fiyatları ve teslimat süresini HTML'de güncelle
       updateCargoPriceDisplay();
+      try { updateSectionsVisibility(); } catch (e) {}
       updateSummary();
     }
   }).catch(e => console.log('Kargo ayarları yüklenemedi:', e))
@@ -889,7 +893,16 @@ function updateSectionsVisibility(){
     const inp0=document.querySelector('.pay-method input[value="havale"]'); const l0=inp0&&inp0.closest('.pay-method');
     if(l0){ inp0.checked=true; selectPay('havale',l0); }
   }
-  const kapidaOff = dig || !KAPIDA_ENABLED;
+  const cod = codOf(selectedCargo);
+  const kapidaOff = dig || !KAPIDA_ENABLED || !(cod.cash || cod.card);
+  const kc = document.querySelector('input[name="kapidaType"][value="card"]'), kn = document.querySelector('input[name="kapidaType"][value="cash"]');
+  if (kc) { kc.disabled = !cod.card; kc.closest('label').style.opacity = cod.card ? '' : '.4'; kc.closest('label').title = cod.card ? '' : (CARGO_NAMES[selectedCargo] || 'Bu kargo') + ' kapıda kartla tahsilat yapmıyor'; }
+  if (kn) { kn.disabled = !cod.cash; kn.closest('label').style.opacity = cod.cash ? '' : '.4'; }
+  if (!kapidaOff) { if (kapidaType === 'card' && !cod.card && cod.cash) { kn.checked = true; kapidaType = 'cash'; } else if (kapidaType === 'cash' && !cod.cash && cod.card) { kc.checked = true; kapidaType = 'card'; } }
+  const kd = document.getElementById('kapidaNoCod');
+  if (kd) { const names = Object.keys(CARGO_NAMES).filter(k => { const c = codOf(k); return c.cash || c.card; }).map(k => CARGO_NAMES[k]);
+    kd.style.display = (!dig && KAPIDA_ENABLED && !(cod.cash || cod.card) && names.length) ? 'block' : 'none';
+    kd.textContent = 'Kapıda ödeme ' + (CARGO_NAMES[selectedCargo] || 'bu kargo') + ' ile yapılamıyor. Kapıda ödemek isterseniz kargo olarak şunlardan birini seçin: ' + names.join(', ') + '.'; }
   if(k) k.style.display=kapidaOff?'none':'';
   if(n) n.style.display=dig?'block':'none';
   const dw=document.getElementById('chkDigitalWrap'); if(dw) dw.style.display=dig?'flex':'none';
@@ -1141,6 +1154,8 @@ function updateCargo(el) {
   selectedCargo = el.value;
   document.querySelectorAll('.cargo-opt').forEach(o=>o.classList.remove('active'));
   el.closest('.cargo-opt').classList.add('active');
+  updateSectionsVisibility();
+  if (selectedPay === 'kapida') setKapidaType(kapidaType);
   updateSummary();
 }
 
