@@ -790,6 +790,8 @@ function loadKargoSettings() {
         if (act.length) {
           CARGO_PRICES = {}; CARGO_NAMES = {};
           act.forEach(c => { CARGO_PRICES[c.key] = Number(c.price) || 0; CARGO_NAMES[c.key] = c.name; if (c.cod) CARGO_COD[c.key] = c.cod; });
+          // Varsayılan: en ucuz kargo seçili gelsin (müşteri değiştirebilir)
+          if (!window._cargoUserPicked) selectedCargo = act.slice().sort((x, y) => (Number(x.price) || 0) - (Number(y.price) || 0))[0].key;
           if (!CARGO_NAMES[selectedCargo]) selectedCargo = act[0].key;
           const box = document.getElementById('cargoOptions');
           if (box) {
@@ -1154,7 +1156,7 @@ function updateSummary() {
 }
 
 function updateCargo(el) {
-  selectedCargo = el.value;
+  selectedCargo = el.value; window._cargoUserPicked = true;
   document.querySelectorAll('.cargo-opt').forEach(o=>o.classList.remove('active'));
   el.closest('.cargo-opt').classList.add('active');
   updateSectionsVisibility();
