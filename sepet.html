@@ -673,8 +673,12 @@ button .ic[data-n],.btn .ic[data-n],[class*=btn] .ic[data-n],a .ic[data-n]{color
 
           <!-- KAPIDA ÖDEMEf -->
           <div id="kapida-info">
-            Kargonuz teslim edilirken ödeme yapabilirsiniz. Nakit veya pos cihazı ile ödeme kabul edilmektedir.<br><br>
-            <strong style="color:var(--accent);" id="kapidaFeeText">+₺15 kapıda ödeme hizmet bedeli</strong> uygulanır.
+            Kargonuz teslim edilirken kuryeye ödeme yaparsınız. Nasıl ödeyeceksiniz?
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 8px;">
+              <label style="flex:1;min-width:140px;display:flex;gap:8px;align-items:center;padding:10px 12px;border:1px solid var(--border);cursor:pointer;"><input type="radio" name="kapidaType" value="cash" checked onchange="setKapidaType('cash')"> <span><b style="color:var(--text)">💵 Nakit</b><br><span id="kapidaCashFee" style="font-size:11px">+₺50</span></span></label>
+              <label style="flex:1;min-width:140px;display:flex;gap:8px;align-items:center;padding:10px 12px;border:1px solid var(--border);cursor:pointer;"><input type="radio" name="kapidaType" value="card" onchange="setKapidaType('card')"> <span><b style="color:var(--text)">💳 Kartla (kuryenin POS cihazı)</b><br><span id="kapidaCardFee" style="font-size:11px">+₺100</span></span></label>
+            </div>
+            <strong style="color:var(--accent);" id="kapidaFeeText">+₺50 kapıda ödeme hizmet bedeli</strong> uygulanır.
           </div>
 
           <!-- KUPON -->
@@ -833,7 +837,16 @@ let cart = [];
 let currentUser = null;
 let selectedPay = 'havale';
 let KAPIDA_ENABLED = false;   // admin: settings/siparis.kapidaOdeme
-let KAPIDA_FEE = 15;          // admin: settings/siparis.kapidaFiyat
+let KAPIDA_FEE = 15;          // admin: settings/siparis.kapidaFiyat (nakit)
+let KAPIDA_CARD_FEE = 100;    // admin: settings/siparis.kapidaKartFiyat (kuryeye kartla)
+let kapidaType = 'cash';
+function kapidaFeeNow() { return kapidaType === 'card' ? KAPIDA_CARD_FEE : KAPIDA_FEE; }
+function setKapidaType(t) {
+  kapidaType = t === 'card' ? 'card' : 'cash';
+  const f = document.getElementById('kapidaFeeText'); const v = kapidaFeeNow();
+  if (f) f.textContent = v > 0 ? '+₺' + v + ' kapıda ödeme hizmet bedeli (' + (kapidaType === 'card' ? 'kartla' : 'nakit') + ')' : 'Ek ücret yok';
+  updateSummary();
+}
 let CARD_ENABLED = false;     // admin: settings/payments.cardEnabled && cardReady
 let CARD_PROVIDER = 'paytr';  // admin: settings/payments.provider
 let selectedCargo = 'mng';
@@ -888,13 +901,17 @@ function updateSectionsVisibility(){
 }
 
 // Admin > Ayarlar > Sipariş ayarları: kapıda ödeme açık/kapalı + ücret
-function applyKapidaSettings(enabled, fee) {
+function applyKapidaSettings(enabled, fee, cardFee) {
   KAPIDA_ENABLED = enabled;
   KAPIDA_FEE = fee;
+  if (typeof cardFee === 'number') KAPIDA_CARD_FEE = cardFee;
   const d = document.getElementById('kapidaDesc');
-  if (d) d.textContent = fee > 0 ? 'Nakit veya kart (+₺' + fee + ' hizmet bedeli)' : 'Nakit veya kart';
-  const f = document.getElementById('kapidaFeeText');
-  if (f) f.textContent = fee > 0 ? '+₺' + fee + ' kapıda ödeme hizmet bedeli' : 'Ek ücret yok';
+  if (d) d.textContent = 'Nakit (+₺' + KAPIDA_FEE + ') veya kartla (+₺' + KAPIDA_CARD_FEE + ') hizmet bedeli';
+  const c1 = document.getElementById('kapidaCashFee'), c2 = document.getElementById('kapidaCardFee');
+  if (c1) c1.textContent = KAPIDA_FEE > 0 ? '+₺' + KAPIDA_FEE + ' hizmet bedeli' : 'Ek ücret yok';
+  if (c2) c2.textContent = KAPIDA_CARD_FEE > 0 ? '+₺' + KAPIDA_CARD_FEE + ' hizmet bedeli' : 'Ek ücret yok';
+  const f = document.getElementById('kapidaFeeText'), v = kapidaFeeNow();
+  if (f) f.textContent = v > 0 ? '+₺' + v + ' kapıda ödeme hizmet bedeli (' + (kapidaType === 'card' ? 'kartla' : 'nakit') + ')' : 'Ek ücret yok';
   updateSectionsVisibility();
   updateSummary();
 }
@@ -903,7 +920,8 @@ db.collection('settings').doc('siparis').get().then(doc => {
   // Kayıt hiç yoksa eski davranış (açık, 15 ₺); kayıt varsa admin değeri geçerli
   const enabled = doc.exists ? d.kapidaOdeme !== false : true;
   const fee = (doc.exists && typeof d.kapidaFiyat === 'number') ? d.kapidaFiyat : 15;
-  applyKapidaSettings(enabled, fee);
+  const cardFee = (doc.exists && typeof d.kapidaKartFiyat === 'number') ? d.kapidaKartFiyat : 100;
+  applyKapidaSettings(enabled, fee, cardFee);
 }).catch(() => applyKapidaSettings(false, 15));  // okunamazsa güvenli taraf: kapalı
 
 // Admin > Ödemeler: kredi/banka kartı açık mı, hangi sağlayıcı (PayTR / banka sanal POS)
@@ -1090,7 +1108,7 @@ function updateSummary() {
   const physSub = physSubtotal(), digSub = digSubtotal();
   const subtotal = physSub + digSub;
   const phys = hasPhys();
-  const kapidaExtra = (phys && selectedPay==='kapida') ? KAPIDA_FEE : 0;
+  const kapidaExtra = (phys && selectedPay==='kapida') ? kapidaFeeNow() : 0;
   const freeLimit = window.FREE_CARGO_LIMIT || kargoSettings.limit || 1000;
   const cargoPrice = !phys ? 0 : ((rpFreeShip() || (freeLimit > 0 && physSub >= freeLimit)) ? 0 : (CARGO_PRICES[selectedCargo]||49));
   const cargo = phys ? cargoPrice + kapidaExtra : 0;
@@ -1248,7 +1266,7 @@ function sendToWhatsApp() {
   if (!cart.length) { toast('Sepetiniz boş!', true); return; }
   var subtotal = cart.reduce(function(s,i){return s+(i.price||0)*(i.qty||1);},0);
   var cargoPrice = hasPhys() ? (rpFreeShip() ? 0 : (CARGO_PRICES[selectedCargo]||49)) : 0;
-  var kapidaExtra = (hasPhys() && selectedPay==='kapida') ? KAPIDA_FEE : 0;
+  var kapidaExtra = (hasPhys() && selectedPay==='kapida') ? kapidaFeeNow() : 0;
   var _eff = rpEffective();
   var total = subtotal + cargoPrice + kapidaExtra - Math.min(_eff.disc, physSubtotal());
   var msg = '🏷 *RetroPatch Sipariş*\n\n';
@@ -1454,7 +1472,7 @@ async function doCheckout() {
 
   // Fiziksel kısım
   const physSub = physSubtotal();
-  const kapidaExtra = (P.length && selectedPay==='kapida') ? KAPIDA_FEE : 0;
+  const kapidaExtra = (P.length && selectedPay==='kapida') ? kapidaFeeNow() : 0;
   const freeLimit2 = window.FREE_CARGO_LIMIT !== undefined ? window.FREE_CARGO_LIMIT : (kargoSettings.limit || 1000);
   const baseCargoPrice = !P.length ? 0 : ((rpFreeShip() || (freeLimit2 > 0 && physSub >= freeLimit2)) ? 0 : (CARGO_PRICES[selectedCargo]||49));
   const cargoPrice = baseCargoPrice + kapidaExtra;
@@ -1484,7 +1502,7 @@ async function doCheckout() {
         return {id:i.id,name:i.name,price:i.price,qty:i.qty,image:i.image||'',cat:i.cat||'',backType:(i.backType||i.back||''),size:i.size||'', ...(ex > 0 ? {backExtra: ex} : {}), ...(ou ? {oldUnit: ou} : {})}; }),
       address: { name:adName, phone:adPhone, address:adAddress, district:adDistrict, city:adCity, zip:document.getElementById('adZip').value.trim(), ...(adrSep ? (({neighbourhood, street, doorNo, desc}) => ({neighbourhood, street, doorNo, addrDesc: desc}))(adrSep.get()) : {}) },
       cargo: { company: selectedCargo, companyName: CARGO_NAMES[selectedCargo], price: cargoPrice, trackingCode:'', status:'Hazırlanıyor' },
-      payment: { method: selectedPay, status: selectedPay==='card' ? 'awaiting_card' : (selectedPay==='havale' ? 'awaiting_transfer' : 'on_delivery'), ...(selectedPay==='havale' && havPayer ? { payerName: havPayer } : {}) },
+      payment: { method: selectedPay, status: selectedPay==='card' ? 'awaiting_card' : (selectedPay==='havale' ? 'awaiting_transfer' : 'on_delivery'), ...(selectedPay==='havale' && havPayer ? { payerName: havPayer } : {}), ...(selectedPay==='kapida' ? { codType: kapidaType } : {}) },
       ...(isCard ? { payGroup } : {}),
       subtotal: physSub, cargoPrice, discount: disc, total: physTotal,
       priceDetail: { cargoList: CARGO_PRICES[selectedCargo] || 0, cargoBase: baseCargoPrice, kapidaFee: kapidaExtra,
@@ -2051,7 +2069,7 @@ async function sendOrderEmail(orderCode, orderData) {
           total: orderData.total,
           address: addressStr,
           paymentMethod: orderData.payment?.method === 'havale' ? 'Havale/EFT' :
-                         orderData.payment?.method === 'kapida' ? 'Kapıda Ödeme' : 'Online Ödeme',
+                         orderData.payment?.method === 'kapida' ? ('Kapıda Ödeme (' + (orderData.payment.codType === 'card' ? 'kartla' : 'nakit') + ')') : 'Online Ödeme',
           whatsapp: '905375295290'
         }
       })
@@ -2084,7 +2102,7 @@ async function sendOrderWhatsApp(orderCode, orderData) {
           items,
           total: orderData.total,
           paymentMethod: orderData.payment?.method === 'havale' ? 'Havale/EFT' :
-                         orderData.payment?.method === 'kapida' ? 'Kapıda Ödeme' : 'Online Ödeme',
+                         orderData.payment?.method === 'kapida' ? ('Kapıda Ödeme (' + (orderData.payment.codType === 'card' ? 'kartla' : 'nakit') + ')') : 'Online Ödeme',
         }
       })
     });

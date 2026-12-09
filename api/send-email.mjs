@@ -54,7 +54,7 @@ async function loadOrderForConfirm(code) {
       havale: Number(o.havaleDiscount) || 0, havalePct: Number(o.havalePct) || 0
     },
     address: isForm ? '—' : [a.name, a.phone, a.address, a.district, a.city].filter(Boolean).join(', '),
-    paymentMethod: isForm ? 'Belirtilmedi' : p.method === 'havale' ? 'Havale/EFT' : p.method === 'kapida' ? 'Kapıda Ödeme' : p.method === 'card' ? 'Kredi/Banka Kartı (ödendi)' : 'Online Ödeme',
+    paymentMethod: isForm ? 'Belirtilmedi' : p.method === 'havale' ? 'Havale/EFT' : p.method === 'kapida' ? ('Kapıda Ödeme (' + (p.codType === 'card' ? 'kartla' : 'nakit') + ')') : p.method === 'card' ? 'Kredi/Banka Kartı (ödendi)' : 'Online Ödeme',
     whatsapp: '905375295290'
   } };
 }

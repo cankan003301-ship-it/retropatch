@@ -111,7 +111,7 @@ export async function bkApi(req, res) {
           packages: [{ height: Number(b.h) || 3, width: Number(b.w) || 15, depth: Number(b.d) || 20, weight: Number(b.kg) || 0.3 }] },
         client: { name, phone, ...(o.userEmail ? { email: o.userEmail } : {}), city: String(a.city), town: String(a.district), address: addr },
         orderTotal: total,
-        ...(cod ? { orderPaymentType: 'COLLECT_ON_DELIVERY', collect: total, collectOnDeliveryType: 'CASH' }
+        ...(cod ? { orderPaymentType: 'COLLECT_ON_DELIVERY', collect: total, collectOnDeliveryType: p.codType === 'card' ? 'CREDIT_CARD' : 'CASH' }
                 : { orderPaymentType: p.method === 'card' ? 'CREDIT_CARD' : p.method === 'havale' ? 'BANK_TRANSFER' : 'OTHER', orderPaymentStatus: 'PAID' })
       };
       const hcode = String(b.handlerCode || '').toUpperCase();
