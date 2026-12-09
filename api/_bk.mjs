@@ -28,7 +28,10 @@ async function bk(path, method = 'GET', body, extraHeaders) {
   const r = await fetch(API + path, { method, headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json', Accept: 'application/json', ...(extraHeaders || {}) },
     body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(15000) });
   const txt = await r.text(); let j = null; try { j = txt ? JSON.parse(txt) : null; } catch (e) {}
-  if (!r.ok) throw Object.assign(new Error('Basit Kargo: ' + ((j && (j.message || j.error || j.detail)) || ('HTTP ' + r.status))), { code: 502, detail: txt.slice(0, 400) });
+  if (!r.ok) {
+    const det = j ? [j.message, j.error, j.detail, j.title, Array.isArray(j.errors) ? j.errors.map(e => (e.field ? e.field + ': ' : '') + (e.message || e.defaultMessage || e)).join('; ') : (j.errors && typeof j.errors === 'object' ? JSON.stringify(j.errors) : '')].filter(Boolean).join(' · ') : txt.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    throw Object.assign(new Error('Basit Kargo (' + method + ' ' + path.replace(/\/\d+/g, '/…') + '): HTTP ' + r.status + (det ? ' — ' + det.slice(0, 300) : '')), { code: 502, detail: txt.slice(0, 600) });
+  }
   return j || {};
 }
 async function who(req) {
