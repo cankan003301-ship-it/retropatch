@@ -95,7 +95,8 @@ export async function bkApi(req, res) {
       const cs = process.env.CARGO_INBOX_SECRET;
       if (!cs || !same(req.headers['x-cargo-secret'], cs)) return fail(res, 401, 'Yetkisiz');
       const n = await bkSyncCron(db, FieldValue);
-      return res.status(200).json({ ok: true, n });
+      let drafts = null; try { drafts = await bkAutoDraft(db, FieldValue); } catch (e) { drafts = { error: e.message }; }
+      return res.status(200).json({ ok: true, n, drafts });
     }
 
     const u = await who(req);
@@ -106,36 +107,8 @@ export async function bkApi(req, res) {
       if (!/^[A-Za-z0-9]{10,40}$/.test(orderId)) return fail(res, 400, 'Geçersiz sipariş');
       const ref = db.collection('orders').doc(orderId), s = await ref.get();
       if (!s.exists) return fail(res, 404, 'Sipariş yok');
-      const o = s.data(), a = o.address || {};
-      if (o.cargo && o.cargo.bkId) return fail(res, 409, 'Bu sipariş zaten Basit Kargo\'da (' + (o.cargo.bkBarcode || o.cargo.bkId) + ')');
-      if (['iptal', 'iade'].includes(o.status)) return fail(res, 409, 'Sipariş iptal/iade');
-      const p = o.payment || {};
-      if (['awaiting_card', 'awaiting_transfer', 'failed'].includes(p.status)) return fail(res, 409, 'Ödeme henüz alınmadı');
-      const name = String(a.name || o.userName || o.name || '').trim(), phone = String(a.phone || o.phone || '').replace(/\D/g, '').replace(/^90/, '').replace(/^0/, '');
-      const addr = String(a.address || [a.neighbourhood, a.street, a.doorNo].filter(Boolean).join(' ') || '').trim() + (a.addrDesc ? ' (' + a.addrDesc + ')' : '');
-      if (!name || phone.length < 10 || !a.city || !a.district || addr.length < 5) return fail(res, 400, 'Alıcı adı, telefon, il, ilçe ve adres eksiksiz olmalı');
-      const cod = p.method === 'kapida' || p.status === 'on_delivery';
-      const total = Math.round((Number(o.total) || 0) * 100) / 100;
-      const body = {
-        type: 'OUTGOING',
-        content: { name: 'RetroPatch ' + (o.orderCode || orderId), code: String(o.orderCode || orderId),
-          items: (o.items || []).slice(0, 30).map(i => ({ name: String(i.name || 'Nakış yama').slice(0, 120), code: String(i.id || '').slice(0, 40), quantity: Number(i.qty) || 1 })),
-          packages: [{ height: Number(b.h) || 3, width: Number(b.w) || 15, depth: Number(b.d) || 20, weight: Number(b.kg) || 0.3 }] },
-        client: { name, phone, ...(o.userEmail ? { email: o.userEmail } : {}), city: String(a.city), town: String(a.district), address: addr },
-        orderTotal: total,
-        ...(cod ? { orderPaymentType: 'COLLECT_ON_DELIVERY', collect: total, collectOnDeliveryType: p.codType === 'card' ? 'CREDIT_CARD' : 'CASH' }
-                : { orderPaymentType: p.method === 'card' ? 'CREDIT_CARD' : p.method === 'havale' ? 'BANK_TRANSFER' : 'OTHER', orderPaymentStatus: 'PAID' })
-      };
-      const hcode = String(b.handlerCode || '').toUpperCase();
-      if (hcode && !/^(ECONOMIC|FAST|(SELF_)?(PTT|MNG|YURTICI|ARAS|SURAT|HEPSIJET|KOLAYGELSIN|BIRGUNDEKARGO))$/.test(hcode)) return fail(res, 400, 'Geçersiz kargo firması');
-      const r = hcode ? await bk('/v2/order/barcode', 'POST', { ...body, handlerCode: hcode }, { 'Idempotency-Key': 'rp-' + orderId })
-                      : await bk('/v2/order', 'POST', body, { 'Idempotency-Key': 'rp-' + orderId + '-n' });
-      if (!r.id) return fail(res, 502, 'Basit Kargo yanıtında gönderi numarası yok');
-      await db.collection('bk_map').doc(String(r.id)).set({ orderId, orderCode: o.orderCode || '', at: FieldValue.serverTimestamp() });
-      await ref.update({ 'cargo.bkId': String(r.id), 'cargo.company': 'basitkargo', 'cargo.companyName': 'Basit Kargo', 'cargo.status': (o.cargo && o.cargo.status) || 'Hazırlanıyor', 'cargo.bkCreatedAt': FieldValue.serverTimestamp() });
-      const fresh = (await ref.get()).data();
-      const out = await apply(db, FieldValue, ref, fresh, r);
-      return res.status(200).json({ ok: true, id: r.id, barcode: r.barcode || null, status: r.status, validationFailed: !!r.validationFailed, price: r.priceInfo || null, out });
+      const r = await createBk(db, FieldValue, ref, s.data(), { handlerCode: b.handlerCode, kg: b.kg, h: b.h, w: b.w, d: b.d });
+      return res.status(200).json(r);
     }
 
     if (act === 'sync') {
@@ -143,10 +116,69 @@ export async function bkApi(req, res) {
       const list = q.docs.filter(d => { const o = d.data(); return o.cargo && o.cargo.bkId && o.cargo.status !== 'Teslim Edildi' && !['iptal', 'iade', 'tamamlandı'].includes(o.status); }).slice(0, 40);
       const out = [];
       for (const d of list) { try { out.push(await apply(db, FieldValue, d.ref, d.data(), await bk('/v2/order/' + encodeURIComponent(d.data().cargo.bkId)))); } catch (e) { out.push({ orderCode: d.data().orderCode, error: e.message }); } }
-      return res.status(200).json({ ok: true, n: out.length, out });
+      let drafts = null; try { drafts = await bkAutoDraft(db, FieldValue); } catch (e) { drafts = { error: e.message }; }
+      return res.status(200).json({ ok: true, n: out.length, out, drafts });
     }
     return fail(res, 400, 'Geçersiz işlem');
   } catch (e) { console.error('[bk]', e.message, e.detail || ''); res.status(e.code && e.code < 600 ? e.code : 500).json({ error: e.message || 'Sunucu hatası' }); }
+}
+
+
+// Basit Kargo'da gönderi aç (handlerCode boşsa taslak: bakiye düşmez). Hata: Error (code/http)
+async function createBk(db, FieldValue, ref, o, opt = {}) {
+  const orderId = ref.id, a = o.address || {};
+  const err = (c, m) => Object.assign(new Error(m), { code: c });
+  if (o.cargo && o.cargo.bkId) throw err(409, 'Bu sipariş zaten Basit Kargo\'da (' + (o.cargo.bkBarcode || o.cargo.bkId) + ')');
+  if (['iptal', 'iade'].includes(o.status)) throw err(409, 'Sipariş iptal/iade');
+  const p = o.payment || {};
+  if (['awaiting_card', 'awaiting_transfer', 'failed'].includes(p.status)) throw err(409, 'Ödeme henüz alınmadı');
+  const name = String(a.name || o.userName || o.name || '').trim(), phone = String(a.phone || o.phone || '').replace(/\D/g, '').replace(/^90/, '').replace(/^0/, '');
+  const addr = String(a.address || [a.neighbourhood, a.street, a.doorNo].filter(Boolean).join(' ') || '').trim() + (a.addrDesc ? ' (' + a.addrDesc + ')' : '');
+  if (!name || phone.length < 10 || !a.city || !a.district || addr.length < 5) throw err(400, 'Alıcı adı, telefon, il, ilçe ve adres eksiksiz olmalı');
+  const cod = p.method === 'kapida' || p.status === 'on_delivery';
+  const total = Math.round((Number(o.total) || 0) * 100) / 100;
+  const body = {
+    type: 'OUTGOING',
+    content: { name: 'RetroPatch ' + (o.orderCode || orderId), code: String(o.orderCode || orderId),
+      items: (o.items || []).slice(0, 30).map(i => ({ name: String(i.name || 'Nakış yama').slice(0, 120), code: String(i.id || '').slice(0, 40), quantity: Number(i.qty) || 1 })),
+      packages: [{ height: Number(opt.h) || 3, width: Number(opt.w) || 15, depth: Number(opt.d) || 20, weight: Number(opt.kg) || 0.3 }] },
+    client: { name, phone, ...(o.userEmail ? { email: o.userEmail } : {}), city: String(a.city), town: String(a.district), address: addr },
+    orderTotal: total,
+    ...(cod ? { orderPaymentType: 'COLLECT_ON_DELIVERY', collect: total, collectOnDeliveryType: p.codType === 'card' ? 'CREDIT_CARD' : 'CASH' }
+            : { orderPaymentType: p.method === 'card' ? 'CREDIT_CARD' : p.method === 'havale' ? 'BANK_TRANSFER' : 'OTHER', orderPaymentStatus: 'PAID' })
+  };
+  const hcode = String(opt.handlerCode || '').toUpperCase();
+  if (hcode && !/^(ECONOMIC|FAST|(SELF_)?(PTT|MNG|YURTICI|ARAS|SURAT|HEPSIJET|KOLAYGELSIN|BIRGUNDEKARGO))$/.test(hcode)) throw err(400, 'Geçersiz kargo firması');
+  const r = hcode ? await bk('/v2/order/barcode', 'POST', { ...body, handlerCode: hcode }, { 'Idempotency-Key': 'rp-' + orderId })
+                  : await bk('/v2/order', 'POST', body, { 'Idempotency-Key': 'rp-' + orderId + '-n' });
+  if (!r.id) throw err(502, 'Basit Kargo yanıtında gönderi numarası yok');
+  await db.collection('bk_map').doc(String(r.id)).set({ orderId, orderCode: o.orderCode || '', at: FieldValue.serverTimestamp() });
+  await ref.update({ 'cargo.bkId': String(r.id), 'cargo.wantCompany': (o.cargo && o.cargo.company) || '', 'cargo.company': 'basitkargo', 'cargo.companyName': 'Basit Kargo', 'cargo.status': (o.cargo && o.cargo.status) || 'Hazırlanıyor', 'cargo.bkCreatedAt': FieldValue.serverTimestamp(), 'cargo.bkAutoFail': FieldValue.delete() });
+  const fresh = (await ref.get()).data();
+  const out = await apply(db, FieldValue, ref, fresh, r);
+  return { ok: true, id: r.id, barcode: r.barcode || null, status: r.status, validationFailed: !!r.validationFailed, price: r.priceInfo || null, out };
+}
+
+// Kargoya hazır siparişler için otomatik taslak aç (bakiye düşmez; kodu panelden alırsınız)
+export async function bkAutoDraft(db, FieldValue) {
+  if (!process.env.BASITKARGO_TOKEN) return null;
+  const cfg = (await db.collection('settings').doc('basitkargo').get()).data() || {};
+  if (cfg.autoDraft === false) return { off: true };
+  const q = await db.collection('orders').where('status', 'in', ['hazırlanıyor', 'üretimde']).get();
+  const now = Date.now(), ms = t => (t && t.toDate ? t.toDate().getTime() : 0);
+  const ready = q.docs.filter(d => {
+    const o = d.data(), c = o.cargo || {}, p = o.payment || {};
+    if (c.bkId || c.trackingCode) return false;
+    if (c.bkAutoFail && now - ms(c.bkAutoFailAt) < 6 * 3600e3) return false;
+    if (o.orderSource === 'form') return ['kalite', 'kargo'].includes(o.production) && (p.status === 'paid' || (o.cpay && o.cpay.status === 'paid'));
+    return o.status === 'hazırlanıyor' && (p.status === 'paid' || p.method === 'kapida' || p.status === 'on_delivery' || (!p.status && p.method !== 'card'));
+  }).slice(0, 10);
+  const out = [];
+  for (const d of ready) {
+    try { const r = await createBk(db, FieldValue, d.ref, d.data(), {}); out.push({ orderCode: d.data().orderCode, id: r.id }); }
+    catch (e) { await d.ref.update({ 'cargo.bkAutoFail': String(e.message).slice(0, 200), 'cargo.bkAutoFailAt': FieldValue.serverTimestamp() }).catch(() => {}); out.push({ orderCode: d.data().orderCode, error: e.message }); }
+  }
+  return out;
 }
 
 // Günlük cron'dan: webhook kaçarsa diye açık gönderileri senkronla

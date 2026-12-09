@@ -5,7 +5,7 @@ import { campaignCron } from './_campaign.mjs';
 import { havaleRemind } from './_havale.mjs';
 import { alertSweep } from './_stockalert.mjs';
 import { aftercareCron } from './_aftercare.mjs';
-import { bkSyncCron } from './_bk.mjs';
+import { bkSyncCron, bkAutoDraft } from './_bk.mjs';
 
 export function cronAuthorized(req) {
   const sec = process.env.CRON_SECRET;
@@ -36,7 +36,7 @@ export default async function handler(req, res) {
     try { stock = await alertSweep(); } catch (e) { stock = { error: e.message }; }
     let aftercare = null;
     try { aftercare = await aftercareCron(db, fb().FieldValue); } catch (e) { console.error('[cron-cleanup] aftercare', e); aftercare = { error: e.message }; }
-    let bksync = null; try { bksync = await bkSyncCron(db, fb().FieldValue); } catch (e) { bksync = { error: e.message }; }
+    let bksync = null; try { bksync = { sync: await bkSyncCron(db, fb().FieldValue), drafts: await bkAutoDraft(db, fb().FieldValue) }; } catch (e) { bksync = { error: e.message }; }
     res.status(200).json({ cancelled: n, campaign, havale, stock, aftercare, bksync });
   } catch (e) { console.error('[cron-cleanup]', e); res.status(500).json({ error: 'Sunucu hatası' }); }
 }
