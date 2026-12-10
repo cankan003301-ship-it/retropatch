@@ -456,7 +456,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     </nav>
     <div class="sidebar-bottom">
       <div style="font-size:11px;color:var(--muted2);margin-bottom:12px;" id="adminEmail"></div>
-      <button onclick="openChangelog()" style="width:100%;margin-bottom:8px;background:transparent;border:1px solid var(--border);color:var(--accent);padding:8px;font-family:'Barlow Condensed',sans-serif;font-weight:600;letter-spacing:1px;cursor:pointer;">&#10024; YENİLİKLER · v7.6</button>
+      <button onclick="openChangelog()" style="width:100%;margin-bottom:8px;background:transparent;border:1px solid var(--border);color:var(--accent);padding:8px;font-family:'Barlow Condensed',sans-serif;font-weight:600;letter-spacing:1px;cursor:pointer;">&#10024; YENİLİKLER · v7.7</button>
       <button class="logout-btn" onclick="doLogout()">ÇIKIŞ YAP</button>
     </div>
   </aside>
@@ -607,6 +607,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
           <button class="btn btn-outline btn-sm" onclick="toggleProdView('grid')" id="viewGrid" title="Grid görünüm">⊞ Grid</button>
           <button class="btn btn-outline btn-sm" onclick="toggleProdView('table')" id="viewTable" title="Tablo görünüm"><svg class=ic data-n=menu><use href=#i-menu></use></svg> Tablo</button>
           <button class="btn btn-outline btn-sm" onclick="openBulkPriceModal()"><svg class=ic data-n=money><use href=#i-money></use></svg> Toplu Fiyat</button>
+          <button class="btn btn-outline btn-sm" onclick="openRiskScan()">&#9878; Risk Taraması</button>
           <button class="btn btn-outline btn-sm" onclick="openBackCheck()">&#129529; Arka Yüzey Kontrolü</button>
           <button class="btn btn-outline btn-sm" onclick="openDolapCmp()">&#128202; Dolap ↔ Site</button>
           <button class="btn btn-accent btn-sm" onclick="openProfit()">&#128176; Kâr Raporu</button>
@@ -786,6 +787,14 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
             </details>
           </div>
         </div>
+      </div>
+    </div>
+
+    <!-- RİSK TARAMASI -->
+    <div class="modal-ov" id="riskModal">
+      <div class="modal-box" style="max-width:860px;">
+        <div class="modal-hdr"><h3>⚖ ÜRÜN RİSK TARAMASI</h3><button class="modal-x" onclick="closeModal('riskModal')"><svg class=ic data-n=close><use href=#i-close></use></svg></button></div>
+        <div class="modal-body" id="riskBody" style="max-height:72vh;overflow:auto"></div>
       </div>
     </div>
 
@@ -4393,6 +4402,49 @@ const IK_URL_ENDPOINT = 'https://ik.imagekit.io/qqsmrt6nv';
 const BACK_PRICES = { "Düz": 0, "Ütüyle Yapışan": 20, "Cırt Cırt": 30 };
 let basePrice = 0;
 
+// ── Ürün risk taraması: ad/açıklamadaki anahtar kelimelere göre (avukat görüşü değildir) ──
+const RISK_RULES = [
+  { lv: 'yuksek', why: 'Terör örgütü / nefret sembolü çağrışımı (TMK 7/2, ödeme ve reklam platformu yasakları)',
+    re: new RegExp('(?<![\\p{L}\\p{N}])(' + String.raw`isid|işid|ışid|daeş|deaş|deas|isis|tevhid|pkk|ypg|pyd|ypj|apo(?!\p{L})|öcalan|ocalan|fetö|feto|dhkp|mlkp|hamas|hizbullah|hezbollah|el ?kaide|nazi|hitler|swastika|gamalı|svastika|totenkopf|waffen|wehrmacht|ss ?division|dirlewanger|charlemagne|kkk(?!\p{L})|ku klux|burzum|azov|pflp|white power|14 ?88` + ')', 'iu') },
+  { lv: 'orta', why: 'Siyasi / askeri sembol (resmi işaret, yabancı ordu, tartışmalı bayrak)',
+    re: new RegExp('(?<![\\p{L}\\p{N}])(' + String.raw`uçk|uck|tugay|özel harekat|ozel harekat|jandarma|polis(?!\p{L})|tsk(?!\p{L})|kara kuvvet|deniz kuvvet|hava kuvvet|komando|ordu(?:su|ları)?(?!\p{L})|lejyon|muhafız|konfedera|konfereda|confederate|baas|ba'?ath|executive outcomes|death in june|wagner|kgb|cccp|sscb|ira\b|iran özgür|kürdistan|kurdistan|ottoman army` + ')', 'iu') },
+  { lv: 'marka', why: 'Marka / telif (grup logosu, film-dizi-oyun-çizgi karakteri, firma logosu) — lisans yoksa SMK 30',
+    re: new RegExp('(?<![\\p{L}\\p{N}])(' + String.raw`metallica|megadeth|slayer|anthrax|opeth|children of bodom|twenty one pilots|aphex twin|exploited|exodus|hatebreed|sadus|gorguts|bloodbath|atheist|korol|pallbearer|static-?x|coal chamber|death grips|solstice|onslaught|weedeater|kataly[sz]m|sarcator|warfield|saint ?vitus|panchiko|int[öo]xicated|iron maiden|ac\/?dc|nirvana|ramones|misfits|black sabbath|pink floyd|queen band|rolling stones|guns n|motörhead|motorhead|sepultura|pantera|slipknot|linkin park|zelda|nintendo|super mario|pok[eé]mon|pikachu|ninja kaplumba|tmnt|raphael|krang|shredder|sailor moon|usagi|rei ayanami|evangelion|cowboy bebop|bebop|kill bill|taxi driver|top ?gun|tomcat|xavier|x-?men|marvel|avengers|spider-?man|batman|superman|dc comics|vader|star wars|jedi|sith|foxhound|metal gear|militares sans|stalker(?!\p{L})|girls und panzer|oarai|kuromorimine|ippo|hajime|bubu|dudu|denver the last|naruto|one piece|dragon ?ball|jojo|berserk|ghibli|totoro|disney|mickey|simpsons|rick and morty|sonic the|hello kitty|adidas|nike|puma|supreme|gucci|louis vuitton|chanel|harley|ferrari|bmw|mercedes|porsche|coca[- ]?cola|nasa|playstation|xbox|minecraft|fortnite|valorant|counter[- ]?strike|league of legends` + ')', 'iu') }
+];
+RISK_RULES.forEach(r => { r.re = new RegExp(r.re.source.replace(/ı/g, 'i'), 'iu'); });
+function riskOf(p) {
+  const t = [p.name, p.desc, p.tags && p.tags.join ? p.tags.join(' ') : ''].map(x => String(x || '')).join(' \n ').replace(/İ/g, 'i').replace(/I/g, 'i').toLowerCase().replace(/ı/g, 'i').replace(/i\u0307/g, 'i');
+  for (const r of RISK_RULES) { const m = t.match(r.re); if (m) return { lv: r.lv, why: r.why, hit: m[0] }; }
+  return null;
+}
+function openRiskScan() {
+  const all = (allProducts || []).map(p => ({ p, r: riskOf(p) })).filter(x => x.r);
+  const LV = [['yuksek', '🔴 YÜKSEK RİSK', '#e63946'], ['orta', '🟠 ORTA RİSK', '#f39c12'], ['marka', '🟡 MARKA / TELİF', '#d4b106']];
+  const live = x => x.p.hidden !== true && x.p.active !== false;
+  const el = document.getElementById('riskBody');
+  el.innerHTML = `<div style="font-size:12px;line-height:1.7;color:var(--muted2);margin-bottom:12px">Ürün adı ve açıklamasındaki kelimelere göre <b>otomatik</b> tarama — hukuki görüş değildir, kaçırdığı ya da yanlış yakaladığı ürün olabilir; görsellere bakılmadı. Hangilerini satacağınız sizin kararınız. <b>Gizle</b> = mağazada, ürün sayfasında, Google\'da ve site haritasında görünmez; silinmez, istediğiniz an geri açılır.</div>` +
+    `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;font-size:12px">${LV.map(([k, t, c]) => `<span style="padding:4px 10px;border:1px solid ${c};color:${c}">${t}: <b>${all.filter(x => x.r.lv === k && live(x)).length}</b> yayında</span>`).join('')}<span style="padding:4px 10px;border:1px solid var(--border);color:var(--muted2)">Toplam taranan: ${(allProducts || []).length}</span></div>` +
+    LV.map(([k, t, c]) => { const L = all.filter(x => x.r.lv === k); if (!L.length) return '';
+      return `<div style="margin:16px 0 6px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b style="color:${c};letter-spacing:1px">${t} (${L.length})</b><span style="font-size:11px;color:var(--muted2)">${dgEsc(RISK_RULES.find(r => r.lv === k).why)}</span>
+        <span><button class="btn btn-outline btn-sm" onclick="riskSelAll('${k}',true)">Hepsini seç</button> <button class="btn btn-sm" style="background:${c};color:#000" onclick="riskApply('${k}',true)">Seçilenleri gizle</button> <button class="btn btn-outline btn-sm" onclick="riskApply('${k}',false)">Seçilenleri yayına al</button></span></div>
+        <table style="width:100%;border-collapse:collapse;font-size:12px">${L.map(({ p, r }) => `<tr style="border-top:1px solid var(--border);${live({ p }) ? '' : 'opacity:.55'}"><td style="padding:5px;width:24px"><input type="checkbox" class="rk-${k}" value="${p.id}"></td>
+          <td style="padding:5px;width:40px">${p.image ? `<img src="${dgEsc(p.image)}" alt="" style="width:36px;height:36px;object-fit:cover">` : ''}</td>
+          <td style="padding:5px">${dgEsc(p.name)}<br><span style="color:var(--muted2);font-size:11px">eşleşen: “${dgEsc(r.hit)}”</span></td>
+          <td style="padding:5px;white-space:nowrap">₺${p.price || 0}</td><td style="padding:5px;white-space:nowrap;font-size:11px">${live({ p }) ? '<span style="color:#2ecc71">yayında</span>' : '<span style="color:var(--muted2)">gizli</span>'}</td></tr>`).join('')}</table>`; }).join('') +
+    (all.length ? '' : '<div style="padding:20px;text-align:center;color:#2ecc71">✓ Riskli kelime içeren ürün bulunamadı.</div>');
+  openModal('riskModal');
+}
+function riskSelAll(k, v) { document.querySelectorAll('.rk-' + k).forEach(c => c.checked = v); }
+async function riskApply(k, hide) {
+  const ids = [...document.querySelectorAll('.rk-' + k)].filter(c => c.checked).map(c => c.value);
+  if (!ids.length) { toast('Önce ürün seçin', 'err'); return; }
+  if (!confirm(ids.length + ' ürün ' + (hide ? 'GİZLENSİN' : 'YAYINA ALINSIN') + ' mi?' + (hide ? '\n\nSilinmez; mağazada, Google\'da ve site haritasında görünmez. İstediğiniz an geri açabilirsiniz.' : ''))) return;
+  try {
+    for (let i = 0; i < ids.length; i += 400) { const b = db.batch(); ids.slice(i, i + 400).forEach(id => b.update(db.collection('products').doc(id), { hidden: hide, ...(hide ? { hiddenReason: 'risk-' + k } : { hiddenReason: firebase.firestore.FieldValue.delete() }) })); await b.commit(); }
+    ids.forEach(id => { const p = allProducts.find(x => x.id === id); if (p) p.hidden = hide; });
+    toast(ids.length + ' ürün ' + (hide ? 'gizlendi' : 'yayına alındı'), 'ok'); openRiskScan(); try { renderProducts(); } catch (e) {}
+  } catch (e) { toast('Olmadı: ' + e.message, 'err'); }
+}
 // Eski "Arka yüzey" alanıyla fiyata eklenmiş olabilecek farkları bul (Dolap'tan gelmeyen, arka yüzeyi Düz olmayan ürünler)
 function openBackCheck() {
   const list = (allProducts || []).filter(p => !p.dolapId && p.back && p.back !== 'Düz' && !p.backChecked && Number(p.price) > 0)
@@ -8174,6 +8226,8 @@ function saveMarquee() {
   <div class="modal-box" style="max-width:560px;">
     <div class="modal-hdr"><h3>&#10024; SÜRÜM NOTLARI</h3><button class="modal-x" onclick="closeModal('changelogModal')">&times;</button></div>
     <div class="modal-body" style="max-height:70vh;overflow:auto;font-size:13px;line-height:1.6;">
+      <b style="color:var(--accent)">v7.7 · 10 Aralık 2026</b>
+      <ul style="margin:6px 0 14px 18px"><li><b>⚖ Risk Taraması:</b> Ürünler sayfasındaki düğme tüm ürünleri ad ve açıklamaya göre tarar: 🔴 yüksek (terör/nefret sembolü çağrışımı), 🟠 orta (siyasi/askeri sembol), 🟡 marka/telif (grup, film, oyun, karakter, firma logosu). Seçtiklerinizi tek tıkla gizleyebilir ya da geri yayına alabilirsiniz; gizlenen ürün silinmez, mağazada/Google\u0027da görünmez. Otomatik taramadır, hukuki görüş değildir.</li></ul>
       <b style="color:var(--accent)">v7.6 · 9 Aralık 2026</b>
       <ul style="margin:6px 0 14px 18px"><li><b>Sepette en ucuz kargo seçili gelir:</b> müşteri sepeti açınca en düşük fiyatlı kargo firması seçili gelir; isterse değiştirir.</li><li><b>Siparişler Basit Kargo\u0027ya kendiliğinden düşer:</b> kargoya hazır siparişler (ödendi/kapıda + Hazırlanıyor; özel siparişte ödendi + kalite kontrol/kargo aşaması) saatte bir Basit Kargo\u0027da <b>taslak</b> olarak açılır — bakiye düşmez. Basit Kargo panelinde firmayı seçip kodu aldığınızda kod ve durumlar siteye kendiliğinden gelir. Kargo sayfasındaki 🔄 düğmesi bunu hemen yapar. Taslak açılamayan siparişte (ör. eksik adres) sipariş penceresinde kırmızı not çıkar.</li><li><b>Kargo firması logoları:</b> Kargo > Firmalar tablosunda her firmanın solundaki "+ logo" kutusuna tıklayıp logo yükleyin, sonra KAYDET. Logolar sepette kargo seçeneklerinde firma adının yanında görünür. Tarife düğmesi yüklü logoları korur.</li><li><b>Kapıda ödeme kargo firmasına göre:</b> Kargo > Firmalar tablosunda her firma için "Kapıda nakit" ve "Kapıda kart" kutuları var. Sepette müşteri kapıda ödemeyi yalnızca bunu yapan firmayı seçince görür (tarife: nakit Aras/HepsiJET/Sürat, kart Aras/Sürat; DHL, Yurtiçi ve PTT\u0027de kapıda ödeme yok). Tarifeye Aras (₺206, şehir dışı fiyatı + ₺75) eklendi.</li><li><b>Kapıda ödeme: nakit / kart:</b> müşteri kapıda ödemede "Nakit" (+₺50) ya da "Kartla — kuryenin POS cihazı" (+₺100) seçer; ücretler Ayarlar > Sipariş\u0027ten değiştirilebilir. Siparişte hangisi seçildiği görünür ve Basit Kargo\u0027ya doğru tahsilat türüyle gider.</li><li><b>Basit Kargo tarifesi:</b> Kargo > Firmalar sekmesinde "Bu tarifeyi uygula" ile sepetteki kargo fiyatları Basit Kargo maliyeti + ₺75 olur (HepsiJET ₺183, Sürat ₺186, PTT ₺209, DHL ₺226, Yurtiçi ₺277), kapıda ödeme ücreti ₺50. Basit Kargo\u0027ya gönderirken müşterinin seçtiği firma otomatik seçili gelir.</li><li><b>Basit Kargo entegrasyonu:</b> sipariş penceresinde <b>📦 BASİT KARGO\u0027YA GÖNDER</b> — alıcı bilgileri ve sipariş kodu otomatik gider; kargo firmasını Basit Kargo\u0027da seçebilir ya da "en ucuz / en hızlı" ile kodu hemen alabilirsiniz. Durumlar (kargoya verildi, dağıtımda, teslim edildi) Basit Kargo bildirimiyle siparişe kendiliğinden işlenir, müşteri e-postaları gider; gecikme/iade/kayıp kırmızı uyarı olarak çıkar. Kargo sayfasında "Basit Kargo durumlarını güncelle" ile elle de çekebilirsiniz; her sabah da otomatik çekilir.</li></ul>
       <b style="color:var(--accent)">v7.5 · 8 Aralık 2026</b>
