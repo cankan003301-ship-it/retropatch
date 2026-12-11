@@ -80,6 +80,12 @@
 
     /* CHARTS */
     .charts-row{display:grid;grid-template-columns:2fr 1fr;gap:2px;margin-bottom:32px;}
+    .dp-bar{display:flex;gap:4px;flex-wrap:wrap;align-items:center;margin-bottom:12px}.dp-bar button{background:transparent;border:1px solid var(--border);color:var(--muted);padding:6px 12px;font-family:'Barlow Condensed',sans-serif;font-size:12px;letter-spacing:1.5px;cursor:pointer}.dp-bar button.on{border-color:var(--accent);color:var(--accent);background:rgba(200,169,110,.08)}
+    .dp-kpi{display:grid;grid-template-columns:repeat(6,1fr);gap:2px;margin-bottom:2px}.dp-k{background:var(--bg2);border:1px solid var(--border);padding:14px 16px}.dp-k .l{font-size:10px;letter-spacing:1.5px;color:var(--muted);font-family:'Barlow Condensed',sans-serif;text-transform:uppercase}.dp-k .v{font-family:'Bebas Neue',cursive;font-size:26px;letter-spacing:1px;margin-top:4px}.dp-k .d{font-size:11px;margin-top:2px}
+    .dp-grid{display:grid;grid-template-columns:2fr 1fr 1fr;gap:2px;margin-bottom:2px}.dp-card{background:var(--bg2);border:1px solid var(--border);padding:16px 18px;min-width:0}.dp-card h4{margin:0 0 12px;font-family:'Barlow Condensed',sans-serif;font-size:13px;letter-spacing:2px;color:var(--muted2);font-weight:600}
+    .dp-row{display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.04)}.dp-row span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .dp-todo a{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.04);font-size:12px;color:var(--text);text-decoration:none}.dp-todo a b{font-family:'Bebas Neue',cursive;font-size:18px}
+    @media(max-width:1024px){.dp-kpi{grid-template-columns:repeat(3,1fr)}.dp-grid{grid-template-columns:1fr}}
     .chart-card{background:var(--bg2);border:1px solid var(--border);padding:24px;}
     .chart-hdr{font-family:'Barlow Condensed',sans-serif;font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--muted2);margin-bottom:20px;display:flex;justify-content:space-between;align-items:center;}
     .bar-chart{display:flex;align-items:flex-end;gap:4px;height:130px;}
@@ -456,7 +462,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     </nav>
     <div class="sidebar-bottom">
       <div style="font-size:11px;color:var(--muted2);margin-bottom:12px;" id="adminEmail"></div>
-      <button onclick="openChangelog()" style="width:100%;margin-bottom:8px;background:transparent;border:1px solid var(--border);color:var(--accent);padding:8px;font-family:'Barlow Condensed',sans-serif;font-weight:600;letter-spacing:1px;cursor:pointer;">&#10024; YENİLİKLER · v7.7</button>
+      <button onclick="openChangelog()" style="width:100%;margin-bottom:8px;background:transparent;border:1px solid var(--border);color:var(--accent);padding:8px;font-family:'Barlow Condensed',sans-serif;font-weight:600;letter-spacing:1px;cursor:pointer;">&#10024; YENİLİKLER · v7.8</button>
       <button class="logout-btn" onclick="doLogout()">ÇIKIŞ YAP</button>
     </div>
   </aside>
@@ -504,6 +510,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
           <div class="stat-sub">Okunmamış</div>
         </div>
       </div>
+
+      <div id="dashPlus" style="margin:-16px 0 32px"></div>
 
       <div class="charts-row">
         <div class="chart-card">
@@ -2353,7 +2361,91 @@ function loadProducts() {
 }
 
 // ============ DASHBOARD ============
+// ── Detaylı panel: dönem seçimi, KPI'lar (önceki döneme göre), günlük ciro, ödeme/kaynak/şehir dağılımı, en çok satanlar, yapılacaklar ──
+let _dpPer = '30', _dpUsers = null, _dpUsersAt = 0;
+function dpSet(p) { _dpPer = p; renderDashPlus(); }
+function dpTs(o) { const t = o.createdAt; return t && t.toDate ? t.toDate().getTime() : t && t.seconds ? t.seconds * 1000 : t ? new Date(t).getTime() : 0; }
+function dpRange(per) {
+  const now = new Date(), end = now.getTime(); let start;
+  if (per === 'today') start = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  else if (per === 'month') start = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+  else if (per === 'all') start = 0;
+  else start = end - Number(per) * 864e5;
+  const len = end - start;
+  return { start, end, pStart: per === 'all' ? 0 : start - len, pEnd: start, len };
+}
+async function dpLoadUsers() {
+  if (_dpUsers && Date.now() - _dpUsersAt < 10 * 60e3) return;
+  try { const s = await db.collection('users').get(); _dpUsers = s.docs.map(d => { const x = d.data(); return { t: x.createdAt && x.createdAt.toDate ? x.createdAt.toDate().getTime() : 0 }; }); _dpUsersAt = Date.now(); renderDashPlus(); } catch (e) { _dpUsers = []; }
+}
+function renderDashPlus() {
+  const el = document.getElementById('dashPlus'); if (!el || typeof allOrders === 'undefined') return;
+  if (!_dpUsers) dpLoadUsers();
+  const R = dpRange(_dpPer), tl = v => '₺' + Math.round(v).toLocaleString('tr-TR');
+  const valid = o => !isCancelled(o) && o.status !== 'iade';
+  const inR = (o, a, b) => { const t = dpTs(o); return t >= a && t < b + 1; };
+  const cur = allOrders.filter(o => inR(o, R.start, R.end)), prev = _dpPer === 'all' ? [] : allOrders.filter(o => inR(o, R.pStart, R.pEnd));
+  const ok = cur.filter(valid), okP = prev.filter(valid);
+  const rev = ok.reduce((a, o) => a + orderAmount(o), 0), revP = okP.reduce((a, o) => a + orderAmount(o), 0);
+  const cnt = ok.length, cntP = okP.length, aov = cnt ? rev / cnt : 0, aovP = cntP ? revP / cntP : 0;
+  const canc = cur.filter(o => /iptal|iade/i.test(o.status || '')).length, cancR = cur.length ? canc / cur.length * 100 : 0;
+  const prodMap = new Map((allProducts || []).map(p => [p.id, p]));
+  let cost = 0, costKnown = true;
+  ok.forEach(o => (o.items || []).forEach(i => { const pp = prodMap.get(i.id), cc = pp && typeof pfCostOf === 'function' ? pfCostOf(pp) : null; if (cc) cost += cc.v * (Number(i.qty) || 1); else if (!i.digital) costKnown = false; }));
+  const prodRev = ok.reduce((a, o) => a + (o.items || []).reduce((b, i) => b + (Number(i.price) || 0) * (Number(i.qty) || 1), 0), 0);
+  const newU = _dpUsers ? _dpUsers.filter(u => u.t >= R.start && u.t <= R.end).length : null, newUP = _dpUsers && _dpPer !== 'all' ? _dpUsers.filter(u => u.t >= R.pStart && u.t < R.pEnd).length : null;
+  const custom = ok.filter(o => o.orderSource === 'form').length;
+  const chg = (a, b) => { if (_dpPer === 'all' || b == null) return ''; if (!b) return a ? '<span style="color:#2ecc71">yeni ▲</span>' : '<span style="color:var(--muted2)">—</span>'; const d = (a - b) / b * 100; return `<span style="color:${d >= 0 ? '#2ecc71' : '#e63946'}">${d >= 0 ? '▲' : '▼'} %${Math.abs(d).toFixed(0)}</span> <span style="color:var(--muted2)">önceki döneme göre</span>`; };
+  const K = (l, v, d, c) => `<div class="dp-k"><div class="l">${l}</div><div class="v" style="color:${c || 'var(--text)'}">${v}</div><div class="d">${d || '&nbsp;'}</div></div>`;
+  // günlük seri
+  const days = _dpPer === 'today' ? 1 : _dpPer === 'all' ? 30 : Math.max(1, Math.round((R.end - Math.max(R.start, R.end - 90 * 864e5)) / 864e5));
+  const series = []; for (let i = days - 1; i >= 0; i--) { const d0 = new Date(); d0.setHours(0, 0, 0, 0); d0.setDate(d0.getDate() - i); const a = d0.getTime(), b = a + 864e5 - 1; const os = allOrders.filter(o => valid(o) && inR(o, a, b)); series.push({ d: d0, v: os.reduce((x, o) => x + orderAmount(o), 0), n: os.length }); }
+  const mx = Math.max(1, ...series.map(x => x.v));
+  const bars = `<div style="display:flex;align-items:flex-end;gap:${series.length > 40 ? 1 : 3}px;height:140px">${series.map(x => `<div title="${x.d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', weekday: 'short' })}: ${tl(x.v)} · ${x.n} sipariş" style="flex:1;min-width:2px;background:${x.v ? 'var(--accent)' : 'var(--bg3)'};height:${Math.max(2, Math.round(x.v / mx * 130))}px;opacity:${x.v ? .9 : .5}"></div>`).join('')}</div>
+    <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted2);margin-top:6px"><span>${series[0].d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })}</span><span>en yüksek gün: ${tl(mx)}</span><span>${series[series.length - 1].d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })}</span></div>`;
+  // dağılımlar
+  const grp = (arr, f) => { const m = {}; arr.forEach(o => { const k = f(o); if (!k) return; m[k] = m[k] || { n: 0, v: 0 }; m[k].n++; m[k].v += orderAmount(o); }); return Object.entries(m).sort((a, b) => b[1].v - a[1].v); };
+  const pm = grp(ok, o => { const p = o.payment || {}; return p.method === 'card' ? '💳 Kart' : p.method === 'havale' ? '🏦 Havale/EFT' : p.method === 'kapida' ? (p.codType === 'card' ? '🚪 Kapıda kart' : '🚪 Kapıda nakit') : o.orderSource === 'form' ? '✂ Özel (eski)' : 'Diğer'; });
+  const src = grp(ok, o => o.orderSource === 'form' ? '✂ Özel yama' : o.orderSource === 'digital' ? '💾 Dijital dosya' : '🛒 Mağaza');
+  const city = grp(ok, o => (o.address && o.address.city) ? String(o.address.city).trim().toLocaleUpperCase('tr') : '').slice(0, 8);
+  const tot = ok.reduce((a, o) => a + orderAmount(o), 0) || 1;
+  const list = rows => rows.length ? rows.map(([k, x]) => `<div class="dp-row"><span>${dgEsc(k)}</span><span style="white-space:nowrap">${x.n} · <b style="color:var(--accent)">${tl(x.v)}</b> <span style="color:var(--muted2)">%${Math.round(x.v / tot * 100)}</span></span></div>`).join('') : '<div style="font-size:12px;color:var(--muted2)">Bu dönemde veri yok</div>';
+  // en çok satanlar
+  const top = {}; ok.forEach(o => (o.items || []).forEach(i => { const k = i.id || i.name; top[k] = top[k] || { name: i.name, n: 0, v: 0 }; top[k].n += Number(i.qty) || 1; top[k].v += (Number(i.price) || 0) * (Number(i.qty) || 1); }));
+  const topL = Object.values(top).sort((a, b) => b.n - a.n || b.v - a.v).slice(0, 8);
+  // yapılacaklar (döneme bağlı değil)
+  const T = [
+    ['🆕 Yeni sipariş (onay bekliyor)', allOrders.filter(o => !o.status || o.status === 'yeni').length, "showPage('orders')"],
+    ['🏦 Havale bekleniyor', allOrders.filter(o => o.payment && o.payment.method === 'havale' && o.payment.status === 'awaiting_transfer' && !/iptal/.test(o.status || '')).length, "showPage('orders')"],
+    ['🎨 Tasarım onayı bekleyen', allOrders.filter(o => o.proof && o.proof.status === 'pending' && !/iptal/.test(o.status || '')).length, "showPage('orders')"],
+    ['💳 Özel sipariş ödemesi bekleniyor', allOrders.filter(o => o.cpay && o.cpay.status === 'awaiting' && !/iptal/.test(o.status || '')).length, "showPage('orders')"],
+    ['📦 Kargoya verilecek (kod yok)', allOrders.filter(o => ['hazırlanıyor', 'üretimde'].includes(o.status) && !(o.cargo && o.cargo.trackingCode) && !(o.payment && ['awaiting_transfer', 'awaiting_card'].includes(o.payment.status)) && (o.orderSource !== 'form' || ['kalite', 'kargo'].includes(o.production))).length, "showPage('cargo')"],
+    ['⚠ Kargo sorunu / gecikme', allOrders.filter(o => o.cargo && (o.cargo.dhlAlert || o.cargo.delayed) && !['tamamlandı', 'iptal', 'iade'].includes(o.status)).length, "showPage('cargo')"],
+    ['📭 Tükenen ürün', (allProducts || []).filter(p => p.status === 'Tükendi' && p.hidden !== true && p.active !== false).length, "showPage('products')"],
+    ['✉ Okunmamış mesaj', (allMessages || []).filter(m => !m.read).length, "showPage('messages')"]
+  ];
+  const PER = [['today', 'BUGÜN'], ['7', '7 GÜN'], ['30', '30 GÜN'], ['month', 'BU AY'], ['90', '90 GÜN'], ['all', 'TÜMÜ']];
+  el.innerHTML = `<div class="dp-bar">${PER.map(([k, t]) => `<button class="${_dpPer === k ? 'on' : ''}" onclick="dpSet('${k}')">${t}</button>`).join('')}<span style="font-size:11px;color:var(--muted2);margin-left:6px">iptal/iade ve ödenmemiş kart siparişleri hariç</span></div>
+    <div class="dp-kpi">
+      ${K('Ciro', tl(rev), chg(rev, revP), 'var(--accent)')}
+      ${K('Sipariş', cnt, chg(cnt, cntP))}
+      ${K('Ortalama sepet', tl(aov), chg(aov, aovP))}
+      ${K('Tahmini brüt kâr', prodRev ? tl(prodRev - cost) : '—', prodRev ? `ürünlerden · marj %${Math.round((prodRev - cost) / prodRev * 100)}${costKnown ? '' : ' · bazı maliyetler eksik'}` : 'özel siparişler hariç', '#2ecc71')}
+      ${K('Yeni üye', newU == null ? '…' : newU, newU == null ? '' : chg(newU, newUP))}
+      ${K('Özel sipariş / iptal', custom + ' / ' + canc, 'iptal oranı %' + cancR.toFixed(0), cancR > 15 ? '#e63946' : 'var(--text)')}
+    </div>
+    <div class="dp-grid">
+      <div class="dp-card"><h4>GÜNLÜK CİRO ${_dpPer === 'all' ? '(son 30 gün)' : _dpPer === '90' ? '(son 90 gün)' : ''}</h4>${bars}</div>
+      <div class="dp-card"><h4>ÖDEME YÖNTEMİ</h4>${list(pm)}<h4 style="margin-top:16px">SİPARİŞ TÜRÜ</h4>${list(src)}</div>
+      <div class="dp-card dp-todo"><h4>YAPILACAKLAR</h4>${T.map(([l, n, go]) => `<a href="#" onclick="${go};return false" style="${n ? '' : 'opacity:.45'}"><span>${l}</span><b style="color:${n ? 'var(--accent)' : 'var(--muted2)'}">${n}</b></a>`).join('')}</div>
+    </div>
+    <div class="dp-grid" style="grid-template-columns:1fr 1fr">
+      <div class="dp-card"><h4>EN ÇOK SATANLAR</h4>${topL.length ? topL.map((x, i) => `<div class="dp-row"><span>${i + 1}. ${dgEsc(x.name || '—')}</span><span style="white-space:nowrap">${x.n} adet · <b style="color:var(--accent)">${tl(x.v)}</b></span></div>`).join('') : '<div style="font-size:12px;color:var(--muted2)">Bu dönemde satış yok</div>'}</div>
+      <div class="dp-card"><h4>ŞEHİRLER</h4>${list(city)}</div>
+    </div>`;
+}
 function updateDashboard() {
+  try { renderDashPlus(); } catch (e) { console.warn('dashPlus', e); }
   const total = allOrders.filter(o => !isCancelled(o)).reduce((s, o) => s + orderAmount(o), 0);
   document.getElementById('sRevenue').textContent = '₺' + total.toLocaleString('tr-TR');
   document.getElementById('sOrders').textContent = allOrders.length;
@@ -3596,6 +3688,7 @@ let selectedProdIds = new Set();
 let filteredProds = [];
 
 function renderProducts() {
+  try { if (document.getElementById('page-dashboard')?.classList.contains('active')) renderDashPlus(); } catch (e) {}
   pfEnsureCosts();
   // Firestore kategorilerini dropdown'lara yükle (bir kez)
   loadCategoryOptions();
@@ -8225,6 +8318,8 @@ function saveMarquee() {
   <div class="modal-box" style="max-width:560px;">
     <div class="modal-hdr"><h3>&#10024; SÜRÜM NOTLARI</h3><button class="modal-x" onclick="closeModal('changelogModal')">&times;</button></div>
     <div class="modal-body" style="max-height:70vh;overflow:auto;font-size:13px;line-height:1.6;">
+      <b style="color:var(--accent)">v7.8 · 11 Aralık 2026</b>
+      <ul style="margin:6px 0 14px 18px"><li><b>Detaylı panel:</b> ana sayfada dönem seçimi (bugün / 7 gün / 30 gün / bu ay / 90 gün / tümü); ciro, sipariş, ortalama sepet, tahmini brüt kâr, yeni üye, özel sipariş ve iptal oranı — her biri önceki aynı uzunluktaki döneme göre ▲▼ yüzde; günlük ciro grafiği; ödeme yöntemi ve sipariş türü dağılımı; en çok satanlar; şehirler; tıklanabilir yapılacaklar listesi (yeni sipariş, havale, tasarım onayı, özel sipariş ödemesi, kargoya verilecek, kargo sorunu, tükenen ürün, okunmamış mesaj).</li></ul>
       <b style="color:var(--accent)">v7.7 · 10 Aralık 2026</b>
       <ul style="margin:6px 0 14px 18px"><li><b>"Arka Yüzey Kontrolü" düğmesi kaldırıldı</b> (tek seferlik temizlik aracıydı).</li><li><b>⚖ Risk Taraması:</b> Ürünler sayfasındaki düğme tüm ürünleri ad ve açıklamaya göre tarar: 🔴 yüksek (terör/nefret sembolü çağrışımı), 🟠 orta (siyasi/askeri sembol), 🟡 marka/telif (grup, film, oyun, karakter, firma logosu). Seçtiklerinizi tek tıkla gizleyebilir ya da geri yayına alabilirsiniz; gizlenen ürün silinmez, mağazada/Google\u0027da görünmez. Otomatik taramadır, hukuki görüş değildir.</li></ul>
       <b style="color:var(--accent)">v7.6 · 9 Aralık 2026</b>
