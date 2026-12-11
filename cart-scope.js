@@ -123,3 +123,24 @@
 
   startAuthListener();
 })();
+
+/* Bağlantıyla gelen kupon (ör. Dolap paket kartındaki QR: ?kupon=DOLAP10) saklanır, sepette kendiliğinden uygulanır. */
+(function () {
+  'use strict';
+  try {
+    var q = new URLSearchParams(location.search), k = (q.get('kupon') || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 30);
+    if (!k) return;
+    localStorage.setItem('rp_kupon', k);
+    var show = function () {
+      if (!document.body || document.getElementById('rpKuponNote')) return;
+      var d = document.createElement('div');
+      d.id = 'rpKuponNote';
+      d.textContent = '🎁 ' + k + ' kuponun kaydedildi — sepette kendiliğinden uygulanır.';
+      d.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:99999;background:#111;color:#c8a96e;border:1px solid #c8a96e;padding:10px 16px;font:600 14px sans-serif;max-width:92vw;text-align:center;box-shadow:0 4px 20px rgba(0,0,0,.5);cursor:pointer';
+      d.onclick = function () { d.remove(); };
+      document.body.appendChild(d);
+      setTimeout(function () { if (d.parentNode) d.remove(); }, 7000);
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', show); else show();
+  } catch (e) {}
+})();

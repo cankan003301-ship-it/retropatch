@@ -871,7 +871,17 @@ auth.onAuthStateChanged(user => {
   document.getElementById('navHesap').href = user ? 'hesap.html' : 'uye.html';
   loadCart();
   if (user) prefillAddress(user);
+  rpAutoCoupon(user);
 });
+// Bağlantıyla (QR) gelen kupon: giriş yapılmış ve sepette fiziksel ürün varsa bir kez uygulanır
+function rpAutoCoupon(user) {
+  let k = ''; try { k = localStorage.getItem('rp_kupon') || ''; } catch (e) {}
+  const inp = document.getElementById('couponInput');
+  if (!k || !inp || appliedCoupon) return;
+  if (!inp.value) inp.value = k;
+  if (!user) { toast('🎁 ' + k + ' kuponu için giriş yapın, sepette kendiliğinden uygulanır.'); return; }
+  setTimeout(() => { if (!appliedCoupon && hasPhys()) { applyCoupon(); setTimeout(() => { if (appliedCoupon === k) try { localStorage.removeItem('rp_kupon'); } catch (e) {} }, 2500); } }, 1200);
+}
 
 function physItems(){ return cart.filter(i=>!i.digital); }
 function digItems(){ return cart.filter(i=>i.digital); }

@@ -462,7 +462,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     </nav>
     <div class="sidebar-bottom">
       <div style="font-size:11px;color:var(--muted2);margin-bottom:12px;" id="adminEmail"></div>
-      <button onclick="openChangelog()" style="width:100%;margin-bottom:8px;background:transparent;border:1px solid var(--border);color:var(--accent);padding:8px;font-family:'Barlow Condensed',sans-serif;font-weight:600;letter-spacing:1px;cursor:pointer;">&#10024; YENİLİKLER · v7.8</button>
+      <button onclick="openChangelog()" style="width:100%;margin-bottom:8px;background:transparent;border:1px solid var(--border);color:var(--accent);padding:8px;font-family:'Barlow Condensed',sans-serif;font-weight:600;letter-spacing:1px;cursor:pointer;">&#10024; YENİLİKLER · v7.9</button>
       <button class="logout-btn" onclick="doLogout()">ÇIKIŞ YAP</button>
     </div>
   </aside>
@@ -8318,6 +8318,8 @@ function saveMarquee() {
   <div class="modal-box" style="max-width:560px;">
     <div class="modal-hdr"><h3>&#10024; SÜRÜM NOTLARI</h3><button class="modal-x" onclick="closeModal('changelogModal')">&times;</button></div>
     <div class="modal-body" style="max-height:70vh;overflow:auto;font-size:13px;line-height:1.6;">
+      <b style="color:var(--accent)">v7.9 · 11 Aralık 2026</b>
+      <ul style="margin:6px 0 14px 18px"><li><b>Dolap ↔ Site güncel fiyatlarla:</b> pencere açılınca Dolap'taki tüm ilanların güncel fiyatı okunur (eski kayıtlı liste yerine). Eşleştirme önce Dolap ilan numarasıyla, yoksa ürün adıyla yapılır.</li><li><b>Sitede Dolap'tan pahalı olanlar:</b> aynı pencerede ayrı liste; kural seçin (Dolap fiyatına eşitle / %5 ucuz / %10 ucuz, aşağı doğru 5'in katına yuvarlanır), işaretli ürünlerin site fiyatı tek tuşla güncellenir.</li><li><b>Kuponlu bağlantı:</b> sitenin herhangi bir sayfasına <b>?kupon=KOD</b> ile gelen müşterinin kuponu saklanır ve sepette kendiliğinden uygulanır (Dolap paket kartındaki QR bunu kullanır).</li></ul>
       <b style="color:var(--accent)">v7.8 · 11 Aralık 2026</b>
       <ul style="margin:6px 0 14px 18px"><li><b>Detaylı panel:</b> ana sayfada dönem seçimi (bugün / 7 gün / 30 gün / bu ay / 90 gün / tümü); ciro, sipariş, ortalama sepet, tahmini brüt kâr, yeni üye, özel sipariş ve iptal oranı — her biri önceki aynı uzunluktaki döneme göre ▲▼ yüzde; günlük ciro grafiği; ödeme yöntemi ve sipariş türü dağılımı; en çok satanlar; şehirler; tıklanabilir yapılacaklar listesi (yeni sipariş, havale, tasarım onayı, özel sipariş ödemesi, kargoya verilecek, kargo sorunu, tükenen ürün, okunmamış mesaj).</li></ul>
       <b style="color:var(--accent)">v7.7 · 10 Aralık 2026</b>
@@ -8526,7 +8528,22 @@ function saveMarquee() {
         <label>Kargo gideri (₺)<input type="number" id="dcCargo" value="170" oninput="renderDolapCmp()" style="width:100%;background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:7px;"></label>
         <label>Ücretsiz kargo limiti (₺)<input type="number" id="dcFree" value="1500" oninput="renderDolapCmp()" style="width:100%;background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:7px;"></label>
       </div>
+      <div id="dcSrc" style="font-size:12px;color:var(--muted2);margin-bottom:8px;"></div>
       <div id="dcSummary" style="background:var(--bg3);border:1px solid rgba(200,169,110,.25);padding:12px 16px;margin-bottom:12px;font-size:13px;line-height:1.7;"></div>
+      <div id="dcExpBox" style="display:none;background:var(--bg3);border:1px solid rgba(230,57,70,.4);padding:12px 16px;margin-bottom:12px;font-size:13px;line-height:1.6;">
+        <div style="font-family:'Bebas Neue',cursive;letter-spacing:2px;font-size:16px;color:#ff6b6b;">SİTEDE DOLAP'TAN PAHALI OLANLAR <span id="dcExpN"></span></div>
+        <div style="color:var(--muted2);font-size:12px;margin:2px 0 8px;">Müşteri iki yeri karşılaştırınca site kazanmalı. Kurala göre yeni fiyat önerilir (aşağı doğru 5'in katına yuvarlanır); işaretli olanlar uygulanır.</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
+          <select id="dcRule" onchange="renderDcExp()" style="background:var(--bg2);border:1px solid var(--border);color:var(--text);padding:7px 10px;font-size:12px;">
+            <option value="0">Dolap fiyatına eşitle</option>
+            <option value="5" selected>Dolap'tan %5 ucuz</option>
+            <option value="10">Dolap'tan %10 ucuz</option>
+          </select>
+          <label style="font-size:12px;color:var(--muted2);"><input type="checkbox" id="dcExpAll" checked onchange="document.querySelectorAll('.dc-exp-cb').forEach(c=>c.checked=this.checked)"> Tümünü seç</label>
+          <button class="btn btn-accent btn-sm" id="dcExpBtn" onclick="applyDcExp()">&#10003; Seçilenlerin fiyatını güncelle</button>
+        </div>
+        <div style="max-height:260px;overflow:auto;"><table style="width:100%;font-size:12px;border-collapse:collapse;"><thead><tr><th></th><th style="text-align:left;padding:6px;color:var(--accent);">Ürün</th><th style="text-align:left;padding:6px;color:var(--accent);">Dolap</th><th style="text-align:left;padding:6px;color:var(--accent);">Site şimdi</th><th style="text-align:left;padding:6px;color:var(--accent);">Yeni site fiyatı</th></tr></thead><tbody id="dcExpBody"></tbody></table></div>
+      </div>
       <div style="display:flex;gap:8px;margin-bottom:10px;"><button class="btn btn-outline btn-sm" onclick="exportDolapCmp()">⬇ Excel (CSV)</button></div>
       <div style="overflow:auto;"><table style="width:100%;font-size:12px;border-collapse:collapse;"><thead><tr id="dcHead"></tr></thead><tbody id="dcBody"></tbody></table></div>
       <div style="font-size:11px;color:var(--muted2);margin-top:10px;line-height:1.6;">Kargo müşteriden alındığı için (limit altı) maliyet sayılmaz; limit üstünde kargo gideri senden çıkar. Dolap'ta kargo kuralı: 250 TL altı alıcı, 250–399,99 TL paylaşımlı (29,99 TL), 400 TL ve üzeri satıcı (50,99 TL). Ürün maliyetini girmezsen sonuç "net kazanç" olarak gösterilir.</div>
@@ -8534,32 +8551,44 @@ function saveMarquee() {
   </div>
 </div>
 <script>
-let _dcRows = [], _dcDolap = null;
+let _dcRows = [], _dcDolap = null, _dcLive = '', _dcExp = [];
 function dcNorm(n) { return (n || '').toLocaleLowerCase('tr').replace(/[ıİ]/g,'i').replace(/ğ/g,'g').replace(/ü/g,'u').replace(/ş/g,'s').replace(/ö/g,'o').replace(/ç/g,'c').replace(/\(\d+\)/g,'').replace(/nakışlı|nakış|patch|yama|bayrağı|bayragi|bayrak|arması|armasi|set/g,'').replace(/[^a-z0-9]/g,''); }
-async function openDolapCmp() {
+async function openDolapCmp(force) {
   openModal('dolapCmpModal');
-  if (!_dcDolap) {
-    try { _dcDolap = await (await fetch('/products-import.json?v=' + Date.now())).json(); }
-    catch (e) { toast('Dolap listesi okunamadı: ' + e.message, 'err'); _dcDolap = []; }
+  const src = document.getElementById('dcSrc');
+  if (!_dcDolap || force) {
+    if (src) src.innerHTML = '⏳ Dolap\'taki güncel fiyatlar okunuyor…';
+    try {
+      const u = firebase.auth().currentUser; if (!u) throw new Error('Admin girişi gerekli');
+      const r = await fetch('/api/track?dolap=prices', { headers: { Authorization: 'Bearer ' + await u.getIdToken() } });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.rows || !j.rows.length) throw new Error(j.error || ('Sunucu hatası ' + r.status));
+      _dcDolap = j.rows.map(x => ({ name: x.title, price: x.price, dolapId: x.id }));
+      _dcLive = '✓ Dolap\'tan güncel fiyatlar: <b>' + j.rows.length + '</b> ilan (' + new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }) + ')';
+    } catch (e) {
+      try { _dcDolap = await (await fetch('/products-import.json?v=' + Date.now())).json(); } catch (e2) { _dcDolap = []; }
+      _dcLive = '⚠ Güncel Dolap fiyatları alınamadı (' + String(e.message).replace(/[<>&]/g, '') + '); eski kayıtlı liste kullanılıyor, fiyatlar güncel olmayabilir.';
+    }
   }
+  if (src) src.innerHTML = _dcLive + ' <a href="#" onclick="openDolapCmp(true);return false" style="color:var(--accent);margin-left:6px;">🔄 Yenile</a>';
   renderDolapCmp();
 }
 function renderDolapCmp() {
   const g = id => parseFloat(document.getElementById(id).value) || 0;
   const cost = g('dcCost'), dol = g('dcDolap') / 100, pos = g('dcPos') / 100, disc = g('dcDisc') / 100, cargo = g('dcCargo'), free = g('dcFree');
-  const map = new Map();
-  (_dcDolap || []).forEach(d => { const k = dcNorm(d.name); if (k && !map.has(k)) map.set(k, d); });
+  const map = new Map(), byId = new Map();
+  (_dcDolap || []).forEach(d => { const k = dcNorm(d.name); if (k && !map.has(k)) map.set(k, d); if (d.dolapId) byId.set(String(d.dolapId), d); });
   const dolShip = p => p < 250 ? 0 : p < 400 ? 29.99 : 50.99;
   const rows = [];
   (allProducts || []).forEach(p => {
     const ps = parseFloat(p.price) || 0;
-    const d = map.get(dcNorm(p.name));
+    const d = (p.dolapId && byId.get(String(p.dolapId))) || map.get(dcNorm(p.name));
     const pd = d ? Number(d.price) : null;
     const extra = ps >= free && free > 0 ? cargo : 0;
     const siteReg = ps * (1 - pos) - cost - extra;
     const siteNew = ps * (1 - disc) * (1 - pos) - cost - extra;
     const dolNet = pd == null ? null : pd * (1 - dol) - dolShip(pd) - cost;
-    rows.push({ name: p.name, pd, ps, dolNet, siteReg, siteNew });
+    rows.push({ id: p.id, name: p.name, pd, ps, dolNet, siteReg, siteNew });
   });
   rows.sort((a, b) => (a.siteNew - b.siteNew));
   _dcRows = rows;
@@ -8579,6 +8608,40 @@ function renderDolapCmp() {
     const col = v => v == null ? '' : v < 0 ? '#e63946' : '#4ade80';
     return '<tr>' + td(String(r.name).replace(/[<>&]/g, ''), '') + td(r.pd == null ? '—' : fm(r.pd)) + td(fm(r.ps)) + td(r.dolNet == null ? '—' : fm(r.dolNet), col(r.dolNet)) + td(fm(r.siteReg), col(r.siteReg)) + td(fm(r.siteNew), col(r.siteNew)) + td(best) + '</tr>';
   }).join('');
+  renderDcExp();
+}
+function dcNewPrice(pd) {
+  const k = parseFloat((document.getElementById('dcRule') || {}).value) || 0;
+  return Math.max(5, Math.floor(pd * (1 - k / 100) / 5) * 5);
+}
+function renderDcExp() {
+  _dcExp = (_dcRows || []).filter(r => r.pd != null && r.pd > 0 && r.ps > r.pd).sort((a, b) => (b.ps - b.pd) - (a.ps - a.pd));
+  const box = document.getElementById('dcExpBox'); if (!box) return;
+  box.style.display = _dcExp.length ? '' : 'none';
+  document.getElementById('dcExpN').textContent = '(' + _dcExp.length + ')';
+  const td = v => `<td style="padding:5px 6px;border-bottom:1px solid var(--border);">${v}</td>`;
+  document.getElementById('dcExpBody').innerHTML = _dcExp.map((r, i) => '<tr>' + td(`<input type="checkbox" class="dc-exp-cb" data-i="${i}" checked>`) + td(String(r.name).replace(/[<>&]/g, '')) + td('₺' + r.pd) + td('<s style="color:var(--muted2)">₺' + r.ps + '</s>') + td('<b style="color:#4ade80">₺' + dcNewPrice(r.pd) + '</b>') + '</tr>').join('');
+  const all = document.getElementById('dcExpAll'); if (all) all.checked = true;
+}
+async function applyDcExp() {
+  const sel = [...document.querySelectorAll('.dc-exp-cb')].filter(c => c.checked).map(c => _dcExp[+c.dataset.i]).filter(Boolean);
+  if (!sel.length) { toast('Ürün seçilmedi', 'err'); return; }
+  const ch = sel.map(r => ({ r, np: dcNewPrice(r.pd) })).filter(x => x.np < x.r.ps);
+  if (!ch.length) { toast('Değişecek fiyat yok', 'ok'); return; }
+  if (!confirm(ch.length + ' ürünün site fiyatı düşürülecek (Dolap fiyatına göre). Devam edilsin mi?\n\n' + ch.slice(0, 8).map(x => x.r.name + ': ₺' + x.r.ps + ' → ₺' + x.np).join('\n') + (ch.length > 8 ? '\n…' : ''))) return;
+  const btn = document.getElementById('dcExpBtn'); btn.disabled = true;
+  let ok = 0, fail = 0;
+  for (let i = 0; i < ch.length; i += 400) {
+    const batch = db.batch();
+    ch.slice(i, i + 400).forEach(x => batch.update(db.collection('products').doc(x.r.id), { price: x.np }));
+    try { await batch.commit(); ok += Math.min(400, ch.length - i); } catch (e) { fail += Math.min(400, ch.length - i); toast('Kaydedilemedi: ' + e.message, 'err'); }
+  }
+  btn.disabled = false;
+  const okIds = new Map(ch.map(x => [x.r.id, x.np]));
+  if (ok) (allProducts || []).forEach(p => { if (okIds.has(p.id)) p.price = okIds.get(p.id); });
+  toast('✓ ' + ok + ' ürünün fiyatı güncellendi' + (fail ? ' · ' + fail + ' hata' : ''), ok ? 'ok' : 'err');
+  if (typeof renderProducts === 'function') renderProducts();
+  renderDolapCmp();
 }
 function exportDolapCmp() {
   const r2 = v => v == null ? '' : Math.round(v * 100) / 100;

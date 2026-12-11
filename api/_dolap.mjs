@@ -55,6 +55,7 @@ export async function dolapFetch(req, res) {
     if (!m) return res.status(401).json({ error: 'Giriş gerekli' });
     let u; try { u = await fb().auth.verifyIdToken(m[1]); } catch (e) { return res.status(401).json({ error: 'Oturum doğrulanamadı' }); }
     if (!ADMIN_EMAILS.includes(u.email)) return res.status(403).json({ error: 'Yetkisiz' });
+    if (req.query.dolap === 'prices') return dolapPrices(res);
 
     const limit = Math.max(1, Math.min(60, parseInt(req.query.limit, 10) || 30));
     let list;
@@ -77,4 +78,36 @@ export async function dolapFetch(req, res) {
     }));
     res.status(200).json({ rows, total: rows.length, withDesc: list.filter(p => p.desc).length });
   } catch (e) { console.error('[dolap]', e); res.status(500).json({ error: 'Sunucu hatası' }); }
+}
+
+// Admin: Dolap'taki tüm ilanların güncel fiyatı (Dolap arama API'si, mağaza sahibi 21662607).
+// GET /api/track?dolap=prices → { rows: [{ id, title, price }], total }
+const OWNER_ID = 21662607;
+async function dolapPage(order, page) {
+  const r = await fetch(`https://dolap.com/api/dolap/search?order=${order}&ownerId=${OWNER_ID}&page=${page}`,
+    { headers: { 'User-Agent': UA, Accept: 'application/json', 'Accept-Language': 'tr-TR,tr;q=0.9' }, signal: AbortSignal.timeout(6000) });
+  if (!r.ok) throw new Error('Dolap ' + r.status);
+  return r.json();
+}
+async function dolapPrices(res) {
+  const map = new Map();
+  const add = j => (j && j.products || []).forEach(p => {
+    const price = parseInt(String(p.price || '').replace(/\./g, ''), 10);
+    if (p.id && price > 0) map.set(String(p.id), { id: String(p.id), title: String(p.title || '').trim(), price });
+  });
+  let first;
+  try { first = await dolapPage('NEWEST', 0); }
+  catch (e) { return res.status(502).json({ error: 'Dolap fiyatları alınamadı (' + e.message + ')' }); }
+  add(first);
+  const pg = first.pagingModel || {}, pages = Math.min(20, pg.totalPages || 1), total = pg.totalCount || 0;
+  const t0 = Date.now();
+  // Tek sıralama bazen tüm ilanları vermiyor: NEWEST eksik kalırsa fiyata göre iki sıralamayla tamamla
+  for (const order of ['NEWEST', 'PRICE_ASC', 'PRICE_DESC']) {
+    if (total && map.size >= total) break;
+    if (Date.now() - t0 > 7000) break;
+    const list = []; for (let i = order === 'NEWEST' ? 1 : 0; i < pages; i++) list.push(i);
+    await Promise.all(list.map(i => dolapPage(order, i).then(add).catch(() => {})));
+  }
+  const rows = [...map.values()].filter(r => !/^özel ilan$/i.test(r.title));
+  res.status(200).json({ rows, total: rows.length, dolapTotal: total });
 }
