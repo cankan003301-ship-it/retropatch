@@ -872,6 +872,7 @@ auth.onAuthStateChanged(user => {
   loadCart();
   if (user) prefillAddress(user);
   rpAutoCoupon(user);
+  setTimeout(rpRefAuto, 700); setTimeout(rpRefAuto, 2500);
 });
 // Bağlantıyla (QR) gelen kupon: giriş yapılmış ve sepette fiziksel ürün varsa bir kez uygulanır
 function rpAutoCoupon(user) {
@@ -881,6 +882,14 @@ function rpAutoCoupon(user) {
   if (!inp.value) inp.value = k;
   if (!user) { toast('🎁 ' + k + ' kuponu için giriş yapın, sepette kendiliğinden uygulanır.'); return; }
   setTimeout(() => { if (!appliedCoupon && hasPhys()) { applyCoupon(); setTimeout(() => { if (appliedCoupon === k) try { localStorage.removeItem('rp_kupon'); } catch (e) {} }, 2500); } }, 1200);
+}
+// Davet linkiyle gelen (?ref=DAVET-XXXXX) üyeye kodu sepette otomatik uygula
+function rpRefAuto() {
+  let code = ''; try { code = localStorage.getItem('rp_ref') || ''; } catch (e) {}
+  if (!/^DAVET-[A-Z0-9]{5}$/.test(code) || appliedCoupon || !hasPhys()) return;
+  if (!currentUser) { try { if (!sessionStorage.getItem('rp_ref_hint')) { sessionStorage.setItem('rp_ref_hint', '1'); toast('🎁 Davet indiriminizi kullanmak için giriş yapın.'); } } catch (e) {} return; }
+  const inp = document.getElementById('couponInput'); if (!inp || inp.value.trim()) return;
+  inp.value = code; window._rpRefQuiet = true; applyCoupon();
 }
 
 function physItems(){ return cart.filter(i=>!i.digital); }
@@ -1260,30 +1269,41 @@ function applyCoupon() {
   if (!code) return;
   if (!hasPhys()) { toast('Kupon yalnızca fiziksel ürünlerde geçerli!', true); return; }
   if (!firebase.auth().currentUser) { toast('Kupon kullanmak için lütfen giriş yapın.', true); return; }
-  db.collection('coupons').doc(code).get().then(doc => {
-    if (!doc.exists) { toast('Geçersiz kupon kodu!', true); return; }
+  const _q = window._rpRefQuiet; window._rpRefQuiet = false;
+  const ctoast = (m, e) => { if (e && _q) { try { localStorage.removeItem('rp_ref'); } catch (x) {} return; } toast(m, e); };
+  db.collection('coupons').doc(code).get().then(async doc => {
+    if (!doc.exists) { ctoast('Geçersiz kupon kodu!', true); return; }
     const c = doc.data();
     const now = new Date();
     // Aktif/pasif kontrolü
-    if (c.active === false) { toast('Bu kupon aktif değil!', true); return; }
+    if (c.active === false) { ctoast('Bu kupon aktif değil!', true); return; }
     // Son kullanma tarihi kontrolü
-    if (c.expiry && new Date(c.expiry) < now) { toast('Bu kuponun süresi dolmuş!', true); return; }
+    if (c.expiry && new Date(c.expiry) < now) { ctoast('Bu kuponun süresi dolmuş!', true); return; }
     // Kullanım limiti kontrolü
-    if (c.limit && c.used >= c.limit) { toast('Bu kupon tükenmiş!', true); return; }
+    if (c.limit && c.used >= c.limit) { ctoast('Bu kupon tükenmiş!', true); return; }
+    // Davet kodu: kendi kodu olamaz, yalnızca ilk siparişte geçerli
+    if (c.referral === true) {
+      const uid = firebase.auth().currentUser.uid;
+      if (c.refOwner === uid) { ctoast('Kendi davet kodunuzu kullanamazsınız 🙂', true); return; }
+      try {
+        const os = await db.collection('orders').where('userId', '==', uid).limit(30).get();
+        if (os.docs.some(d => !/iptal/i.test(String(d.data().status || '')))) { ctoast('Davet kodu yalnızca ilk siparişte geçerli.', true); return; }
+      } catch (e) {}
+    }
     // Minimum sepet tutarı kontrolü
     const subtotal = physSubtotal();
-    if (c.minCart && subtotal < c.minCart) { toast(`Minimum sepet tutarı ₺${c.minCart}!`, true); return; }
+    if (c.minCart && subtotal < c.minCart) { ctoast(`Minimum sepet tutarı ₺${c.minCart}!`, true); return; }
     if (c.type === 'freeship') {
       discountAmount = 0;
     } else if (RP_ITEM_CAMP(c.type)) {
       const d = rpXpayDisc(c, physItems());
-      if (d <= 0) { toast('Bu kampanya için sepette en az ' + c.buy + ' adet ürün olmalı.', true); return; }
+      if (d <= 0) { ctoast('Bu kampanya için sepette en az ' + c.buy + ' adet ürün olmalı.', true); return; }
       discountAmount = Math.min(subtotal, d);
     } else discountAmount = Math.min(subtotal, c.type==='percent' ? Math.round(subtotal*c.value/100) : c.value);
     appliedCoupon = code; appliedCouponData = c;
     updateSummary();
-    toast(c.type === 'freeship' ? '✓ Ücretsiz kargo uygulandı!' : '✓ Kupon uygulandı! -₺'+discountAmount+' indirim');
-  }).catch(e=>toast(e && e.code==='permission-denied' ? 'Kupon kullanmak için lütfen giriş yapın.' : 'Kupon kontrol edilemedi.', true));
+    ctoast(c.type === 'freeship' ? '✓ Ücretsiz kargo uygulandı!' : '✓ Kupon uygulandı! -₺'+discountAmount+' indirim');
+  }).catch(e=>ctoast(e && e.code==='permission-denied' ? 'Kupon kullanmak için lütfen giriş yapın.' : 'Kupon kontrol edilemedi.', true));
 }
 
 function copyIBAN() {
@@ -1366,7 +1386,7 @@ async function startCardPayment(group, btn) {
   if (window.self !== window.top) { try { window.top.location.href = location.href; return; } catch (e) {} }
   history.replaceState(null, '', location.pathname);
   if (st === 'ok') {
-    localStorage.removeItem('retropatch_cart'); cart = []; if (window.rpCartSync) window.rpCartSync();
+    localStorage.removeItem('retropatch_cart'); try { if (/^DAVET-/.test(appliedCoupon)) localStorage.removeItem('rp_ref'); } catch (e) {} cart = []; if (window.rpCartSync) window.rpCartSync();
     window.addEventListener('load', () => {
       document.getElementById('cartWrap').style.display = 'none';
       document.getElementById('successWrap').style.display = 'block';
@@ -1585,7 +1605,7 @@ async function doCheckout() {
     b2.commit().catch(() => {});
   }
 
-  localStorage.removeItem('retropatch_cart');
+  localStorage.removeItem('retropatch_cart'); try { if (/^DAVET-/.test(appliedCoupon)) localStorage.removeItem('rp_ref'); } catch (e) {}
   cart = []; if (window.rpCartSync) window.rpCartSync();
   document.getElementById('cartWrap').style.display='none';
   document.getElementById('successWrap').style.display='block';
@@ -2633,5 +2653,6 @@ function rpFaqToggle(el) {
 })();
 </script>
 <!-- Cloudflare Web Analytics (çerezsiz) --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "14c23656d1214fc7905bfca9930cf2ff"}'></script><!-- End Cloudflare Web Analytics -->
+<script>(function(){try{var r=new URLSearchParams(location.search).get('ref');if(r&&/^DAVET-[A-Z0-9]{5}$/i.test(r)){r=r.toUpperCase();var had=localStorage.getItem('rp_ref')===r;localStorage.setItem('rp_ref',r);if(!had&&!/sepet\.html/.test(location.pathname)){var show=function(){var d=document.createElement('div');d.setAttribute('role','status');d.style.cssText='position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:99999;background:#141414;border:1px solid #c8a96e;color:#e8e8e8;padding:14px 18px;max-width:min(92vw,460px);font:14px/1.5 Barlow,Arial,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.6)';d.innerHTML='🎁 <b style="color:#c8a96e">Arkadaşınız sizi davet etti!</b><br>İlk siparişinizde davet indiriminiz sepette otomatik uygulanır (üye girişi gerekir).';d.onclick=function(){d.remove()};document.body.appendChild(d);setTimeout(function(){d.remove()},9000)};if(document.body)show();else addEventListener('DOMContentLoaded',show);}}}catch(e){}})();</script>
 </body>
 </html>

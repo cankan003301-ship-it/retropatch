@@ -34,6 +34,17 @@
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
   <style>
     :root{--bg:#0a0a0a;--bg2:#111;--bg3:#1a1a1a;--border:#2a2a2a;--accent:#c8a96e;--accent2:#e63946;--text:#e8e8e8;--muted:#888;--card:#141414;}
+
+    .rv-wrap{max-width:1280px;margin:0 auto;padding:34px 40px 0}
+    .rv-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font:700 13px 'Barlow Condensed',sans-serif;letter-spacing:2.5px;color:var(--muted)}
+    .rv-h button{background:none;border:0;color:var(--muted);font-size:12px;cursor:pointer;text-decoration:underline;font-family:inherit}
+    .rv-row{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory;scrollbar-width:thin}
+    .rv-it{flex:0 0 140px;scroll-snap-align:start;text-decoration:none;color:var(--text);background:var(--card);border:1px solid var(--border);overflow:hidden;transition:border-color .2s}
+    .rv-it:hover{border-color:var(--accent)}
+    .rv-it img,.rv-ni{width:100%;aspect-ratio:1;object-fit:cover;display:flex;align-items:center;justify-content:center;background:#1a1a1a;font-size:30px}
+    .rv-it b{display:block;font-size:12px;font-weight:600;padding:8px 10px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .rv-it span{display:block;padding:2px 10px 9px;color:var(--accent);font-size:13px;font-weight:700}
+    @media(max-width:640px){.rv-wrap{padding:24px 16px 0}.rv-it{flex-basis:118px}}
     *{margin:0;padding:0;box-sizing:border-box;}html{scroll-behavior:smooth;}
     body{background:var(--bg);color:var(--text);font-family:'Barlow',sans-serif;overflow-x:hidden;}
     ::-webkit-scrollbar{width:4px;}::-webkit-scrollbar-track{background:var(--bg);}::-webkit-scrollbar-thumb{background:var(--border);}
@@ -567,6 +578,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 </div>
 <div class="filter-overlay" id="filterOverlay" onclick="toggleFilterDrawer()"></div>
 
+<div class="rv-wrap" id="rvBox" style="display:none"></div>
 <div class="products-wrap">
   <div class="products-grid" id="productsGrid">
     <div class="empty-state"><div>YÜKLENİYOR...</div></div>
@@ -700,6 +712,7 @@ let _pendingModal = location.hash.startsWith('#prod-') ? location.hash.replace('
 loadURLParams();
 db.collection('products').onSnapshot(snap => {
   allProducts = snap.docs.map(d => ({id:d.id,...d.data()})).filter(p => p.hidden !== true && p.active !== false);
+  try{setTimeout(rpRecentRender,0);}catch(e){}
   window.allProducts = allProducts;
   document.dispatchEvent(new Event('srProductsReady'));
   buildFilters();
@@ -984,7 +997,7 @@ function renderGrid() {
 function openModal(id) {
   const p = allProducts.find(x=>x.id===id);
   if (!p) return;
-  currentProduct = p;
+  currentProduct = p; rpRecentSave(p); setTimeout(rpRecentRender,400);
   document.getElementById('modalCat').textContent = p.cat||'';
   document.getElementById('modalName').textContent = p.name||'';
   document.getElementById('modalDesc').textContent = p.desc||'';
@@ -1662,5 +1675,25 @@ window.addEventListener('resize', () => { if (window.innerWidth > 768) closeMobi
 <script src="duyuru.js"></script>
 <script src="urun-ek.js"></script>
 <!-- Cloudflare Web Analytics (çerezsiz) --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "14c23656d1214fc7905bfca9930cf2ff"}'></script><!-- End Cloudflare Web Analytics -->
+
+<script>
+// ── Son baktığınız ürünler (rp_recent: ürün sayfası + ürün penceresi) ──
+function rpRecentSave(p){try{if(!p||!p.id)return;var R=JSON.parse(localStorage.getItem('rp_recent')||'[]').filter(function(x){return x&&x.id!==p.id});R.unshift({id:p.id,name:String(p.name||'').slice(0,80),image:p.image||'',price:p.price||'',t:Date.now()});localStorage.setItem('rp_recent',JSON.stringify(R.slice(0,12)));}catch(e){}}
+function rpRecentRender(){
+  var box=document.getElementById('rvBox');if(!box)return;
+  var a=[];try{a=JSON.parse(localStorage.getItem('rp_recent')||'[]').filter(function(x){return x&&x.id});}catch(e){}
+  var P=(typeof allProducts!=='undefined'&&allProducts&&allProducts.length)?allProducts:null;
+  if(P){a=a.map(function(x){var p=P.find(function(q){return q.id===x.id});return p?{id:p.id,name:p.name,image:p.image,price:p.price}:null}).filter(Boolean);}
+  if(!a.length){box.style.display='none';box.innerHTML='';return;}
+  var e=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+  var sl=function(s){var m={'ç':'c','ğ':'g','ı':'i','ö':'o','ş':'s','ü':'u','â':'a','î':'i','û':'u'};return (String(s||'').toLocaleLowerCase('tr').replace(/[çğıöşüâîû]/g,function(c){return m[c]||c}).normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,80))||'urun'};
+  box.style.display='';
+  box.innerHTML='<div class="rv-h"><span>👀 SON BAKTIKLARINIZ</span><button type="button" onclick="try{localStorage.removeItem(\'rp_recent\')}catch(e){};rpRecentRender()">Temizle</button></div><div class="rv-row">'+a.slice(0,12).map(function(p){
+    return '<a class="rv-it" href="/urun/'+sl(p.name)+'-'+e(p.id)+'" onclick="return rpRecentOpen(\''+e(p.id)+'\')">'+(p.image?'<img src="'+e(typeof rpIk==='function'?rpIk(p.image,280):p.image)+'" alt="" loading="lazy">':'<div class="rv-ni">🏷</div>')+'<b>'+e(p.name)+'</b>'+(p.price?'<span>₺'+e(p.price)+'</span>':'')+'</a>'}).join('')+'</div>';
+}
+function rpRecentOpen(id){try{if(typeof allProducts!=='undefined'&&allProducts.find(function(x){return x.id===id})&&typeof openModal==='function'){openModal(id);return false;}}catch(e){}return true;}
+window.addEventListener('pageshow',rpRecentRender);
+</script>
+<script>(function(){try{var r=new URLSearchParams(location.search).get('ref');if(r&&/^DAVET-[A-Z0-9]{5}$/i.test(r)){r=r.toUpperCase();var had=localStorage.getItem('rp_ref')===r;localStorage.setItem('rp_ref',r);if(!had&&!/sepet\.html/.test(location.pathname)){var show=function(){var d=document.createElement('div');d.setAttribute('role','status');d.style.cssText='position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:99999;background:#141414;border:1px solid #c8a96e;color:#e8e8e8;padding:14px 18px;max-width:min(92vw,460px);font:14px/1.5 Barlow,Arial,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.6)';d.innerHTML='🎁 <b style="color:#c8a96e">Arkadaşınız sizi davet etti!</b><br>İlk siparişinizde davet indiriminiz sepette otomatik uygulanır (üye girişi gerekir).';d.onclick=function(){d.remove()};document.body.appendChild(d);setTimeout(function(){d.remove()},9000)};if(document.body)show();else addEventListener('DOMContentLoaded',show);}}}catch(e){}})();</script>
 </body>
 </html>

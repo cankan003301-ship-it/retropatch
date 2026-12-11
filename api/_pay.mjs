@@ -1,6 +1,7 @@
 // api/_pay.js — Kart ödemesi ortak mantığı (PayTR + NestPay tabanlı banka sanal POS)
 // Gizli anahtarlar yalnızca Firestore "payment_secrets" koleksiyonunda (kurallarla sadece admin okuyabilir) tutulur
 // ve bu dosya yalnızca sunucuda çalışır; tarayıcıya hiçbir zaman gönderilmez.
+import { refCouponOk } from './_ref.mjs';
 import crypto from 'node:crypto';
 
 export class HttpError extends Error {
@@ -95,12 +96,13 @@ async function couponIsFreeShip(db, code, sub) {
   return true;
 }
 
-async function couponMaxDiscount(db, code, sub, items) {
+async function couponMaxDiscount(db, code, sub, items, uid, exceptIds) {
   if (!code) return 0;
   const doc = await db.collection('coupons').doc(String(code)).get();
   if (!doc.exists) return 0;
   const c = doc.data();
   if (c.active === false) return 0;
+  if (c.referral === true && !(await refCouponOk(db, c, uid, exceptIds || []))) return 0;   // davet kodu: kendi kodu değil + ilk sipariş
   if (c.expiry && new Date(c.expiry + 'T23:59:59') < new Date()) return 0;
   // Sipariş verildiği an kupon sayacı zaten artmış olabilir; "tükendi" kontrolü client'ta yapıldı, burada yalnızca değer sınırı doğrulanır.
   if (c.minCart && sub < Number(c.minCart)) return 0;
@@ -168,7 +170,7 @@ export async function prepareGroup(db, group, uid) {
     const expCargo = ((c.limit > 0 && sub >= c.limit) || await couponIsFreeShip(db, d.coupon, sub)) ? 0 : c.price;
     const cargoPrice = Number((d.cargo && d.cargo.price) != null ? d.cargo.price : d.cargoPrice) || 0;
     if (cargoPrice < expCargo - 0.01) throw new HttpError(400, 'Kargo ücreti doğrulanamadı');
-    const maxDisc = await couponMaxDiscount(db, d.coupon, sub, items);
+    const maxDisc = await couponMaxDiscount(db, d.coupon, sub, items, d.userId, orders.map(x => x.id));
     const disc = Number(d.discount) || 0;
     if (disc > maxDisc + 0.01) throw new HttpError(400, 'İndirim doğrulanamadı');
     if (Math.abs(Number(d.total) - r2(sub + cargoPrice - disc)) > 0.01) throw new HttpError(400, 'Toplam tutarsız');
