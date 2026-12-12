@@ -462,7 +462,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     </nav>
     <div class="sidebar-bottom">
       <div style="font-size:11px;color:var(--muted2);margin-bottom:12px;" id="adminEmail"></div>
-      <button onclick="openChangelog()" style="width:100%;margin-bottom:8px;background:transparent;border:1px solid var(--border);color:var(--accent);padding:8px;font-family:'Barlow Condensed',sans-serif;font-weight:600;letter-spacing:1px;cursor:pointer;">&#10024; YENİLİKLER · v7.9</button>
+      <button onclick="openChangelog()" style="width:100%;margin-bottom:8px;background:transparent;border:1px solid var(--border);color:var(--accent);padding:8px;font-family:'Barlow Condensed',sans-serif;font-weight:600;letter-spacing:1px;cursor:pointer;">&#10024; YENİLİKLER · v8.0</button>
       <button class="logout-btn" onclick="doLogout()">ÇIKIŞ YAP</button>
     </div>
   </aside>
@@ -1629,7 +1629,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       <!-- SLIDER -->
       <div style="background:var(--bg2);border:1px solid var(--border);padding:28px;margin-bottom:24px;">
         <div style="font-family:'Bebas Neue',cursive;font-size:20px;letter-spacing:2px;color:var(--accent);margin-bottom:6px;"><svg class=ic data-n=image><use href=#i-image></use></svg> ANASAYFA SLAYT YÖNETİMİ</div>
-        <div style="font-size:12px;color:var(--muted2);margin-bottom:20px;">Slaytları ekle, sil veya sırasını değiştir.</div>
+        <div style="font-size:12px;color:var(--muted2);margin-bottom:10px;">Slaytları ekle, sil veya sırasını değiştir.</div>
+        <label style="display:flex;gap:8px;align-items:center;font-size:12px;margin-bottom:20px;cursor:pointer;"><input type="checkbox" id="autoSlideToggle" style="width:auto;" onchange="autoSlideSave(this.checked)" checked> <span><b>Kampanya açınca otomatik slayt oluştur</b> — herkese açık / otomatik kupon ya da geri sayım kampanyası kaydedilince anasayfaya en başa slayt eklenir, kampanya kapanınca ya da süresi bitince slayt da kapanır. Slaytı elle düzenlerseniz yazılarınız korunur.</span></label>
 
         <!-- Mevcut slaytlar -->
         <div id="slidesList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:20px;"></div>
@@ -3399,7 +3400,7 @@ function saveCampaign() {
     btnLink: document.getElementById('cmpLink').value.trim()
   };
   if (d.active && (!d.title || !d.endsAt)) { toast('Başlık ve bitiş zamanı gerekli', 'err'); return; }
-  db.collection('settings').doc('campaign').set(d).then(() => toast('Kampanya kaydedildi ✓', 'ok')).catch(e => toast('Kaydedilemedi: ' + e.message, 'err'));
+  db.collection('settings').doc('campaign').set(d).then(() => { toast('Kampanya kaydedildi ✓', 'ok'); syncAutoSlide('countdown', d.active ? { title: d.title, desc: 'Kampanya ' + new Date(d.endsAt).toLocaleString('tr-TR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) + '\'de bitiyor. Kaçırmayın!', tag: 'SÜRELİ KAMPANYA', btnText: d.btnText || 'Alışverişe Başla', btnLink: d.btnLink || 'urunler.html', endDate: new Date(d.endsAt + 3 * 3600e3).toISOString().slice(0, 10) } : null); }).catch(e => toast('Kaydedilemedi: ' + e.message, 'err'));
 }
 function loadCampaign() {
   db.collection('settings').doc('campaign').get().then(s => {
@@ -4727,10 +4728,74 @@ function saveContact() {
   }, { merge: true }).then(() => toast('İletişim bilgileri kaydedildi', 'ok'));
 }
 
+
+// ============ KAMPANYA → OTOMATİK ANASAYFA SLAYTI ============
+// Herkese açık/otomatik kupon ya da geri sayım kampanyası kaydedilince anasayfaya slayt (autoKey: 'coupon:KOD' | 'countdown').
+const AUTO_SLIDE_BG = [
+  ['https://ik.imagekit.io/qqsmrt6nv/slides/slayt-havale-masaustu_nijJS33ab.jpg', 'https://ik.imagekit.io/qqsmrt6nv/slides/slayt-havale-telefon_3wDnTCGPo.jpg'],
+  ['https://ik.imagekit.io/qqsmrt6nv/slides/slayt-ozel-arma-masaustu_xXRG8pT48.jpg', 'https://ik.imagekit.io/qqsmrt6nv/slides/slayt-ozel-arma-telefon_yc8W2lVrK.jpg'],
+  ['https://ik.imagekit.io/qqsmrt6nv/slides/slayt-toplu-masaustu_YGLAbuz9o.jpg', 'https://ik.imagekit.io/qqsmrt6nv/slides/slayt-toplu-telefon_JyFrF9SZf.jpg']
+];
+let _autoSlideOn = null;
+async function autoSlideOn() {
+  if (_autoSlideOn !== null) return _autoSlideOn;
+  try { const d = (await db.collection('settings').doc('slides').get()).data() || {}; _autoSlideOn = d.autoCampaign !== false; } catch (e) { _autoSlideOn = true; }
+  const t = document.getElementById('autoSlideToggle'); if (t) t.checked = _autoSlideOn;
+  return _autoSlideOn;
+}
+function autoSlideSave(on) {
+  _autoSlideOn = !!on;
+  db.collection('settings').doc('slides').set({ autoCampaign: !!on }, { merge: true })
+    .then(() => toast(on ? 'Kampanyalara otomatik slayt açık ✓' : 'Otomatik kampanya slaytı kapalı', 'ok')).catch(e => toast('Kaydedilemedi: ' + e.message, 'err'));
+}
+function couponSlideText(code, c) {
+  const v = Number(c.value) || 0, money = n => '₺' + Number(n).toLocaleString('tr-TR');
+  let title;
+  if (c.type === 'percent') title = `TÜM YAMALARDA %${v} İNDİRİM`;
+  else if (c.type === 'fixed') title = `SEPETTE ${money(v)} İNDİRİM`;
+  else if (c.type === 'xpay') title = `${c.buy} AL ${c.pay} ÖDE`;
+  else if (c.type === 'nthpct') title = `${c.buy}. ÜRÜNE %${v} İNDİRİM`;
+  else if (c.type === 'freeship') title = 'KARGO BEDAVA';
+  else title = 'KAMPANYA BAŞLADI';
+  const bits = [];
+  bits.push(c.auto ? 'İndirim sepette kendiliğinden uygulanır.' : `Sepette ${code} kodunu kullanın.`);
+  if (c.minCart) bits.push(`${money(c.minCart)} ve üzeri alışverişlerde geçerli.`);
+  if (c.expiry) bits.push(`Son gün: ${c.expiry.split('-').reverse().join('.')}.`);
+  return { title, desc: bits.join(' '), tag: 'KAMPANYA', btnText: 'Alışverişe Başla', btnLink: 'urunler.html', endDate: c.expiry || '' };
+}
+function syncCouponSlide(code, c) {
+  const live = c && c.active !== false && (c.public === true || c.auto === true) && c.referral !== true && !c.refReward;
+  return syncAutoSlide('coupon:' + code, live ? couponSlideText(code, c) : null);
+}
+async function syncAutoSlide(key, info) {
+  try {
+    const FV = firebase.firestore.FieldValue;
+    const q = await db.collection('slides').where('autoKey', '==', key).limit(1).get();
+    const ex = q.empty ? null : q.docs[0];
+    if (!info) { if (ex && ex.data().active !== false) { await ex.ref.update({ active: false }); toast('Kampanya slaytı kapatıldı', 'ok'); } return; }
+    if (!(await autoSlideOn())) return;
+    const text = { title: info.title, desc: info.desc, subtitle: info.desc, name: info.desc, tag: info.tag, btn1Text: info.btnText, btn1Link: info.btnLink, link: info.btnLink };
+    if (ex) {
+      const upd = { active: true, endDate: info.endDate || FV.delete() };
+      if (!ex.data().autoLocked) Object.assign(upd, text);
+      await ex.ref.update(upd);
+      toast('Anasayfa kampanya slaytı güncellendi ✓', 'ok');
+      return;
+    }
+    const n = [...key].reduce((a, ch) => a + ch.charCodeAt(0), 0), bg = AUTO_SLIDE_BG[n % AUTO_SLIDE_BG.length];
+    const minOrder = (allSlides || []).length ? Math.min(...allSlides.map(x => Number(x.order) || 0)) : 0;
+    const today = new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
+    const doc = { ...text, image: bg[0], bg: bg[0], imageMobile: bg[1], btn2Text: '', btn2Link: '', active: true, autoKey: key, startDate: today, order: minOrder - 1, createdAt: FV.serverTimestamp() };
+    if (info.endDate) doc.endDate = info.endDate;
+    await db.collection('slides').add(doc);
+    toast('🎞 Anasayfaya kampanya slaytı eklendi (Medya → Slaytlar)', 'ok');
+  } catch (e) { console.warn('otomatik slayt', e); toast('Kampanya slaytı oluşturulamadı: ' + e.message, 'err'); }
+}
 // ============ SLIDES ============
 let allSlides = [];
 
 function listenSlides() {
+  autoSlideOn();
   db.collection('slides').orderBy('order').onSnapshot(snap => {
     allSlides = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     renderSlides();
@@ -4759,7 +4824,7 @@ function renderSlides() {
       <div style="flex:1;min-width:0;">
         <div style="font-family:'Bebas Neue',cursive;font-size:16px;letter-spacing:2px;">${s.title||'—'}</div>
         <div style="font-size:11px;color:var(--muted2);">${s.subtitle||s.name||''}</div>
-        <div style="font-size:10px;font-weight:700;letter-spacing:.5px;margin-top:2px;color:${slideState(s)[1]}">● ${slideState(s)[0]}${s.productId ? ' · 🔗 ürün' : ''}${s.imageMobile ? ' · 📱' : ''}${s.link ? ' · tüm slayt tıklanır' : ''}</div>
+        <div style="font-size:10px;font-weight:700;letter-spacing:.5px;margin-top:2px;color:${slideState(s)[1]}">● ${slideState(s)[0]}${s.productId ? ' · 🔗 ürün' : ''}${s.imageMobile ? ' · 📱' : ''}${s.link ? ' · tüm slayt tıklanır' : ''}${s.autoKey ? ' · 🎞 kampanyadan otomatik' + (s.autoLocked ? ' (elle düzenlendi)' : '') : ''}</div>
       </div>
       <div style="display:flex;gap:6px;flex-shrink:0;">
         ${i > 0 ? `<button class="btn btn-outline btn-sm" onclick="moveSlide('${s.id}', -1)"><svg class=ic data-n=arrow-u><use href=#i-arrow-u></use></svg></button>` : ''}
@@ -4793,6 +4858,7 @@ function addSlide() {
       btn2Text: btn2Text || '', btn2Link: btn2Link || ''
     };
     ['imageMobile', 'startDate', 'endDate', 'productId', 'align', 'overlay', 'link'].forEach(k => { upd[k] = ext[k] === undefined ? FV.delete() : ext[k]; });
+    if ((allSlides.find(x => x.id === id) || {}).autoKey) upd.autoLocked = true;   // kampanya slaytını elle düzenlediyseniz yazılarınız korunur
     db.collection('slides').doc(id).update(upd).then(() => { toast('Slayt güncellendi ✓', 'ok'); clearSlideForm(); })
       .catch(e => toast('Güncellenemedi: ' + e.message, 'err'));
     return;
@@ -6536,7 +6602,7 @@ function saveCoupon() {
   Object.keys(data).forEach(k => data[k] === undefined && delete data[k]);
   if (!editId) { data.used = 0; data.createdAt = firebase.firestore.FieldValue.serverTimestamp(); }
   db.collection('coupons').doc(code).set(data, { merge: true })
-    .then(() => { toast(!editId ? 'Kupon oluşturuldu ✓' : 'Kupon güncellendi ✓', 'ok'); closeModal('couponModal'); loadCoupons(); })
+    .then(() => { toast(!editId ? 'Kupon oluşturuldu ✓' : 'Kupon güncellendi ✓', 'ok'); closeModal('couponModal'); loadCoupons(); syncCouponSlide(code, { ...(allCoupons.find(c => c.id === code) || {}), ...data }); })
     .catch(e => toast('Hata: ' + e.message, 'err'));
 }
 
@@ -6558,13 +6624,13 @@ async function syncCouponUsage() {
 
 function toggleCoupon(id,currentlyActive) {
   db.collection('coupons').doc(id).update({active:!currentlyActive})
-    .then(()=>{toast(currentlyActive?'Kupon pasif yapıldı':'Kupon aktif edildi','ok');loadCoupons();})
+    .then(()=>{toast(currentlyActive?'Kupon pasif yapıldı':'Kupon aktif edildi','ok');loadCoupons();syncCouponSlide(id,{...(allCoupons.find(c=>c.id===id)||{}),active:!currentlyActive});})
     .catch(()=>toast('Hata!','err'));
 }
 
 function deleteCoupon(id) {
   if(!confirm(`"${id}" kuponunu silmek istediğinize emin misiniz?`))return;
-  db.collection('coupons').doc(id).delete().then(()=>{toast('Kupon silindi','ok');loadCoupons();}).catch(()=>toast('Silinemedi!','err'));
+  db.collection('coupons').doc(id).delete().then(()=>{toast('Kupon silindi','ok');loadCoupons();syncAutoSlide('coupon:'+id,null);}).catch(()=>toast('Silinemedi!','err'));
 }
 
 function viewCouponHistory(couponId) {
@@ -8370,6 +8436,8 @@ function saveMarquee() {
   <div class="modal-box" style="max-width:560px;">
     <div class="modal-hdr"><h3>&#10024; SÜRÜM NOTLARI</h3><button class="modal-x" onclick="closeModal('changelogModal')">&times;</button></div>
     <div class="modal-body" style="max-height:70vh;overflow:auto;font-size:13px;line-height:1.6;">
+      <b style="color:var(--accent)">v8.0 · 12 Aralık 2026</b>
+      <ul style="margin:6px 0 14px 18px"><li><b>🎞 Kampanyalara otomatik anasayfa slaytı:</b> Kampanya ve Kuponlar'da <b>herkese açık</b> ya da <b>otomatik</b> bir kupon kaydedince (ya da geri sayım kampanyasını açınca) anasayfaya en başa slayt eklenir. Başlık kupon türünden yazılır (ör. "TÜM YAMALARDA %15 İNDİRİM", "3 AL 2 ÖDE", "KARGO BEDAVA"), altına kod / min. sepet / son gün gelir; kuponun bitiş tarihi slaytın bitiş tarihi olur. Kupon pasif yapılınca, silinince ya da süresi dolunca slayt da kapanır. Slaytı Medya → Slaytlar'dan elle düzenlerseniz yazılarınız sonraki kupon değişikliklerinde korunur. Aynı yerde "Kampanya açınca otomatik slayt oluştur" kutusuyla kapatılabilir. Aylık otomatik kampanya zaten kendi slaytını açıyordu, aynen devam.</li></ul>
       <b style="color:var(--accent)">v7.9 · 11 Aralık 2026</b>
       <ul style="margin:6px 0 14px 18px"><li><b>Dolap ↔ Site güncel fiyatlarla:</b> pencere açılınca Dolap'taki tüm ilanların güncel fiyatı okunur (eski kayıtlı liste yerine). Eşleştirme önce Dolap ilan numarasıyla, yoksa ürün adıyla yapılır.</li><li><b>Sitede Dolap'tan pahalı olanlar:</b> aynı pencerede ayrı liste; kural seçin (Dolap fiyatına eşitle / %5 ucuz / %10 ucuz, aşağı doğru 5'in katına yuvarlanır), işaretli ürünlerin site fiyatı tek tuşla güncellenir.</li><li><b>Kuponlu bağlantı:</b> sitenin herhangi bir sayfasına <b>?kupon=KOD</b> ile gelen müşterinin kuponu saklanır ve sepette kendiliğinden uygulanır (Dolap paket kartındaki QR bunu kullanır).</li><li><b>🤝 Arkadaşını getir (davet):</b> Kampanya ve Kuponlar sayfasının üstünde. <b>Siz "Açık" deyip kaydedene kadar KAPALI.</b> Açıkken her üyenin Hesabım sayfasında kendi davet linki ve kodu (DAVET-XXXXX) çıkar; kopyala ve WhatsApp ile paylaşabilir. Arkadaşı linkle gelince kod sepette kendiliğinden uygulanır (üye girişi gerekir): <b>yalnızca ilk siparişte</b>, kendi kodunu kullanamaz. Arkadaşın siparişi teslim edilince (tamamlandı) davet edene tek kullanımlık ODUL-XXXXX indirim kodu e-postayla gider; iptal olan ya da ilk olmayan siparişe ödül verilmez. Oranlar, geçerlilik ve min. sepet ayarlanabilir; davet kayıtları aynı kutuda listelenir. Üyelerin davet kodları kupon listesini kalabalık etmesin diye gizli, aramada görünür.</li><li><b>👀 Son baktıklarınız:</b> müşterinin incelediği ürünler artık ana sayfada (Öne Çıkanlar'ın üstünde) ve Ürünler sayfasında şerit olarak çıkar; ürün penceresinde bakılanlar da kaydedilir. Kaldırılan/gizlenen ürünler şeritte görünmez. Bilgi yalnızca müşterinin kendi tarayıcısında tutulur.</li></ul>
       <b style="color:var(--accent)">v7.8 · 11 Aralık 2026</b>
