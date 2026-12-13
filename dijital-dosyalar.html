@@ -335,7 +335,7 @@ async function loadFiles(){
     const ps=await db.collection('products').get();
     const extra=[];
     ps.forEach(d=>{
-      const p=d.data(); if(p.hidden===true||p.active===false||!(Number(p.price)>0)) return;
+      const p=d.data(); if(p.hidden===true||p.active===false||p.noDigital===true||!(Number(p.price)>0)) return;
       const n=norm(p.name);
       if(linked.has(d.id)||FILES.some(f=>f.id==='p-'+d.id)||(p.image&&imgs.has(p.image))||(n&&titles.some(t=>t===n||(n.length>5&&t.includes(n))))) return;
       extra.push({id:'p-'+d.id,productId:d.id,virtual:true,title:p.name||'Nakış dosyası',image:p.image||'',category:p.cat||'',price:Math.round(Number(p.price)*2*100)/100,
