@@ -1474,8 +1474,10 @@ function rpCatalogOrder() {
   });
   const who = [v('adName') && 'Ad Soyad: ' + v('adName'), v('adPhone') && 'Telefon: ' + v('adPhone'),
     (v('adAddress') || v('adDistrict') || v('adCity')) && 'Adres: ' + [v('adAddress'), v('adDistrict'), v('adCity')].filter(Boolean).join(', ')].filter(Boolean);
+  let codes = [];   // kupon (elle yazılan / QR linkinden gelen) ve davet kodu mesaja eklenir; indirimi siz uygularsınız
+  try { [v('couponInput'), appliedCoupon, localStorage.getItem('rp_kupon'), localStorage.getItem('rp_ref')].forEach(c => { c = String(c || '').trim().toUpperCase(); if (c && !codes.includes(c)) codes.push(c); }); } catch (e) {}
   const msg = 'Merhaba, RetroPatch sitesinden şu ürünleri sipariş etmek istiyorum:\n\n' + lines.join('\n') +
-    '\n\nAra toplam: ' + tl(sum) + ' (kargo hariç)' + (who.length ? '\n\n' + who.join('\n') : '') + '\n\nÖdeme ve kargo için bilgi alabilir miyim?';
+    '\n\nAra toplam: ' + tl(sum) + ' (kargo hariç)' + (codes.length ? '\nKupon / davet kodum: ' + codes.join(', ') : '') + (who.length ? '\n\n' + who.join('\n') : '') + '\n\nÖdeme ve kargo için bilgi alabilir miyim?';
   try { navigator.sendBeacon('/api/track?wa=cart'); } catch (e) {}
   window.open('https://wa.me/' + RP_WA + '?text=' + encodeURIComponent(msg), '_blank', 'noopener');
 }
@@ -1498,7 +1500,7 @@ function rpCatalogUi(st) {
   document.body.classList.toggle('rp-catalog', on);
   if (!document.getElementById('rpCatCss')) {
     const c = document.createElement('style'); c.id = 'rpCatCss';
-    c.textContent = 'body.rp-catalog #cargoSection,body.rp-catalog #instSection,body.rp-catalog .pay-methods,body.rp-catalog #rpPayTitle,body.rp-catalog #havale-info,body.rp-catalog #card-info,body.rp-catalog #kapida-info,body.rp-catalog #kapidaNoCod,body.rp-catalog #digitalPayNote,body.rp-catalog #consentBox,body.rp-catalog #rpCouponRow,body.rp-catalog #freeShipBar,body.rp-catalog #rpSumCargo,body.rp-catalog #rpSumDisc,body.rp-catalog #havRow,body.rp-catalog #rpSumTotal,body.rp-catalog .secure-badge,body.rp-catalog button[onclick="sendToWhatsApp()"]{display:none!important}' +
+    c.textContent = 'body.rp-catalog #cargoSection,body.rp-catalog #instSection,body.rp-catalog .pay-methods,body.rp-catalog #rpPayTitle,body.rp-catalog #havale-info,body.rp-catalog #card-info,body.rp-catalog #kapida-info,body.rp-catalog #kapidaNoCod,body.rp-catalog #digitalPayNote,body.rp-catalog #consentBox,body.rp-catalog #rpCouponRow button,body.rp-catalog #freeShipBar,body.rp-catalog #rpSumCargo,body.rp-catalog #rpSumDisc,body.rp-catalog #havRow,body.rp-catalog #rpSumTotal,body.rp-catalog .secure-badge,body.rp-catalog button[onclick="sendToWhatsApp()"]{display:none!important}' +
       'body:not(.rp-catalog) #rpCatNote{display:none}';
     document.head.appendChild(c);
     // başlıksız bloklara kimlik ver
@@ -1512,6 +1514,8 @@ function rpCatalogUi(st) {
   const T = (sel, on1, off1) => { const e = document.querySelector(sel); if (!e) return; if (!e.dataset.rpOrig) e.dataset.rpOrig = e.innerHTML; e.innerHTML = on ? on1 : e.dataset.rpOrig; };
   T('#cartWrap .page-title', '<svg class=ic data-n=cart><use href=#i-cart></use></svg> SİPARİŞ LİSTEM');
   T('#addrSection .address-title', '<svg class=ic data-n=box><use href=#i-box></use></svg> TESLİMAT BİLGİSİ <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--muted)">(isteğe bağlı, mesaja eklenir)</span>');
+  const ci = document.getElementById('couponInput');
+  if (ci) { if (!ci.dataset.rpPh) ci.dataset.rpPh = ci.placeholder; ci.placeholder = on ? 'Kupon / davet kodunuz (varsa, mesaja eklenir)' : ci.dataset.rpPh; }
   if (!b) return;
   if (on) { b.textContent = "WHATSAPP'TAN SİPARİŞ VER"; b.style.background = '#25D366'; b.style.color = '#fff'; }
   else if (b.textContent.indexOf('WHATSAPP') === 0) { b.textContent = 'SİPARİŞİ TAMAMLA'; b.style.background = ''; b.style.color = ''; }

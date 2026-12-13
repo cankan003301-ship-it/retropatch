@@ -533,6 +533,7 @@ function renderCheckout(){
     </div>
     <button class="btn" id="coBtn" style="width:100%;padding:14px;font-size:18px" onclick="placeOrder()">SİPARİŞİ OLUŞTUR</button>`;
 }
+document.addEventListener('rp-site',function(e){const b=document.getElementById('coBtn');if(!b)return;if(e.detail&&e.detail.catalog){b.textContent="WHATSAPP'TAN SİPARİŞ VER";b.style.background='#25D366';b.style.color='#fff';}});
 function genCode(){
   const c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='DJ-';
   for(let i=0;i<6;i++)s+=c[Math.floor(Math.random()*c.length)];
@@ -540,6 +541,14 @@ function genCode(){
 }
 async function placeOrder(){
   const items=basketItems();
+  const st=window.RP_SITE||{};
+  if(items.length&&st.mode&&st.mode!=='open'){toast('Şu an sipariş almıyoruz.'+(st.message?' '+st.message:''),'err');return;}
+  if(items.length&&window.RP_CATALOG){   // Katalog modu: dijital dosya siparişi WhatsApp'tan
+    const tot=items.reduce((a,f)=>a+Number(f.price||0),0);
+    const msg='Merhaba, RetroPatch sitesinden şu dijital nakış dosyalarını almak istiyorum:\n\n'+items.map((f,k)=>(k+1)+') '+f.title+' = ₺'+Number(f.price||0).toLocaleString('tr-TR')).join('\n')+'\n\nToplam: ₺'+tot.toLocaleString('tr-TR')+(USER&&USER.email?'\nE-posta: '+USER.email:'')+'\n\nÖdeme bilgisi alabilir miyim?';
+    try{navigator.sendBeacon('/api/track?wa=cart');}catch(e){}
+    window.open('https://wa.me/905375295290?text='+encodeURIComponent(msg),'_blank','noopener');return;
+  }
   if(!items.length||!USER)return;
   const btn=document.getElementById('coBtn');btn.disabled=true;btn.textContent='OLUŞTURULUYOR…';
   const total=items.reduce((s,f)=>s+Number(f.price||0),0);
