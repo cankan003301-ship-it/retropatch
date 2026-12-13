@@ -3036,6 +3036,7 @@ function submitForm(e) {
       (uploadedFileUrl ? '\n\nTasarım dosyam: ' + uploadedFileUrl : '') +
       (tx('textarea') ? '\n\nNot: ' + tx('textarea') : '') +
       '\n\nAd Soyad: ' + tx('input[type=text]') + '\nTelefon: ' + tx('input[type=tel]') + (tx('input[type=email]') ? '\nE-posta: ' + tx('input[type=email]') : '');
+    try { navigator.sendBeacon('/api/track?wa=form'); } catch (x) {}
     window.open('https://wa.me/905375295290?text=' + encodeURIComponent(msg), '_blank', 'noopener');
     return;
   }

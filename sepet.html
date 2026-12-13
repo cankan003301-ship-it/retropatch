@@ -1476,6 +1476,7 @@ function rpCatalogOrder() {
     (v('adAddress') || v('adDistrict') || v('adCity')) && 'Adres: ' + [v('adAddress'), v('adDistrict'), v('adCity')].filter(Boolean).join(', ')].filter(Boolean);
   const msg = 'Merhaba, RetroPatch sitesinden şu ürünleri sipariş etmek istiyorum:\n\n' + lines.join('\n') +
     '\n\nAra toplam: ' + tl(sum) + ' (kargo hariç)' + (who.length ? '\n\n' + who.join('\n') : '') + '\n\nÖdeme ve kargo için bilgi alabilir miyim?';
+  try { navigator.sendBeacon('/api/track?wa=cart'); } catch (e) {}
   window.open('https://wa.me/' + RP_WA + '?text=' + encodeURIComponent(msg), '_blank', 'noopener');
 }
 // Katalog modu: mesai dışındaysa "mesajınıza ... dönüyoruz" notu (Admin → Ayarlar → Çalışma saatleri)

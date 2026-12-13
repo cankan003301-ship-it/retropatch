@@ -312,7 +312,7 @@ ${CSS}
       <dl>${specs.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
       <div class="btns">
         <a class="btn btn-p" href="${esc(shopHref)}">${status === 'Tükendi' ? 'ÜRÜNÜ İNCELE' : 'SEPETE EKLE'}</a>
-        <a class="btn btn-s" href="${esc(wa)}" target="_blank" rel="noopener">WHATSAPP'TAN SOR</a>
+        <a class="btn btn-s" href="${esc(wa)}" target="_blank" rel="noopener" onclick="try{navigator.sendBeacon('/api/track?wa=product')}catch(e){}">WHATSAPP'TAN SOR</a>
       </div>
       <p class="note">Arka yüzey (ütüyle / cırt cırt) ve boyut seçeneklerini sepete eklerken seçebilirsiniz. Kendi tasarımınız için <a href="/#siparis">özel sipariş</a> verebilirsiniz.</p>
     </div>

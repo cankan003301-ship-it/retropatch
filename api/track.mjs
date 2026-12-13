@@ -28,6 +28,12 @@ const iso = ts => { try { return ts && ts.toDate ? ts.toDate().toISOString() : n
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   // Site hata kaydı / admin hata listesi (ayrı fonksiyon açmamak için burada)
+  if (req.method === 'POST' && req.query && req.query.wa) {   // katalog modu: "WhatsApp'tan sipariş ver" tıklama sayacı (kişisel veri yok)
+    const src = ['cart', 'form', 'product'].includes(req.query.wa) ? req.query.wa : 'cart';
+    const day = new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
+    try { const { db, FieldValue } = fb(); await db.collection('settings').doc('waStats').set({ d: { [day]: { [src]: FieldValue.increment(1) } } }, { merge: true }); } catch (e) {}
+    return res.status(204).end();
+  }
   if (req.method === 'GET' && req.query && req.query.site) {   // site açık/kapalı durumu (ürün sayfaları okur)
     try { const st = await siteStatus(fb().db); return res.json(st.mode === 'closed' ? { ...st, page: closedPage(st) } : st); } catch (e) { return res.json({ mode: 'open' }); }
   }
