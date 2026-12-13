@@ -938,10 +938,22 @@
       '<p style="margin-top:22px;font-size:13px;color:#888">Instagram: <a style="color:#c8a96e" href="https://instagram.com/retropatchyama">@retropatchyama</a> · <a style="color:#666" href="uye.html">Giriş</a></p></div>';
     document.body.appendChild(d); document.documentElement.style.overflow = 'hidden';
   }
+  // Katalog modunda menüdeki "Sepet" yazıları "Sipariş listesi" olur (kapatınca geri döner)
+  function navLabels(on) {
+    document.querySelectorAll('a[href*="sepet.html"]').forEach(function (a) {
+      var w = document.createTreeWalker(a, NodeFilter.SHOW_TEXT), n;
+      while ((n = w.nextNode())) {
+        if (on) {
+          if (n.__rpOrig == null && /SEPET|Sepet/.test(n.nodeValue)) { n.__rpOrig = n.nodeValue; n.nodeValue = n.nodeValue.replace(/SEPETE GİT/g, 'LİSTEYE GİT').replace(/SEPETİM/g, 'LİSTEM').replace(/SEPET/g, 'SİPARİŞ LİSTESİ').replace(/Sepete git/gi, 'Listeye git').replace(/Sepetim/g, 'Listem').replace(/Sepet/g, 'Sipariş listesi'); }
+        } else if (n.__rpOrig != null) { n.nodeValue = n.__rpOrig; n.__rpOrig = null; }
+      }
+    });
+  }
   function apply(st) {
     window.RP_SITE = st; window.RP_CATALOG = !!st.catalog; clear();
+    try { navLabels(!!st.catalog && st.mode === 'open'); } catch (e) {}
     if (st.mode === 'open') {
-      if (st.catalog) bar('📲 Siparişlerimizi <b>WhatsApp</b> üzerinden alıyoruz. Ürünleri sepete ekleyin, sepette "WhatsApp\'tan sipariş ver"e basın.' + (isAdmin() ? ' <span style="opacity:.8">(Katalog modu açık — Ayarlar → Site Durumu)</span>' : ''), '#1f6f43');
+      if (st.catalog) bar('📲 Siparişlerimizi <b>WhatsApp</b> üzerinden alıyoruz. Ürünleri listenize ekleyin, sipariş listesinde "WhatsApp\'tan sipariş ver"e basın.' + (isAdmin() ? ' <span style="opacity:.8">(Katalog modu açık — Ayarlar → Site Durumu)</span>' : ''), '#1f6f43');
       document.dispatchEvent(new CustomEvent('rp-site', { detail: st }));
       return;
     }

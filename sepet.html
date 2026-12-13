@@ -1479,8 +1479,25 @@ function rpCatalogOrder() {
   window.open('https://wa.me/' + RP_WA + '?text=' + encodeURIComponent(msg), '_blank', 'noopener');
 }
 function rpCatalogUi(st) {
-  const b = document.getElementById('checkoutBtn'); if (!b) return;
-  if (st && st.catalog) { b.textContent = "WHATSAPP'TAN SİPARİŞ VER"; b.style.background = '#25D366'; b.style.color = '#fff'; }
+  const on = !!(st && st.catalog), b = document.getElementById('checkoutBtn');
+  document.body.classList.toggle('rp-catalog', on);
+  if (!document.getElementById('rpCatCss')) {
+    const c = document.createElement('style'); c.id = 'rpCatCss';
+    c.textContent = 'body.rp-catalog #cargoSection,body.rp-catalog #instSection,body.rp-catalog .pay-methods,body.rp-catalog #rpPayTitle,body.rp-catalog #havale-info,body.rp-catalog #card-info,body.rp-catalog #kapida-info,body.rp-catalog #kapidaNoCod,body.rp-catalog #digitalPayNote,body.rp-catalog #consentBox,body.rp-catalog #rpCouponRow,body.rp-catalog #freeShipBar,body.rp-catalog #rpSumCargo,body.rp-catalog #rpSumDisc,body.rp-catalog #havRow,body.rp-catalog #rpSumTotal,body.rp-catalog .secure-badge,body.rp-catalog button[onclick="sendToWhatsApp()"]{display:none!important}' +
+      'body:not(.rp-catalog) #rpCatNote{display:none}';
+    document.head.appendChild(c);
+    // başlıksız bloklara kimlik ver
+    const pm = document.querySelector('.pay-methods'); if (pm && pm.previousElementSibling) pm.previousElementSibling.id = 'rpPayTitle';
+    const ci = document.getElementById('couponInput'); if (ci && ci.parentElement) ci.parentElement.id = 'rpCouponRow';
+    const row = id => { const e = document.getElementById(id); return e ? e.closest('.summary-row') : null; };
+    [['sumCargo', 'rpSumCargo'], ['sumDiscount', 'rpSumDisc'], ['sumTotal', 'rpSumTotal']].forEach(([a, z]) => { const r = row(a); if (r) r.id = z; });
+    if (b) { const n = document.createElement('div'); n.id = 'rpCatNote'; n.style.cssText = 'margin-top:10px;font-size:12px;color:var(--muted);line-height:1.6;text-align:center'; n.textContent = 'Siparişiniz WhatsApp yazışmamızda onaylanır; ödeme ve kargo bilgisi orada paylaşılır. Bu sayfa yalnızca listenizi hazırlar.'; b.insertAdjacentElement('afterend', n); }
+  }
+  const T = (sel, on1, off1) => { const e = document.querySelector(sel); if (!e) return; if (!e.dataset.rpOrig) e.dataset.rpOrig = e.innerHTML; e.innerHTML = on ? on1 : e.dataset.rpOrig; };
+  T('#cartWrap .page-title', '<svg class=ic data-n=cart><use href=#i-cart></use></svg> SİPARİŞ LİSTEM');
+  T('#addrSection .address-title', '<svg class=ic data-n=box><use href=#i-box></use></svg> TESLİMAT BİLGİSİ <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--muted)">(isteğe bağlı, mesaja eklenir)</span>');
+  if (!b) return;
+  if (on) { b.textContent = "WHATSAPP'TAN SİPARİŞ VER"; b.style.background = '#25D366'; b.style.color = '#fff'; }
   else if (b.textContent.indexOf('WHATSAPP') === 0) { b.textContent = 'SİPARİŞİ TAMAMLA'; b.style.background = ''; b.style.color = ''; }
 }
 document.addEventListener('rp-site', e => rpCatalogUi(e.detail));
