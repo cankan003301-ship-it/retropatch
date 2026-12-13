@@ -979,3 +979,29 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
 })();
+
+/* RetroPatch — Katalog modunda "Sepete ekle / Sepete eklendi" yazıları "Listeye ekle / Listeye eklendi" olur (kapatınca geri döner) */
+(function () {
+  var RX = [[/SEPETE EKLENDİ/g, 'LİSTEYE EKLENDİ'], [/SEPETE EKLE/g, 'LİSTEYE EKLE'], [/Sepete eklendi/g, 'Listeye eklendi'], [/Sepete Eklendi/g, 'Listeye Eklendi'], [/Sepete ekle/g, 'Listeye ekle'], [/Sepete Ekle/g, 'Listeye Ekle'], [/SEPETE GİT/g, 'LİSTEYE GİT'], [/Sepete git/g, 'Listeye git'], [/Sepete Git/g, 'Listeye Git']];
+  var on = false, mo = null, touched = [];
+  function fix(root) {
+    if (!root) return;
+    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: function (n) { return /sepete/i.test(n.nodeValue) && !(n.parentNode && /^(SCRIPT|STYLE|TEXTAREA)$/.test(n.parentNode.nodeName)) ? 1 : 3; } }), n, list = [];
+    while ((n = w.nextNode())) list.push(n);
+    list.forEach(function (t) { var v = t.nodeValue, o = v; RX.forEach(function (r) { v = v.replace(r[0], r[1]); }); if (v !== o) { if (t.__rpCatOrig == null) { t.__rpCatOrig = o; touched.push(t); } t.nodeValue = v; } });
+    if (root.querySelectorAll) root.querySelectorAll('[aria-label*="epete"],[title*="epete"]').forEach(function (e) { ['aria-label', 'title'].forEach(function (a) { var v = e.getAttribute(a); if (v && /sepete/i.test(v)) { e.setAttribute('data-rp-' + a, v); e.setAttribute(a, v.replace(/Sepete/g, 'Listeye').replace(/sepete/g, 'listeye')); } }); });
+  }
+  function set(v) {
+    if (v === on) return; on = v;
+    if (on) {
+      fix(document.body);
+      mo = new MutationObserver(function (ms) { ms.forEach(function (m) { if (m.type === 'characterData') fix(m.target.parentNode); else m.addedNodes.forEach(function (n) { if (n.nodeType === 1) fix(n); else if (n.nodeType === 3 && n.parentNode) fix(n.parentNode); }); }); });
+      mo.observe(document.body, { childList: true, subtree: true, characterData: true });
+    } else {
+      if (mo) mo.disconnect(); mo = null;
+      touched.forEach(function (t) { if (t.__rpCatOrig != null) { t.nodeValue = t.__rpCatOrig; t.__rpCatOrig = null; } }); touched = [];
+      document.querySelectorAll('[data-rp-aria-label],[data-rp-title]').forEach(function (e) { ['aria-label', 'title'].forEach(function (a) { var v = e.getAttribute('data-rp-' + a); if (v) { e.setAttribute(a, v); e.removeAttribute('data-rp-' + a); } }); });
+    }
+  }
+  document.addEventListener('rp-site', function (e) { var st = e.detail || {}; set(!!st.catalog && st.mode === 'open'); });
+})();

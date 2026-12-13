@@ -168,7 +168,7 @@ export async function bkAutoDraft(db, FieldValue) {
   const now = Date.now(), ms = t => (t && t.toDate ? t.toDate().getTime() : 0);
   const ready = q.docs.filter(d => {
     const o = d.data(), c = o.cargo || {}, p = o.payment || {};
-    if (c.bkId || c.trackingCode) return false;
+    if (c.bkId || c.trackingCode || c.company === 'elden') return false;   // elden teslim: kargo yok
     if (c.bkAutoFail && now - ms(c.bkAutoFailAt) < 6 * 3600e3) return false;
     if (o.orderSource === 'form') return ['kalite', 'kargo'].includes(o.production) && (p.status === 'paid' || (o.cpay && o.cpay.status === 'paid'));
     return o.status === 'hazırlanıyor' && (p.status === 'paid' || p.method === 'kapida' || p.status === 'on_delivery' || (!p.status && p.method !== 'card'));

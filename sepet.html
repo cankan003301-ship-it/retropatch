@@ -1470,13 +1470,27 @@ function rpCatalogOrder() {
   const lines = cart.map((i, k) => {
     const q = Number(i.qty) || 1, pr = Number(i.price) || 0; sum += q * pr;
     const ex = [i.size, i.back && i.back !== 'Düz' ? i.back : ''].filter(Boolean).join(', ');
-    return `${k + 1}) ${i.name}${ex ? ' (' + ex + ')' : ''} × ${q} = ${tl(q * pr)}`;
+    return `${k + 1}) ${i.name}${ex ? ' (' + ex + ')' : ''} × ${q} = ${tl(q * pr)}` + (i.id && /^[A-Za-z0-9]{6,40}$/.test(i.id) ? `\n   retropatch.com.tr/urun/u-${i.id}` : '');
   });
   const who = [v('adName') && 'Ad Soyad: ' + v('adName'), v('adPhone') && 'Telefon: ' + v('adPhone'),
     (v('adAddress') || v('adDistrict') || v('adCity')) && 'Adres: ' + [v('adAddress'), v('adDistrict'), v('adCity')].filter(Boolean).join(', ')].filter(Boolean);
   const msg = 'Merhaba, RetroPatch sitesinden şu ürünleri sipariş etmek istiyorum:\n\n' + lines.join('\n') +
     '\n\nAra toplam: ' + tl(sum) + ' (kargo hariç)' + (who.length ? '\n\n' + who.join('\n') : '') + '\n\nÖdeme ve kargo için bilgi alabilir miyim?';
   window.open('https://wa.me/' + RP_WA + '?text=' + encodeURIComponent(msg), '_blank', 'noopener');
+}
+// Katalog modu: mesai dışındaysa "mesajınıza ... dönüyoruz" notu (Admin → Ayarlar → Çalışma saatleri)
+function rpCatHours() {
+  try {
+    db.collection('settings').doc('workHours').get().then(d => {
+      const w = d.exists ? d.data() : null; if (!w || !w.active) return;
+      const now = new Date(), day = now.getDay(), hm = now.toTimeString().slice(0, 5), days = Array.isArray(w.days) ? w.days : [1, 2, 3, 4, 5, 6];
+      const open = w.open || '09:00', close = w.close || '19:00';
+      if (days.includes(day) && hm >= open && hm < close) return;
+      let k = 0, nd = day; if (!(days.includes(day) && hm < open)) { do { nd = (nd + 1) % 7; k++; } while (!days.includes(nd) && k < 8); }
+      const when = k === 0 ? 'bugün ' + open : (k === 1 ? 'yarın ' + open : ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'][nd] + ' ' + open);
+      const n = document.getElementById('rpCatNote'); if (n) n.innerHTML = n.textContent + '<br><b style="color:var(--accent)">Şu an mesai dışındayız; mesajınıza ' + when + ' itibarıyla dönüş yapacağız.</b>';
+    }).catch(() => {});
+  } catch (e) {}
 }
 function rpCatalogUi(st) {
   const on = !!(st && st.catalog), b = document.getElementById('checkoutBtn');
@@ -1491,6 +1505,7 @@ function rpCatalogUi(st) {
     const ci = document.getElementById('couponInput'); if (ci && ci.parentElement) ci.parentElement.id = 'rpCouponRow';
     const row = id => { const e = document.getElementById(id); return e ? e.closest('.summary-row') : null; };
     [['sumCargo', 'rpSumCargo'], ['sumDiscount', 'rpSumDisc'], ['sumTotal', 'rpSumTotal']].forEach(([a, z]) => { const r = row(a); if (r) r.id = z; });
+    rpCatHours();
     if (b) { const n = document.createElement('div'); n.id = 'rpCatNote'; n.style.cssText = 'margin-top:10px;font-size:12px;color:var(--muted);line-height:1.6;text-align:center'; n.textContent = 'Siparişiniz WhatsApp yazışmamızda onaylanır; ödeme ve kargo bilgisi orada paylaşılır. Bu sayfa yalnızca listenizi hazırlar.'; b.insertAdjacentElement('afterend', n); }
   }
   const T = (sel, on1, off1) => { const e = document.querySelector(sel); if (!e) return; if (!e.dataset.rpOrig) e.dataset.rpOrig = e.innerHTML; e.innerHTML = on ? on1 : e.dataset.rpOrig; };
