@@ -1,5 +1,6 @@
 // api/_aftercare.mjs — Günlük (cron-cleanup içinden): teslim sonrası yorum isteği, kargo gecikme bildirimi,
 // kargoya verilmeyi bekleyen siparişler için admin hatırlatması. Ayarlar: settings/aftercare (admin'den açılıp kapanır).
+import { siteStatus } from './_sitestatus.mjs';
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const DAY = 86400e3;
 const ms = t => (t && t.toDate ? t.toDate().getTime() : t && t.seconds ? t.seconds * 1000 : t ? new Date(t).getTime() : 0);
@@ -37,23 +38,24 @@ export function proofRemindMail(name, code) {
 <div style="text-align:center;margin:20px 0">${btn('https://www.retropatch.com.tr/hesap.html#orders', 'TASARIMI GÖR')}</div>
 <p style="font-size:12px;color:#777">Sorunuz varsa bu e-postayı yanıtlayabilir ya da WhatsApp'tan yazabilirsiniz.</p>`);
 }
-export function payRemindMail(name, code, total) {
+export function payRemindMail(name, code, total, catalog) {
   return shell('Siparişiniz ödemenizi bekliyor 💳', `<p style="font-size:14px;line-height:1.7;color:#bbb">Merhaba <b style="color:#e8e8e8">${esc(name)}</b>,<br><b style="color:#c8a96e">#${esc(code)}</b> numaralı özel siparişinizin tasarımı onaylandı; ödemeniz alınınca hemen üretime başlayacağız.</p>
 <p style="font-size:14px;line-height:1.7;color:#bbb">Ödenecek tutar: <b style="color:#c8a96e">₺${esc(Number(total || 0).toLocaleString('tr-TR'))}</b></p>
 <div style="text-align:center;margin:20px 0">${btn('https://www.retropatch.com.tr/hesap.html#orders', 'ÖDEMEYİ YAP')}</div>
-<p style="font-size:12px;color:#777">Kartla ya da havale/EFT ile ödeyebilirsiniz. Sorunuz varsa bu e-postayı yanıtlayabilirsiniz.</p>`);
+<p style="font-size:12px;color:#777">${catalog ? 'Havale/EFT ile ödeyebilirsiniz.' : 'Kartla ya da havale/EFT ile ödeyebilirsiniz.'} Sorunuz varsa bu e-postayı yanıtlayabilirsiniz.</p>`);
 }
-export function reorderMail(name, coupon, pct, days) {
+export function reorderMail(name, coupon, pct, days, catalog) {
   return shell('Yeni yamalara ne dersiniz? 🧵', `<p style="font-size:14px;line-height:1.7;color:#bbb">Merhaba <b style="color:#e8e8e8">${esc(name)}</b>,<br>Bir süre önce bizden sipariş vermiştiniz, umarız yamalarınızı keyifle kullanıyorsunuzdur!</p>
 <p style="font-size:14px;line-height:1.7;color:#bbb">Bir sonraki siparişiniz için size özel <b style="color:#c8a96e">%${esc(pct)} indirim</b> kodu hazırladık:</p>
 <div style="text-align:center;margin:18px 0;padding:16px;border:1px dashed #c8a96e;font-size:24px;font-weight:900;letter-spacing:4px;color:#c8a96e">${esc(coupon)}</div>
-<p style="font-size:12px;color:#888;text-align:center">Kod tek kullanımlıktır, ${esc(days)} gün geçerlidir. Sepette "Kupon kodu" alanına yazmanız yeterli.</p>
+<p style="font-size:12px;color:#888;text-align:center">Kod tek kullanımlıktır, ${esc(days)} gün geçerlidir. ${catalog ? 'Siparişinizi WhatsApp\'tan verirken bu kodu belirtmeniz yeterli.' : 'Sepette "Kupon kodu" alanına yazmanız yeterli.'}</p>
 <div style="text-align:center;margin:20px 0">${btn('https://www.retropatch.com.tr/', 'ALIŞVERİŞE BAŞLA')}</div>`);
 }
 
 export async function aftercareCron(db, FieldValue) {
   const cfg = (await db.collection('settings').doc('aftercare').get()).data() || {};
   const out = { review: 0, delay: 0, remind: 0 }, now = Date.now();
+  const catalog = (await siteStatus(db)).catalog;   // katalog modu: e-postalarda kart/sepet yerine WhatsApp
   const reviewDays = Number(cfg.reviewDays) || 3, delayDays = Number(cfg.delayDays) || 5;
 
   if (cfg.reviewOn) {
@@ -91,7 +93,7 @@ export async function aftercareCron(db, FieldValue) {
     for (const d of cp.docs) {
       const o = d.data(), c = o.cpay || {}, ps = (o.payment || {}).status, t = ms(c.at);
       if (!o.userEmail || ['iptal', 'iade'].includes(o.status) || ps === 'paid' || ps === 'awaiting_transfer' || !t || now - t < 3 * DAY || now - t > 30 * DAY || c.reminded) continue;
-      const ok = await sendMail(o.userEmail, `Siparişiniz ödemenizi bekliyor — #${o.orderCode || ''}`, payRemindMail(nm(o), o.orderCode || d.id, c.total));
+      const ok = await sendMail(o.userEmail, `Siparişiniz ödemenizi bekliyor — #${o.orderCode || ''}`, payRemindMail(nm(o), o.orderCode || d.id, c.total, catalog));
       await d.ref.update({ 'cpay.reminded': ok ? FieldValue.serverTimestamp() : 'hata' }); if (ok) out.payRemind = (out.payRemind || 0) + 1;
     }
   }
@@ -107,7 +109,7 @@ export async function aftercareCron(db, FieldValue) {
       const code = 'TEKRAR-' + Math.random().toString(36).slice(2, 7).toUpperCase();
       const exp = new Date(now + valid * DAY).toISOString().slice(0, 10);
       await db.collection('coupons').doc(code).set({ type: 'percent', value: pct, limit: 1, used: 0, active: true, public: false, expiry: exp, desc: 'Tekrar sipariş indirimi (' + (o.orderCode || '') + ')', auto: false, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(), reorderFor: o.orderCode || d.id });
-      const ok = await sendMail(o.userEmail, `Size özel %${pct} indirim 🧵`, reorderMail(o.userName || (o.address && o.address.name) || 'Müşterimiz', code, pct, valid));
+      const ok = await sendMail(o.userEmail, `Size özel %${pct} indirim 🧵`, reorderMail(o.userName || (o.address && o.address.name) || 'Müşterimiz', code, pct, valid, catalog));
       await d.ref.update({ reorderMailed: ok ? code : 'hata' }); if (ok) out.reorder = (out.reorder || 0) + 1;
     }
   }

@@ -993,10 +993,32 @@
     [/Sepette geçerli/g, 'Siparişte geçerli'],
     [/Sepette (\d+) ürün alana/g, '$1 ürün alana'],
     [/SEPETE EKLENDİ/g, 'LİSTEYE EKLENDİ'], [/SEPETE EKLE/g, 'LİSTEYE EKLE'], [/Sepete eklendi/g, 'Listeye eklendi'], [/Sepete Eklendi/g, 'Listeye Eklendi'], [/Sepete ekle/g, 'Listeye ekle'], [/Sepete Ekle/g, 'Listeye Ekle'], [/SEPETE GİT/g, 'LİSTEYE GİT'], [/Sepete git/g, 'Listeye git'], [/Sepete Git/g, 'Listeye Git']];
+  // Katalog modunda (ETBİS) sitede online sipariş/ödeme anlatan SSS ve bilgi cümleleri WhatsApp akışına göre değişir
+  var SENT = [
+    ['Anasayfadaki fiyat hesaplayıcıda ürün, boyut, arka yüzey ve tasarım durumunu seçin, ardından “Sipariş formuna aktar”a basın. Tasarımınızı yükleyip formu gönderebilir ya da WhatsApp\'tan bize yazabilirsiniz. Hazır ürünleri ise mağaza sayfalarından sepete ekleyip sepetten tamamlayabilirsiniz.',
+     'Siparişlerimizi WhatsApp üzerinden alıyoruz. Özel yama için fiyat hesaplayıcıda seçimlerinizi yapıp “Sipariş formuna aktar”a basın; form bilgileriniz WhatsApp mesajı olarak bize gelir. Hazır ürünleri listenize ekleyip sipariş listesinde “WhatsApp\'tan sipariş ver”e basmanız yeterli. Siparişiniz WhatsApp yazışmasında onaylanır.'],
+    ['Kargo ücreti seçtiğiniz kargo firmasına göre sepet sayfasında gösterilir. Belirli bir tutarın üzerindeki siparişlerde kargo ücretsizdir; kalan tutar sepetinizde görünür.',
+     'Kargo ücreti, siparişiniz WhatsApp\'ta onaylanırken bildirilir. Belirli bir tutarın üzerindeki siparişlerde kargo ücretsizdir.'],
+    ['Ödeme yöntemleri sepet sayfasında listelenir: banka havalesi/EFT; açık olduğu dönemlerde kapıda ödeme ve kartla ödeme de seçilebilir. Tüm işlemler SSL şifreleme ile güvence altındadır.',
+     'Ödemeyi banka havalesi/EFT ile ya da (açık olduğu dönemlerde) kapıda ödeme ile yapabilirsiniz. Ödeme bilgileri siparişiniz WhatsApp\'ta onaylanırken iletilir; sitede kart bilgisi alınmaz.'],
+    ['Kodu kopyalayın, sepet sayfasında “Kupon kodu” alanına yapıştırın.',
+     'Kodu kopyalayın ve WhatsApp siparişinizde belirtin (sipariş listesindeki kupon alanına yazarsanız mesaja kendiliğinden eklenir).'],
+    ['🚚 Kargo ücreti ödeme adımında gösterilir', '🚚 Kargo ücreti sipariş onayında WhatsApp\'ta bildirilir'],
+    ['Fiyatlar güncellenebilir; kargo ücreti sepette ayrıca gösterilir. Kesin tutarı sipariş öncesinde hesaplayıcıda görürsünüz.',
+     'Fiyatlar güncellenebilir; kargo ücreti sipariş onayında ayrıca bildirilir. Tahmini tutarı hesaplayıcıda görürsünüz, kesin tutar WhatsApp\'ta onaylanır.'],
+    ['Kargo ücreti seçtiğiniz firmaya göre sepette gösterilir; belirli bir tutarın üzerindeki siparişlerde kargo ücretsizdir.',
+     'Kargo ücreti sipariş onayında WhatsApp\'ta bildirilir; belirli bir tutarın üzerindeki siparişlerde kargo ücretsizdir.'],
+    ['Havale/EFT ödemesi onaylandığında dosyalarınız hesabınızda açılır ve hemen indirebilirsiniz.',
+     'Siparişinizi WhatsApp\'tan verin; ödemeniz onaylanınca dosyalarınızı size iletiyoruz.'],
+    ['Havale/EFT ödemeniz onaylandığında dosyalarınız hesabınızda açılır ve hemen indirebilirsiniz.',
+     'Siparişinizi WhatsApp\'tan verin; ödemeniz onaylanınca dosyalarınızı size iletiyoruz.'],
+    ['Hazır ürünler ödeme onayından sonra 1–2 iş gününde kargoya verilir;', 'Hazır ürünler, WhatsApp\'ta onaylanan siparişin ödemesinden sonra 1–2 iş gününde kargoya verilir;']
+  ];
+  RX = SENT.map(function (x) { return [new RegExp(x[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'), x[1]]; }).concat(RX);
   var on = false, mo = null, touched = [];
   function fix(root) {
     if (!root) return;
-    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: function (n) { return /sepete|sepette/i.test(n.nodeValue) && !(n.parentNode && /^(SCRIPT|STYLE|TEXTAREA)$/.test(n.parentNode.nodeName)) ? 1 : 3; } }), n, list = [];
+    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: function (n) { return /sepet|ödeme|havale|kargo ücreti/i.test(n.nodeValue) && !(n.parentNode && /^(SCRIPT|STYLE|TEXTAREA)$/.test(n.parentNode.nodeName)) ? 1 : 3; } }), n, list = [];
     while ((n = w.nextNode())) list.push(n);
     list.forEach(function (t) { var v = t.nodeValue, o = v; RX.forEach(function (r) { v = v.replace(r[0], r[1]); }); if (v !== o) { if (t.__rpCatOrig == null) { t.__rpCatOrig = o; touched.push(t); } t.nodeValue = v; } });
     if (root.querySelectorAll) root.querySelectorAll('[aria-label*="epete"],[title*="epete"]').forEach(function (e) { ['aria-label', 'title'].forEach(function (a) { var v = e.getAttribute(a); if (v && /sepete/i.test(v)) { e.setAttribute('data-rp-' + a, v); e.setAttribute(a, v.replace(/Sepete/g, 'Listeye').replace(/sepete/g, 'listeye')); } }); });

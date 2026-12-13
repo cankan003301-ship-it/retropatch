@@ -2,6 +2,7 @@
 // Gerekli ortam değişkenleri: CRON_SECRET, RESEND_API_KEY, FROM_EMAIL (EMAIL_FROM de olur) (örn. "RetroPatch <siparis@alanadiniz.com>"), SITE_URL
 import { fb } from './_fb.mjs';
 import { cronAuthorized } from './cron-cleanup.mjs';
+import { siteStatus } from './_sitestatus.mjs';
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -16,6 +17,7 @@ export default async function handler(req, res) {
     const now = Date.now();
     const snap = await db.collection('abandoned_carts').where('updatedAt', '<', new Date(now - 24 * 3600 * 1000)).limit(200).get();
     let sent = 0, skipped = 0;
+    const cat = (await siteStatus(db)).catalog;   // katalog modu: sepet = sipariş listesi, sipariş WhatsApp'tan
     for (const d of snap.docs) {
       const c = d.data(), updated = c.updatedAt.toDate().getTime();
       if (now - updated > 7 * 24 * 3600 * 1000) { await d.ref.delete(); continue; }   // çok eski
@@ -29,15 +31,15 @@ export default async function handler(req, res) {
       if (ordered) { await d.ref.delete(); skipped++; continue; }
       const rows = c.items.slice(0, 8).map(i => `<tr><td style="padding:6px 0;">${esc(i.name)} × ${esc(i.qty || 1)}</td><td style="padding:6px 0;text-align:right;">₺${esc(((i.price || 0) * (i.qty || 1)).toLocaleString('tr-TR'))}</td></tr>`).join('');
       const html = `<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;color:#222">
-        <h2 style="color:#b8934a">Sepetinizde ürünler sizi bekliyor 🛒</h2>
-        <p>Merhaba ${esc(c.name || '')}, sepetinizi yarım bıraktığınızı fark ettik:</p>
+        <h2 style="color:#b8934a">${cat ? 'Sipariş listeniz sizi bekliyor 🛒' : 'Sepetinizde ürünler sizi bekliyor 🛒'}</h2>
+        <p>Merhaba ${esc(c.name || '')}, ${cat ? 'listenize eklediğiniz ürünler duruyor. Sipariş listenizde “WhatsApp\'tan sipariş ver”e basmanız yeterli:' : 'sepetinizi yarım bıraktığınızı fark ettik:'}</p>
         <table style="width:100%;border-collapse:collapse;border-top:1px solid #ddd;border-bottom:1px solid #ddd">${rows}</table>
         <p style="font-size:18px"><b>Toplam: ₺${esc((c.total || 0).toLocaleString('tr-TR'))}</b></p>
-        <p><a href="${site}/sepet.html" style="background:#c8a96e;color:#000;padding:12px 22px;text-decoration:none;font-weight:bold">SEPETİME DÖN</a></p>
+        <p><a href="${site}/sepet.html" style="background:#c8a96e;color:#000;padding:12px 22px;text-decoration:none;font-weight:bold">${cat ? 'LİSTEME DÖN' : 'SEPETİME DÖN'}</a></p>
         <p style="font-size:11px;color:#888">Bu e-postayı RetroPatch hesabınızda sepette ürün bıraktığınız için aldınız. Bir kez gönderilir.</p></div>`;
       const r = await fetch('https://api.resend.com/emails', {
         method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ from, to: [c.email], subject: 'Sepetinizde ürünler sizi bekliyor', html })
+        body: JSON.stringify({ from, to: [c.email], subject: cat ? 'Sipariş listeniz sizi bekliyor' : 'Sepetinizde ürünler sizi bekliyor', html })
       });
       if (r.ok) { await d.ref.update({ reminded: true, remindedAt: new Date() }); sent++; }
       else console.warn('[cart-reminder] Resend', r.status, await r.text().catch(() => ''));

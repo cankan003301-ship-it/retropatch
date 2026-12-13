@@ -201,5 +201,16 @@ td{border:1px solid var(--border);padding:9px 12px;vertical-align:top;font-size:
 </script>
 <script>window.rpConsentReset=window.rpConsentReset||function(){try{localStorage.removeItem('rp_consent');if(typeof gtag==='function')gtag('consent','update',{analytics_storage:'denied'});}catch(e){}alert('Tercihiniz sıfırlandı. Sitenin başka bir sayfasına geçtiğinizde çerez bildirimi tekrar görünecek.');};</script>
 <!-- Cloudflare Web Analytics (çerezsiz) --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "14c23656d1214fc7905bfca9930cf2ff"}'></script><!-- End Cloudflare Web Analytics -->
+<script>
+// Katalog modu (Admin → SATIŞ / KATALOG): yasal metinlerin başına bilgi notu
+fetch('/api/track?site=1').then(function (r) { return r.json(); }).then(function (s) {
+  if (!s || !s.catalog || s.mode !== 'open') return;
+  var h = document.querySelector('.wrap h1'); if (!h) return;
+  var d = document.createElement('div'); d.setAttribute('role', 'note');
+  d.style.cssText = 'margin:10px 0 18px;padding:12px 14px;border:1px solid #1f6f43;background:rgba(37,211,102,.08);font-size:14px;line-height:1.6';
+  d.textContent = 'Bilgi: Şu an siparişlerimizi WhatsApp üzerinden alıyoruz; sitemiz üzerinden online sipariş ve kartla ödeme alınmamaktadır. Aşağıdaki metinler, WhatsApp yazışmasında onaylanan siparişler için de geçerlidir (ödeme: havale/EFT veya kapıda ödeme).';
+  h.insertAdjacentElement('afterend', d);
+}).catch(function () {});
+</script>
 </body>
 </html>

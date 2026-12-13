@@ -38,11 +38,16 @@ async function mail(subject, html) {
 
 // Ürün seçimi: stokta, görselli, kampanyada olmayan; çok bakılıp az satılanlar öne; geçen kampanyadakiler tekrar edilmez;
 // maliyeti girilmiş ürünlerde indirimli fiyat maliyetin en az %20 üstünde kalmalı.
+// Fiyat Etiketi Yönetmeliği: indirimden önceki fiyat = son 10 günde uygulanan EN DÜŞÜK fiyat.
+// Son 10 günde zamlanan ürüne "eski fiyat"lı indirim gösterilmez (priceUpAt: admin/zam aracı/kampanya bitişi yazar).
+const TEN_DAYS = 10 * 86400e3;
+const msOf = t => (t && t.toDate ? t.toDate().getTime() : t && t.seconds ? t.seconds * 1000 : t ? new Date(t).getTime() : 0);
+export const raisedRecently = (p, now = Date.now()) => now - msOf(p.priceUpAt) < TEN_DAYS;
 async function pickProducts(db, pct, excludeIds) {
   const [ps, cs] = await Promise.all([db.collection('products').get(), db.collection('payment_secrets').doc('costs').get().catch(() => null)]);
   const costs = (cs && cs.exists && cs.data().c) || {};
   const ex = new Set(excludeIds || []);
-  const list = ps.docs.map(d => ({ id: d.id, ...d.data() })).filter(p => p.image && p.status !== 'Tükendi' && (Number(p.price) || 0) >= 80 && !p.campaignId && !ex.has(p.id))
+  const list = ps.docs.map(d => ({ id: d.id, ...d.data() })).filter(p => p.image && p.status !== 'Tükendi' && (Number(p.price) || 0) >= 80 && !p.campaignId && !ex.has(p.id) && !raisedRecently(p))
     .filter(p => { const c = Number(costs[p.id]); if (!(c > 0)) return true; return Math.round(p.price * (1 - pct / 100)) >= c * 1.2; })
     .map(p => ({ id: p.id, name: p.name, price: Number(p.price), s: (Number(p.views) || 0) + (Number(p.favorites) || 0) * 6 - (Number(p.sales) || 0) * 4 + Math.random() * 3 }))
     .sort((a, b) => b.s - a.s);
@@ -88,20 +93,20 @@ export async function publish(db, id) {
   const today = trToday();
   if (c.endDate < today) throw new Error('Kampanyanın bitiş tarihi geçmiş');
   const pct = Math.min(MAX_PCT, Math.max(1, Number(c.pct) || MAX_PCT));
-  let n = 0;
+  let n = 0, skipped = 0;
   for (const pid of c.productIds || []) {
     const pr = db.collection('products').doc(pid);
     await db.runTransaction(async tx => {
       const ps = await tx.get(pr); if (!ps.exists) return;
-      const p = ps.data(); if (p.campaignId || !(Number(p.price) > 0)) return;
+      const p = ps.data(); if (p.campaignId || !(Number(p.price) > 0) || raisedRecently(p)) { if (raisedRecently(p)) skipped++; return; }
       const old = Number(p.price), sale = Math.round(old * (1 - pct / 100));
       tx.update(pr, { price: sale, oldPrice: old, campaignId: id, campaignSale: sale });
       n++;
     });
   }
   if (c.slideId) await db.collection('slides').doc(c.slideId).update({ active: true, startDate: c.startDate > today ? c.startDate : today }).catch(() => {});
-  await ref.update({ status: 'active', publishedAt: new Date(), applied: n });
-  return { published: true, applied: n };
+  await ref.update({ status: 'active', publishedAt: new Date(), applied: n, skippedRaised: skipped });
+  return { published: true, applied: n, skippedRaised: skipped };
 }
 
 export async function endCampaign(db, id, reason) {
@@ -117,7 +122,7 @@ export async function endCampaign(db, id, reason) {
       const FV = fb().FieldValue;
       // Kampanya sırasında fiyat elle değiştirilmediyse eski fiyata dön; değiştirildiyse yeni fiyat kalsın
       const upd = { oldPrice: FV.delete(), campaignId: FV.delete(), campaignSale: FV.delete() };
-      if (Number(p.price) === Number(p.campaignSale) && Number(p.oldPrice) > 0) upd.price = Number(p.oldPrice);
+      if (Number(p.price) === Number(p.campaignSale) && Number(p.oldPrice) > 0) { upd.price = Number(p.oldPrice); upd.priceUpAt = new Date(); }   // fiyat yükseldi: 10 gün indirim gösterilmez
       tx.update(d.ref, upd); n++;
     });
   }

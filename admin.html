@@ -1172,7 +1172,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
           <div class="fg"><label>Açıklama</label><textarea id="dgDesc" placeholder="Hangi makinelerde çalışır, önerilen kumaş/iplik vb."></textarea></div>
           <div class="fg-row">
             <div class="fg"><label>Satış Fiyatı (₺) *</label><input type="number" id="dgPrice" min="0" step="1"></div>
-            <div class="fg"><label>Eski Fiyat (₺, üstü çizili)</label><input type="number" id="dgOld" min="0" step="1"></div>
+            <div class="fg"><label>Eski Fiyat (₺, üstü çizili)</label><input type="number" id="dgOld" min="0" step="1"><div style="font-size:11px;color:var(--muted2);margin-top:4px;">Yasal kural: eski fiyat, son 10 günde gerçekten uygulanan en düşük fiyat olmalı. Zamdan sonra 10 gün eski fiyat yazmayın.</div></div>
           </div>
           <div class="fg"><label>Formatlar</label>
             <div id="dgFmtBox" style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -3336,7 +3336,7 @@ async function mcPublish(id) {
   if (!confirm(`${c.monthName} kampanyası yayınlansın mı?\n\n${n} ürünün fiyatı %${Math.min(10, pct)} düşecek ve ${mcD(c.endDate)} bitiminde eski haline dönecek.`)) return;
   const b = document.getElementById('mcPubBtn'); if (b) { b.disabled = true; b.textContent = '⏳ Yayınlanıyor…'; }
   if (!(await mcSave(true))) { if (b) { b.disabled = false; b.textContent = '✓ YAYINLA'; } return; }
-  try { const r = await mcApi('publish', { id }); toast('Yayında ✓ ' + r.applied + ' ürüne indirim uygulandı', 'ok'); mcLoad(); }
+  try { const r = await mcApi('publish', { id }); toast('Yayında ✓ ' + r.applied + ' ürüne indirim uygulandı' + (r.skippedRaised ? ' · ' + r.skippedRaised + ' ürün son 10 günde zamlandığı için atlandı (yasal kural)' : ''), 'ok'); mcLoad(); }
   catch (e) { toast(e.message, 'err'); if (b) { b.disabled = false; b.textContent = '✓ YAYINLA'; } }
 }
 async function mcEnd(id, isDraft) {
@@ -4228,11 +4228,17 @@ function toggleProdView(view) {
   applyProdFilters();
 }
 
+
+// Fiyat Etiketi Yönetmeliği: fiyat ARTINCA priceUpAt yazılır → 10 gün boyunca o ürüne "eski fiyat"lı indirim (aylık kampanya) uygulanmaz
+function priceUpPatch(id, newPrice) {
+  const p = (allProducts || []).find(x => x.id === id);
+  return p && Number(newPrice) > (Number(p.price) || 0) ? { priceUpAt: firebase.firestore.FieldValue.serverTimestamp() } : {};
+}
 // ── INLINE GÜNCELLEME ──────────────────────────────────
 function inlineUpdatePrice(id, val) {
   const price = parseFloat(val);
   if (isNaN(price) || price < 0) return;
-  db.collection('products').doc(id).update({ price })
+  db.collection('products').doc(id).update({ price, ...priceUpPatch(id, price) })
     .then(() => toast('₺' + price + ' → kaydedildi', 'ok'))
     .catch(() => toast('Fiyat güncellenemedi!', 'err'));
 }
@@ -4440,7 +4446,11 @@ async function applyBulkPrice() {
       const old = parseFloat(p.price) || 0;
       const np = bpCalc(type, old, val);
       const up = { price: Math.round(np) };
-      if (type === 'infl_pct' && Number(p.oldPrice) > 0) up.oldPrice = bpCalc(type, Number(p.oldPrice), val);
+      if (Math.round(np) > old) {
+        up.priceUpAt = firebase.firestore.FieldValue.serverTimestamp();
+        // Zamda üstü çizili "eski fiyat" büyütülmez, kaldırılır: eski fiyat son 10 günün en düşük fiyatı olmak zorunda (Fiyat Etiketi Yön.)
+        if (Number(p.oldPrice) > 0 && !p.campaignId) up.oldPrice = firebase.firestore.FieldValue.delete();
+      }
       batch.update(db.collection('products').doc(p.id), up);
     });
     return batch.commit();
@@ -4752,7 +4762,7 @@ function saveQuickEdit() {
     favorites: parseInt(document.getElementById('qeFavs').value) || 0,
     reviews: parseInt(document.getElementById('qeReviews').value) || 0,
   };
-  db.collection('products').doc(id).update(data)
+  db.collection('products').doc(id).update({ ...data, ...priceUpPatch(id, data.price) })
     .then(() => {
       toast('✓ Ürün güncellendi: ' + name, 'ok');
       rpAlertPing(id, data.status);
@@ -4945,7 +4955,7 @@ function saveProd() {
   };
   const editId = document.getElementById('editProdId').value;
   const prom = editId
-    ? db.collection('products').doc(editId).update(data)
+    ? db.collection('products').doc(editId).update({ ...data, ...priceUpPatch(editId, data.price) })
     : db.collection('products').add({ ...data, sales: 0, favorites: 0, reviews: 0, views: 0, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
   prom.then(() => {
     toast(editId ? 'Ürün güncellendi' : 'Ürün eklendi', 'ok');
@@ -8738,7 +8748,7 @@ function saveMarquee() {
     <div class="modal-hdr"><h3>&#10024; SÜRÜM NOTLARI</h3><button class="modal-x" onclick="closeModal('changelogModal')">&times;</button></div>
     <div class="modal-body" style="max-height:70vh;overflow:auto;font-size:13px;line-height:1.6;">
       <b style="color:var(--accent)">v8.1 · 13 Aralık 2026</b>
-      <ul style="margin:6px 0 14px 18px"><li><b>🚦 Site aç / kapat:</b> Ayarlar sayfasının en üstünde. Üç durum: <b>Açık</b>; <b>Siparişe kapalı (tatil)</b> — site gezilir, en üstte "Şu an sipariş almıyoruz" + mesajınız, sepette sipariş tamamlanamaz, kartla ödeme sunucuda da engellenir; <b>Tamamen kapalı (bakım)</b> — herkes "Kısa bir aradayız" sayfası görür, ürün sayfaları arama motorlarına "geçici kapalı" (503) döner. Siz admin hesabıyla girince site normal görünür, üstte uyarı şeridi çıkar. İsteğe bağlı <b>otomatik açılış zamanı</b>: o saatte site kendiliğinden açılır. Kapalıyken admin panelinin sağ üstünde turuncu/kırmızı durum etiketi görünür. Onaylanmış özel siparişlerin ödemesi her durumda alınır.</li><li><b>📲 Katalog modu (ETBİS kaydına kadar):</b> Site Durumu kutusunda. Açıkken site online sipariş/ödeme almaz: sepetteki buton "WHATSAPP'TAN SİPARİŞ VER" olur ve ürünleri, adetleri, ara toplamı, adres bilgisini hazır mesajla WhatsApp'ınıza gönderir; özel yama formu da (seçimler + yüklenen dosya linki) WhatsApp'a gider, üyelik istemez. Kartla ödeme sunucuda kapanır, sitenin üstünde yeşil "Siparişlerimizi WhatsApp üzerinden alıyoruz" şeridi çıkar. <b>Varsayılan KAPALI</b>; kapatınca her şey eski haline döner. Katalog modunda sepet <b>"Sipariş listem"</b> olur (ödeme, kargo, kupon ve sözleşme onayı gizli, adres isteğe bağlı), menüde "Sepet" → "Sipariş listesi", ürünlerdeki "Sepete ekle" → <b>"Listeye ekle"</b>. WhatsApp mesajında her ürünün site linki yer alır; mesai dışında sepette "mesajınıza yarın 09:00 itibarıyla dönüyoruz" notu çıkar (Ayarlar → Çalışma saatleri).</li><li><b>📲 WhatsApp siparişi ekle:</b> Siparişler sayfasında yeşil buton. Müşterinin WhatsApp mesajını yapıştırın; ürünler (site linkinden), adet, fiyat, ad, telefon ve adres kendiliğinden dolar. Kargo firması/ücreti, indirim ve ödeme (havale ödendi/bekliyor, kapıda nakit/kart) seçip kaydedin: sipariş panelde normal sipariş gibi görünür, Basit Kargo taslağı, takip ve e-postalar aynen çalışır. "Elden teslim" seçilirse kargo açılmaz. Panel istatistiklerinde "📲 WhatsApp" olarak ayrı görünür. Kaydedince <b>"Müşteriye onay mesajı gönder"</b> butonu çıkar: sipariş kodu, ürünler, kargo, toplam ve ödeme bilgisi (havale bekleniyorsa IBAN + açıklama, kapıdaysa nakit/kart) hazır mesajla WhatsApp'ta açılır; aynı buton sipariş detayında da var.</li><li><b>📊 WhatsApp ölçümü:</b> Ayarlar → Site Durumu altında "son 7 gün: X kişi siparişini WhatsApp'a gönderdi → panele eklenen WhatsApp siparişi Y (%)". Sayılan: sipariş listesi ve özel yama formundaki WhatsApp butonu, ürün sayfasındaki "WhatsApp'tan sor". Kişisel veri tutulmaz, sadece günlük sayı.</li><li><b>💬 Hazır cevaplar:</b> Ayarlar'da; kargo, ödeme, ölçü/renk, ütüyle uygulama, iade, özel yama, teşekkür metinleri. Kopyala ile panoya alınır; kargo ücreti, ücretsiz kargo sınırı ve kargo süresi ayarlarınızdan otomatik dolar. Metinler düzenlenip kaydedilebilir.</li><li><b>🛒 SATIŞ / 📲 KATALOG anahtarı:</b> Panelin sağ üstünde, her sayfada. Tek tıkla (onaylı) site satış modundan katalog moduna ya da tersine geçer. Katalog modunda slayt ve kampanya yazıları da "WhatsApp siparişinizde ... belirtin" olur; dijital dosyalar ve ürün sayfaları da WhatsApp'a yönlenir.</li></ul>
+      <ul style="margin:6px 0 14px 18px"><li><b>🚦 Site aç / kapat:</b> Ayarlar sayfasının en üstünde. Üç durum: <b>Açık</b>; <b>Siparişe kapalı (tatil)</b> — site gezilir, en üstte "Şu an sipariş almıyoruz" + mesajınız, sepette sipariş tamamlanamaz, kartla ödeme sunucuda da engellenir; <b>Tamamen kapalı (bakım)</b> — herkes "Kısa bir aradayız" sayfası görür, ürün sayfaları arama motorlarına "geçici kapalı" (503) döner. Siz admin hesabıyla girince site normal görünür, üstte uyarı şeridi çıkar. İsteğe bağlı <b>otomatik açılış zamanı</b>: o saatte site kendiliğinden açılır. Kapalıyken admin panelinin sağ üstünde turuncu/kırmızı durum etiketi görünür. Onaylanmış özel siparişlerin ödemesi her durumda alınır.</li><li><b>📲 Katalog modu (ETBİS kaydına kadar):</b> Site Durumu kutusunda. Açıkken site online sipariş/ödeme almaz: sepetteki buton "WHATSAPP'TAN SİPARİŞ VER" olur ve ürünleri, adetleri, ara toplamı, adres bilgisini hazır mesajla WhatsApp'ınıza gönderir; özel yama formu da (seçimler + yüklenen dosya linki) WhatsApp'a gider, üyelik istemez. Kartla ödeme sunucuda kapanır, sitenin üstünde yeşil "Siparişlerimizi WhatsApp üzerinden alıyoruz" şeridi çıkar. <b>Varsayılan KAPALI</b>; kapatınca her şey eski haline döner. Katalog modunda sepet <b>"Sipariş listem"</b> olur (ödeme, kargo, kupon ve sözleşme onayı gizli, adres isteğe bağlı), menüde "Sepet" → "Sipariş listesi", ürünlerdeki "Sepete ekle" → <b>"Listeye ekle"</b>. WhatsApp mesajında her ürünün site linki yer alır; mesai dışında sepette "mesajınıza yarın 09:00 itibarıyla dönüyoruz" notu çıkar (Ayarlar → Çalışma saatleri).</li><li><b>📲 WhatsApp siparişi ekle:</b> Siparişler sayfasında yeşil buton. Müşterinin WhatsApp mesajını yapıştırın; ürünler (site linkinden), adet, fiyat, ad, telefon ve adres kendiliğinden dolar. Kargo firması/ücreti, indirim ve ödeme (havale ödendi/bekliyor, kapıda nakit/kart) seçip kaydedin: sipariş panelde normal sipariş gibi görünür, Basit Kargo taslağı, takip ve e-postalar aynen çalışır. "Elden teslim" seçilirse kargo açılmaz. Panel istatistiklerinde "📲 WhatsApp" olarak ayrı görünür. Kaydedince <b>"Müşteriye onay mesajı gönder"</b> butonu çıkar: sipariş kodu, ürünler, kargo, toplam ve ödeme bilgisi (havale bekleniyorsa IBAN + açıklama, kapıdaysa nakit/kart) hazır mesajla WhatsApp'ta açılır; aynı buton sipariş detayında da var.</li><li><b>📊 WhatsApp ölçümü:</b> Ayarlar → Site Durumu altında "son 7 gün: X kişi siparişini WhatsApp'a gönderdi → panele eklenen WhatsApp siparişi Y (%)". Sayılan: sipariş listesi ve özel yama formundaki WhatsApp butonu, ürün sayfasındaki "WhatsApp'tan sor". Kişisel veri tutulmaz, sadece günlük sayı.</li><li><b>💬 Hazır cevaplar:</b> Ayarlar'da; kargo, ödeme, ölçü/renk, ütüyle uygulama, iade, özel yama, teşekkür metinleri. Kopyala ile panoya alınır; kargo ücreti, ücretsiz kargo sınırı ve kargo süresi ayarlarınızdan otomatik dolar. Metinler düzenlenip kaydedilebilir.</li><li><b>🛒 SATIŞ / 📲 KATALOG anahtarı:</b> Panelin sağ üstünde, her sayfada. Tek tıkla (onaylı) site satış modundan katalog moduna ya da tersine geçer. Katalog modunda slayt ve kampanya yazıları da "WhatsApp siparişinizde ... belirtin" olur; dijital dosyalar ve ürün sayfaları da WhatsApp'a yönlenir.</li><li><b>⚖ ETBİS / katalog modu metin kontrolü:</b> Katalog modunda SSS cevapları (nasıl sipariş, ödeme yöntemleri, kargo ücreti, dijital dosyalar), kupon ipucu, kargo notu, fiyat sayfası cümleleri WhatsApp akışına göre değişir; yasal metinler sayfasının başına "şu an WhatsApp'tan sipariş alıyoruz, kartla ödeme alınmıyor" notu çıkar; sepet hatırlatma, tekrar-sipariş kuponu ve özel sipariş ödeme hatırlatma e-postaları da kart/sepet yerine WhatsApp/havale der. Mod kapanınca hepsi eski haline döner.</li><li><b>⚖ İndirimde 10 gün kuralı (Fiyat Etiketi Yönetmeliği):</b> Üstü çizili eski fiyat, son 10 günde uygulanan en düşük fiyat olmalı. Artık bir ürünün fiyatı artınca (ürün düzenleme, hızlı düzenleme, tablo, toplu fiyat/zam aracı, kampanya bitişi) tarihi kaydedilir; aylık kampanya son 10 günde zamlanan ürünleri seçmez ve yayınlarken atlar ("X ürün atlandı" yazar). Zam aracı artık üstü çizili eski fiyatı büyütmüyor, kaldırıyor (eskisi yasal riskliydi). Dijital dosyada elle eski fiyat girerken uyarı var.</li></ul>
       <b style="color:var(--accent)">v8.0 · 12 Aralık 2026</b>
       <ul style="margin:6px 0 14px 18px"><li><b>🎞 Kampanyalara otomatik anasayfa slaytı:</b> Kampanya ve Kuponlar'da <b>herkese açık</b> ya da <b>otomatik</b> bir kupon kaydedince (ya da geri sayım kampanyasını açınca) anasayfaya en başa slayt eklenir. Başlık kupon türünden yazılır (ör. "TÜM YAMALARDA %15 İNDİRİM", "3 AL 2 ÖDE", "KARGO BEDAVA"), altına kod / min. sepet / son gün gelir; kuponun bitiş tarihi slaytın bitiş tarihi olur. Kupon pasif yapılınca, silinince ya da süresi dolunca slayt da kapanır. Slaytı Medya → Slaytlar'dan elle düzenlerseniz yazılarınız sonraki kupon değişikliklerinde korunur. Aynı yerde "Kampanya açınca otomatik slayt oluştur" kutusuyla kapatılabilir. Aylık otomatik kampanya zaten kendi slaytını açıyordu, aynen devam.</li></ul>
       <b style="color:var(--accent)">v7.9 · 11 Aralık 2026</b>
