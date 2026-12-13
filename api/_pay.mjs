@@ -2,6 +2,7 @@
 // Gizli anahtarlar yalnızca Firestore "payment_secrets" koleksiyonunda (kurallarla sadece admin okuyabilir) tutulur
 // ve bu dosya yalnızca sunucuda çalışır; tarayıcıya hiçbir zaman gönderilmez.
 import { refCouponOk } from './_ref.mjs';
+import { siteStatus } from './_sitestatus.mjs';
 import crypto from 'node:crypto';
 
 export class HttpError extends Error {
@@ -129,6 +130,11 @@ export async function prepareGroup(db, group, uid) {
     if (pay.status === 'paid') throw new HttpError(409, 'Bu sipariş zaten ödendi');
     if (pay.status !== 'awaiting_card') throw new HttpError(409, 'Sipariş ödeme beklemiyor (' + pay.status + ')');
   }
+
+  // Site kapalı / sipariş almıyor: yeni ödeme başlatılmaz (onaylanmış özel siparişlerin ödemesi hariç)
+  const st = await siteStatus(db);
+  const onlyCustom = !digs.length && orders.length && orders.every(x => x.data.orderSource === 'form' && x.data.cpay);
+  if (st.mode !== 'open' && !onlyCustom) throw new HttpError(403, 'Şu an sipariş almıyoruz.' + (st.message ? ' ' + st.message : ''));
 
   const kargo = (await db.collection('settings').doc('kargo').get()).data() || {};
   let total = 0;

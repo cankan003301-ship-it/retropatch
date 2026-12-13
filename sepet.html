@@ -1461,6 +1461,11 @@ function acceptLegal() {
 }
 
 async function doCheckout() {
+  // Site sipariş almıyorsa (Admin → Ayarlar → Site Durumu)
+  try {
+    const st = window.RP_SITE || {}, u = firebase.auth().currentUser, adm = u && ['retropatchyama@gmail.com', 'admin@retropatch.com'].includes(String(u.email || '').toLowerCase());
+    if (st.mode && st.mode !== 'open' && !adm) { toast('Şu an sipariş almıyoruz.' + (st.message ? ' ' + st.message : ''), true); return; }
+  } catch (e) {}
   if (!cart.length) { toast('Sepetiniz boş!', true); return; }
   const P = physItems(), D = digItems();
 

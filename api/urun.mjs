@@ -2,6 +2,7 @@
 // vercel.json: { "source": "/urun/:slug", "destination": "/api/urun?slug=:slug" }
 import { BASE, productPath, catPath, slugify, esc, img, allProducts } from './_seo.mjs';
 import { fb } from './_fb.mjs';
+import { siteStatus, closedPage } from './_sitestatus.mjs';
 
 const CAT_PAGES = [
   [['şapka', 'sapka', 'kep'], '/sapka.html'],
@@ -152,6 +153,7 @@ ${GA}
   <a href="/urunler.html">Tüm Ürünler</a><a href="/dijital-dosyalar.html">Dijital Dosyalar</a><a href="/yasal.html#sozlesme">Mesafeli Satış Sözleşmesi</a><a href="/yasal.html#iade">İade</a><a href="/yasal.html#kvkk">KVKK</a>
   <p>RetroPatch · Mersin</p>
 </footer>
+<script>fetch('/api/track?site=1').then(function(r){return r.json()}).then(function(s){if(s&&s.mode==='closed'&&s.page){document.open();document.write(s.page);document.close();}else if(s&&s.mode==='orders'){var d=document.createElement('div');d.setAttribute('role','status');d.style.cssText='position:sticky;top:0;z-index:9999;background:#7a1d1d;color:#fff;text-align:center;padding:10px 14px;font:600 14px/1.5 Arial,sans-serif';d.textContent='🛑 Şu an sipariş almıyoruz.'+(s.message?' '+s.message:'');document.body.insertBefore(d,document.body.firstChild);}}).catch(function(){});</script>
 </body>
 </html>`;
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
@@ -160,6 +162,13 @@ ${GA}
 }
 
 export default async function handler(req, res) {
+  try {   // site tamamen kapalıysa bakım sayfası (arama motorları için 503 + Retry-After)
+    const st = await siteStatus(fb().db);
+    if (st.mode === 'closed') {
+      res.status(503).setHeader('Retry-After', '3600'); res.setHeader('Content-Type', 'text/html; charset=utf-8'); res.setHeader('Cache-Control', 'no-store');
+      return res.end(closedPage(st));
+    }
+  } catch (e) {}
   if (req.query && req.query.kat) return renderCat(req, res);
   const slug = String(req.query.slug || '');
   const id = slug.slice(slug.lastIndexOf('-') + 1);
@@ -321,6 +330,7 @@ ${CSS}
   <p>RetroPatch · Mersin</p>
 </footer>
 <script>var RPI=${JSON.stringify({ id: p.id, name: String(p.name || '').slice(0, 80), image: p.image || '', price: p.price || '', t: 0 }).replace(/</g, '\\u003c')};try{var R=JSON.parse(localStorage.getItem('rp_recent')||'[]').filter(function(x){return x&&x.id!==RPI.id});R.unshift(RPI);localStorage.setItem('rp_recent',JSON.stringify(R.slice(0,12)))}catch(e){}</script><!-- Cloudflare Web Analytics (çerezsiz) --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "14c23656d1214fc7905bfca9930cf2ff"}'></script><!-- End Cloudflare Web Analytics -->
+<script>fetch('/api/track?site=1').then(function(r){return r.json()}).then(function(s){if(s&&s.mode==='closed'&&s.page){document.open();document.write(s.page);document.close();}else if(s&&s.mode==='orders'){var d=document.createElement('div');d.setAttribute('role','status');d.style.cssText='position:sticky;top:0;z-index:9999;background:#7a1d1d;color:#fff;text-align:center;padding:10px 14px;font:600 14px/1.5 Arial,sans-serif';d.textContent='🛑 Şu an sipariş almıyoruz.'+(s.message?' '+s.message:'');document.body.insertBefore(d,document.body.firstChild);}}).catch(function(){});</script>
 </body>
 </html>`;
 

@@ -6,6 +6,7 @@ import { logError, adminErrors } from './_errors.mjs';
 import { proofAnswer } from './_proof.mjs';
 import { cpayApi } from './_cpay.mjs';
 import { refApi } from './_ref.mjs';
+import { siteStatus, closedPage } from './_sitestatus.mjs';
 import { cargoinApi } from './_cargoin.mjs';
 import { bkApi } from './_bk.mjs';
 import { dolapFetch } from './_dolap.mjs';
@@ -27,6 +28,9 @@ const iso = ts => { try { return ts && ts.toDate ? ts.toDate().toISOString() : n
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   // Site hata kaydı / admin hata listesi (ayrı fonksiyon açmamak için burada)
+  if (req.method === 'GET' && req.query && req.query.site) {   // site açık/kapalı durumu (ürün sayfaları okur)
+    try { const st = await siteStatus(fb().db); return res.json(st.mode === 'closed' ? { ...st, page: closedPage(st) } : st); } catch (e) { return res.json({ mode: 'open' }); }
+  }
   if (req.method === 'GET' && req.query && req.query.dolap) return dolapFetch(req, res);
   if (req.method === 'GET' && req.query && req.query.havale) return havaleApi(req, res);   // saatlik havale hatırlatma
   if (req.method === 'POST' && req.query && req.query.campaign) return campaignApi(req, res);   // admin: aylık kampanya

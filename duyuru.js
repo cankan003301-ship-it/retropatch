@@ -890,3 +890,59 @@
   new MutationObserver(function () { clearTimeout(t); t = setTimeout(run, 60); }).observe(document.documentElement, { childList: true, subtree: true });
   setTimeout(run, 1500);
 })();
+
+/* RetroPatch — Site açık / kapalı (Admin → Ayarlar → Site Durumu; settings/status)
+   mode 'orders': site görünür, üstte kırmızı şerit, sepette sipariş verilemez.
+   mode 'closed': herkese "Kısa bir aradayız" sayfası; admin hesabıyla girilince site normal görünür (üstte uyarı). */
+(function () {
+  var ADMINS = ['retropatchyama@gmail.com', 'admin@retropatch.com'];
+  var K = 'rp_site_status';
+  window.RP_SITE = { mode: 'open', message: '', reopenAt: 0 };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function eff(d) {
+    d = d || {}; var m = (d.mode === 'orders' || d.mode === 'closed') ? d.mode : 'open';
+    var r = Number(d.reopenAt) || 0; if (m !== 'open' && r && Date.now() >= r) m = 'open';
+    return { mode: m, message: String(d.message || ''), reopenAt: r };
+  }
+  function when(ms) { try { return ms ? new Date(ms).toLocaleString('tr-TR', { day: 'numeric', month: 'long', weekday: 'long', hour: '2-digit', minute: '2-digit' }) : ''; } catch (e) { return ''; } }
+  function isAdmin() { try { var u = firebase.auth().currentUser; return !!(u && ADMINS.indexOf(String(u.email || '').toLowerCase()) >= 0); } catch (e) { return false; } }
+  function clear() { ['rpSiteOverlay', 'rpSiteBar'].forEach(function (id) { var e = document.getElementById(id); if (e) e.remove(); }); document.documentElement.style.overflow = ''; }
+  function bar(html, bg) {
+    var d = document.createElement('div'); d.id = 'rpSiteBar'; d.setAttribute('role', 'status');
+    d.style.cssText = 'position:sticky;top:0;z-index:99998;background:' + bg + ';color:#fff;text-align:center;padding:10px 14px;font:600 14px/1.5 Barlow,Arial,sans-serif';
+    d.innerHTML = html; document.body.insertBefore(d, document.body.firstChild);
+  }
+  function overlay(st) {
+    var w = when(st.reopenAt);
+    var d = document.createElement('div'); d.id = 'rpSiteOverlay';
+    d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#0a0a0a;color:#e8e8e8;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;font-family:Barlow,Arial,sans-serif';
+    d.innerHTML = '<div style="max-width:520px"><div style="font:900 30px Bebas Neue,Arial,sans-serif;letter-spacing:6px;color:#c8a96e">RETRO<span style="color:#e8e8e8">PATCH</span></div>' +
+      '<h1 style="font-size:26px;margin:26px 0 10px">Kısa bir aradayız</h1><p style="color:#aaa;line-height:1.7;font-size:15px">' + esc(st.message || 'Sitemizde çalışma yapıyoruz. En kısa sürede yeniden açılacağız.') + '</p>' +
+      (w ? '<div style="display:inline-block;margin-top:16px;border:1px solid #c8a96e;color:#c8a96e;padding:10px 16px;font-size:14px">Açılış: ' + esc(w) + '</div>' : '') +
+      '<p style="margin-top:22px;font-size:13px;color:#888">Instagram: <a style="color:#c8a96e" href="https://instagram.com/retropatchyama">@retropatchyama</a> · <a style="color:#666" href="uye.html">Giriş</a></p></div>';
+    document.body.appendChild(d); document.documentElement.style.overflow = 'hidden';
+  }
+  function apply(st) {
+    window.RP_SITE = st; clear();
+    if (st.mode === 'open') return;
+    var w = when(st.reopenAt);
+    if (isAdmin()) { bar('⚠ Site şu an ' + (st.mode === 'closed' ? 'TAMAMEN KAPALI' : 'SİPARİŞE KAPALI') + ' — müşteriler ' + (st.mode === 'closed' ? 'bakım sayfasını' : 'sipariş verememe uyarısını') + ' görüyor. (Bu şeridi sadece siz görüyorsunuz.)', '#5a3e00'); return; }
+    if (st.mode === 'closed') return overlay(st);
+    bar('🛑 Şu an sipariş almıyoruz.' + (st.message ? ' ' + esc(st.message) : '') + (w ? ' · Yeniden açılış: ' + esc(w) : ''), '#7a1d1d');
+  }
+  // Hızlı başlangıç: son bilinen durum (yanıp sönmeyi önler)
+  try { var c = JSON.parse(localStorage.getItem(K) || 'null'); if (c) { var e0 = eff(c); if (e0.mode !== 'open') { if (document.body) apply(e0); else document.addEventListener('DOMContentLoaded', function () { apply(e0); }); } } } catch (e) {}
+  function run() {
+    try {
+      if (typeof db === 'undefined') return;
+      db.collection('settings').doc('status').onSnapshot(function (doc) {
+        var d = doc.exists ? doc.data() : {};
+        try { localStorage.setItem(K, JSON.stringify({ mode: d.mode || 'open', message: d.message || '', reopenAt: d.reopenAt || 0 })); } catch (e) {}
+        var st = eff(d); apply(st);
+        if (st.mode !== 'open' && st.reopenAt) { var left = st.reopenAt - Date.now(); if (left > 0 && left < 864e5) setTimeout(function () { apply(eff(d)); }, left + 1000); }
+      }, function () {});
+      try { firebase.auth().onAuthStateChanged(function () { apply(window.RP_SITE); }); } catch (e) {}
+    } catch (e) {}
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
+})();
