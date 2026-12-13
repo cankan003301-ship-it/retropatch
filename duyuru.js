@@ -982,11 +982,21 @@
 
 /* RetroPatch — Katalog modunda "Sepete ekle / Sepete eklendi" yazıları "Listeye ekle / Listeye eklendi" olur (kapatınca geri döner) */
 (function () {
-  var RX = [[/SEPETE EKLENDİ/g, 'LİSTEYE EKLENDİ'], [/SEPETE EKLE/g, 'LİSTEYE EKLE'], [/Sepete eklendi/g, 'Listeye eklendi'], [/Sepete Eklendi/g, 'Listeye Eklendi'], [/Sepete ekle/g, 'Listeye ekle'], [/Sepete Ekle/g, 'Listeye Ekle'], [/SEPETE GİT/g, 'LİSTEYE GİT'], [/Sepete git/g, 'Listeye git'], [/Sepete Git/g, 'Listeye Git']];
+  var RX = [
+    // kampanya slaytları ve kupon/kampanya yazıları: indirim WhatsApp siparişinde uygulanır
+    [/Sepette (\S+) kodunu kullanın\./g, 'WhatsApp siparişinizde $1 kodunu belirtin.'],
+    [/İndirim sepette kendiliğinden uygulanır\./g, 'İndirim WhatsApp siparişinizde uygulanır.'],
+    [/Sepette otomatik uygulanır, kod gerekmez/g, 'WhatsApp siparişinizde uygulanır, kod gerekmez'],
+    [/sepette (kendiliğinden|otomatik) uygulanır/g, 'WhatsApp siparişinizde uygulanır'],
+    [/Sepette otomatik uygulanan kampanya/g, 'WhatsApp siparişinizde uygulanan kampanya'],
+    [/Sepette otomatik kampanya/g, 'Kampanya'],
+    [/Sepette geçerli/g, 'Siparişte geçerli'],
+    [/Sepette (\d+) ürün alana/g, '$1 ürün alana'],
+    [/SEPETE EKLENDİ/g, 'LİSTEYE EKLENDİ'], [/SEPETE EKLE/g, 'LİSTEYE EKLE'], [/Sepete eklendi/g, 'Listeye eklendi'], [/Sepete Eklendi/g, 'Listeye Eklendi'], [/Sepete ekle/g, 'Listeye ekle'], [/Sepete Ekle/g, 'Listeye Ekle'], [/SEPETE GİT/g, 'LİSTEYE GİT'], [/Sepete git/g, 'Listeye git'], [/Sepete Git/g, 'Listeye Git']];
   var on = false, mo = null, touched = [];
   function fix(root) {
     if (!root) return;
-    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: function (n) { return /sepete/i.test(n.nodeValue) && !(n.parentNode && /^(SCRIPT|STYLE|TEXTAREA)$/.test(n.parentNode.nodeName)) ? 1 : 3; } }), n, list = [];
+    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: function (n) { return /sepete|sepette/i.test(n.nodeValue) && !(n.parentNode && /^(SCRIPT|STYLE|TEXTAREA)$/.test(n.parentNode.nodeName)) ? 1 : 3; } }), n, list = [];
     while ((n = w.nextNode())) list.push(n);
     list.forEach(function (t) { var v = t.nodeValue, o = v; RX.forEach(function (r) { v = v.replace(r[0], r[1]); }); if (v !== o) { if (t.__rpCatOrig == null) { t.__rpCatOrig = o; touched.push(t); } t.nodeValue = v; } });
     if (root.querySelectorAll) root.querySelectorAll('[aria-label*="epete"],[title*="epete"]').forEach(function (e) { ['aria-label', 'title'].forEach(function (a) { var v = e.getAttribute(a); if (v && /sepete/i.test(v)) { e.setAttribute('data-rp-' + a, v); e.setAttribute(a, v.replace(/Sepete/g, 'Listeye').replace(/sepete/g, 'listeye')); } }); });
