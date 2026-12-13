@@ -118,10 +118,10 @@
     st.id = 'rpAnnCss';
     st.textContent =
       ':root{--rp-ann-h:0px}' +
-      'nav{top:var(--rp-ann-h)!important;transition:top .25s}' +
-      'body{padding-top:var(--rp-ann-h)}' +
-      '.mobile-menu{top:calc(64px + var(--rp-ann-h))!important}' +
-      '#rpAnn{position:fixed;top:0;left:0;right:0;z-index:260;display:flex;align-items:center;justify-content:center;gap:12px;padding:9px 44px 9px 16px;min-height:38px;font-family:"Barlow Condensed",sans-serif;font-weight:600;font-size:13px;letter-spacing:1.2px;line-height:1.35;text-align:center;transition:background .35s,color .35s}' +
+      'nav{top:calc(var(--rp-ann-h) + var(--rp-site-h,0px))!important;transition:top .25s}' +
+      'body{padding-top:calc(var(--rp-ann-h) + var(--rp-site-h,0px))}' +
+      '.mobile-menu{top:calc(64px + var(--rp-ann-h) + var(--rp-site-h,0px))!important}' +
+      '#rpAnn{position:fixed;top:var(--rp-site-h,0px);left:0;right:0;z-index:260;display:flex;align-items:center;justify-content:center;gap:12px;padding:9px 44px 9px 16px;min-height:38px;font-family:"Barlow Condensed",sans-serif;font-weight:600;font-size:13px;letter-spacing:1.2px;line-height:1.35;text-align:center;transition:background .35s,color .35s}' +
       '#rpAnn .rpa-txt{transition:opacity .3s}' +
       '#rpAnn .rpa-txt.out{opacity:0}' +
       '#rpAnn b{font-weight:800;letter-spacing:2px;margin-right:6px}' +
@@ -906,11 +906,27 @@
   }
   function when(ms) { try { return ms ? new Date(ms).toLocaleString('tr-TR', { day: 'numeric', month: 'long', weekday: 'long', hour: '2-digit', minute: '2-digit' }) : ''; } catch (e) { return ''; } }
   function isAdmin() { try { var u = firebase.auth().currentUser; return !!(u && ADMINS.indexOf(String(u.email || '').toLowerCase()) >= 0); } catch (e) { return false; } }
-  function clear() { ['rpSiteOverlay', 'rpSiteBar'].forEach(function (id) { var e = document.getElementById(id); if (e) e.remove(); }); document.documentElement.style.overflow = ''; }
+  // Şerit sabit (fixed) en üstte durur; sitenin sabit menüsü ve duyuru şeridi şeridin yüksekliği kadar aşağı kayar
+  function siteCss() {
+    if (document.getElementById('rpSiteCss')) return;
+    var c = document.createElement('style'); c.id = 'rpSiteCss';
+    c.textContent = ':root{--rp-site-h:0px}' +
+      'nav{top:calc(var(--rp-ann-h,0px) + var(--rp-site-h))!important;transition:top .25s}' +
+      'body{padding-top:calc(var(--rp-ann-h,0px) + var(--rp-site-h))}' +
+      '.mobile-menu{top:calc(64px + var(--rp-ann-h,0px) + var(--rp-site-h))!important}' +
+      '#rpSiteBar{position:fixed;top:0;left:0;right:0;z-index:270;color:#fff;text-align:center;padding:8px 14px;font:600 13px/1.45 Barlow,Arial,sans-serif}' +
+      '@media(max-width:640px){#rpSiteBar{font-size:12px;padding:7px 10px}}';
+    document.head.appendChild(c);
+  }
+  function setH() { var b = document.getElementById('rpSiteBar'); document.documentElement.style.setProperty('--rp-site-h', (b ? b.offsetHeight : 0) + 'px'); }
+  window.addEventListener('resize', setH);
+  function clear() { ['rpSiteOverlay', 'rpSiteBar'].forEach(function (id) { var e = document.getElementById(id); if (e) e.remove(); }); document.documentElement.style.overflow = ''; setH(); }
   function bar(html, bg) {
+    siteCss();
     var d = document.createElement('div'); d.id = 'rpSiteBar'; d.setAttribute('role', 'status');
-    d.style.cssText = 'position:sticky;top:0;z-index:99998;background:' + bg + ';color:#fff;text-align:center;padding:10px 14px;font:600 14px/1.5 Barlow,Arial,sans-serif';
+    d.style.background = bg;
     d.innerHTML = html; document.body.insertBefore(d, document.body.firstChild);
+    setH();
   }
   function overlay(st) {
     var w = when(st.reopenAt);
