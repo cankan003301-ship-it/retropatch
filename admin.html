@@ -2018,6 +2018,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
             <label style="display:flex;gap:6px;align-items:center;cursor:pointer;border:1px solid var(--border);padding:10px 14px;"><input type="radio" name="ssMode" value="orders" style="width:auto;"> 🟠 Siparişe kapalı (tatil)</label>
             <label style="display:flex;gap:6px;align-items:center;cursor:pointer;border:1px solid var(--border);padding:10px 14px;"><input type="radio" name="ssMode" value="closed" style="width:auto;"> 🔴 Tamamen kapalı (bakım)</label>
           </div>
+          <label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer;border:1px solid #1f6f43;background:rgba(37,211,102,.06);padding:12px 14px;margin-bottom:12px;font-size:12px;line-height:1.6;"><input type="checkbox" id="ssCatalog" style="width:auto;margin-top:3px;"> <span><b style="font-size:13px;">📲 Katalog modu (sipariş WhatsApp'tan)</b><br>Site ürünleri gösterir ama online sipariş ve ödeme almaz: sepet bir sipariş listesine dönüşür, "WhatsApp'tan sipariş ver" butonu ürünleri, tutarı ve adresi hazır mesaj olarak WhatsApp'ınıza (0537 529 52 90) gönderir. Özel yama formu da WhatsApp'a gider. Kartla ödeme sunucuda kapanır, sitenin üstünde yeşil bilgi şeridi çıkar. ETBİS kaydınız tamamlanınca kapatın; her şey eski haline döner.</span></label>
           <div style="display:grid;grid-template-columns:2fr 1fr;gap:10px;">
             <div class="fg" style="margin:0;"><label>Müşterinin göreceği mesaj</label><input type="text" id="ssMsg" maxlength="300" placeholder="ör: Yılbaşı tatilindeyiz, 2 Ocak'ta siparişlere devam ediyoruz."></div>
             <div class="fg" style="margin:0;"><label>Otomatik açılış (isteğe bağlı)</label><input type="datetime-local" id="ssReopen"></div>
@@ -3410,9 +3411,9 @@ function showOrderDetail(id) {
 let _siteSt = {};
 function siteStatusEff(d) { d = d || {}; let m = ['orders', 'closed'].includes(d.mode) ? d.mode : 'open'; const r = Number(d.reopenAt) || 0; if (m !== 'open' && r && Date.now() >= r) m = 'open'; return { mode: m, reopenAt: r, message: d.message || '' }; }
 function siteStatusRender() {
-  const st = siteStatusEff(_siteSt), lbl = { open: '🟢 AÇIK', orders: '🟠 SİPARİŞE KAPALI', closed: '🔴 SİTE KAPALI' }[st.mode];
+  const st = siteStatusEff(_siteSt), cat = _siteSt.catalog === true, lbl = { open: cat ? '📲 KATALOG MODU' : '🟢 AÇIK', orders: '🟠 SİPARİŞE KAPALI', closed: '🔴 SİTE KAPALI' }[st.mode];
   const pill = document.getElementById('siteStatePill');
-  if (pill) { pill.style.display = st.mode === 'open' ? 'none' : ''; pill.textContent = lbl; pill.style.background = st.mode === 'closed' ? '#b3261e' : '#b26a00'; }
+  if (pill) { pill.style.display = st.mode === 'open' && !cat ? 'none' : ''; pill.textContent = lbl; pill.style.background = st.mode === 'closed' ? '#b3261e' : st.mode === 'orders' ? '#b26a00' : '#1f6f43'; }
   const now = document.getElementById('ssNow');
   if (now) now.textContent = lbl + (st.mode !== 'open' && st.reopenAt ? ' · ' + new Date(st.reopenAt).toLocaleString('tr-TR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) + "'da açılacak" : '');
 }
@@ -3422,6 +3423,7 @@ function siteStatusListen() {
     const st = siteStatusEff(_siteSt);
     document.querySelectorAll('input[name=ssMode]').forEach(r => { r.checked = r.value === st.mode; });
     const m = document.getElementById('ssMsg'); if (m && document.activeElement !== m) m.value = _siteSt.message || '';
+    const cb = document.getElementById('ssCatalog'); if (cb) cb.checked = _siteSt.catalog === true;
     const r = document.getElementById('ssReopen');
     if (r && document.activeElement !== r) { if (st.mode !== 'open' && st.reopenAt) { const x = new Date(st.reopenAt), p = n => String(n).padStart(2, '0'); r.value = x.getFullYear() + '-' + p(x.getMonth() + 1) + '-' + p(x.getDate()) + 'T' + p(x.getHours()) + ':' + p(x.getMinutes()); } else r.value = ''; }
     siteStatusRender();
@@ -3434,8 +3436,10 @@ function siteStatusSave() {
   const rv = document.getElementById('ssReopen').value, reopenAt = rv ? new Date(rv).getTime() : 0;
   if (mode !== 'open' && reopenAt && reopenAt <= Date.now()) { toast('Açılış zamanı ileri bir tarih olmalı', 'err'); return; }
   if (mode === 'closed' && !confirm('Site TAMAMEN kapatılsın mı? Müşteriler sadece "Kısa bir aradayız" sayfasını görecek.')) return;
-  db.collection('settings').doc('status').set({ mode, message, reopenAt: mode === 'open' ? 0 : reopenAt, updatedAt: firebase.firestore.FieldValue.serverTimestamp() })
-    .then(() => toast(mode === 'open' ? 'Site açık ✓' : mode === 'orders' ? 'Site siparişe kapatıldı' : 'Site kapatıldı', 'ok'))
+  const catalog = !!(document.getElementById('ssCatalog') || {}).checked;
+  if (catalog && _siteSt.catalog !== true && !confirm('Katalog modu açılsın mı? Sitede online sipariş ve kartla ödeme kapanır, siparişler WhatsApp mesajı olarak gelir.')) return;
+  db.collection('settings').doc('status').set({ mode, message, catalog, reopenAt: mode === 'open' ? 0 : reopenAt, updatedAt: firebase.firestore.FieldValue.serverTimestamp() })
+    .then(() => toast(mode === 'open' ? (catalog ? 'Site açık · katalog modu (WhatsApp sipariş) ✓' : 'Site açık ✓') : mode === 'orders' ? 'Site siparişe kapatıldı' : 'Site kapatıldı', 'ok'))
     .catch(e => toast('Kaydedilemedi: ' + e.message, 'err'));
 }
 function siteStatusOpenNow() {
@@ -8490,7 +8494,7 @@ function saveMarquee() {
     <div class="modal-hdr"><h3>&#10024; SÜRÜM NOTLARI</h3><button class="modal-x" onclick="closeModal('changelogModal')">&times;</button></div>
     <div class="modal-body" style="max-height:70vh;overflow:auto;font-size:13px;line-height:1.6;">
       <b style="color:var(--accent)">v8.1 · 13 Aralık 2026</b>
-      <ul style="margin:6px 0 14px 18px"><li><b>🚦 Site aç / kapat:</b> Ayarlar sayfasının en üstünde. Üç durum: <b>Açık</b>; <b>Siparişe kapalı (tatil)</b> — site gezilir, en üstte "Şu an sipariş almıyoruz" + mesajınız, sepette sipariş tamamlanamaz, kartla ödeme sunucuda da engellenir; <b>Tamamen kapalı (bakım)</b> — herkes "Kısa bir aradayız" sayfası görür, ürün sayfaları arama motorlarına "geçici kapalı" (503) döner. Siz admin hesabıyla girince site normal görünür, üstte uyarı şeridi çıkar. İsteğe bağlı <b>otomatik açılış zamanı</b>: o saatte site kendiliğinden açılır. Kapalıyken admin panelinin sağ üstünde turuncu/kırmızı durum etiketi görünür. Onaylanmış özel siparişlerin ödemesi her durumda alınır.</li></ul>
+      <ul style="margin:6px 0 14px 18px"><li><b>🚦 Site aç / kapat:</b> Ayarlar sayfasının en üstünde. Üç durum: <b>Açık</b>; <b>Siparişe kapalı (tatil)</b> — site gezilir, en üstte "Şu an sipariş almıyoruz" + mesajınız, sepette sipariş tamamlanamaz, kartla ödeme sunucuda da engellenir; <b>Tamamen kapalı (bakım)</b> — herkes "Kısa bir aradayız" sayfası görür, ürün sayfaları arama motorlarına "geçici kapalı" (503) döner. Siz admin hesabıyla girince site normal görünür, üstte uyarı şeridi çıkar. İsteğe bağlı <b>otomatik açılış zamanı</b>: o saatte site kendiliğinden açılır. Kapalıyken admin panelinin sağ üstünde turuncu/kırmızı durum etiketi görünür. Onaylanmış özel siparişlerin ödemesi her durumda alınır.</li><li><b>📲 Katalog modu (ETBİS kaydına kadar):</b> Site Durumu kutusunda. Açıkken site online sipariş/ödeme almaz: sepetteki buton "WHATSAPP'TAN SİPARİŞ VER" olur ve ürünleri, adetleri, ara toplamı, adres bilgisini hazır mesajla WhatsApp'ınıza gönderir; özel yama formu da (seçimler + yüklenen dosya linki) WhatsApp'a gider, üyelik istemez. Kartla ödeme sunucuda kapanır, sitenin üstünde yeşil "Siparişlerimizi WhatsApp üzerinden alıyoruz" şeridi çıkar. <b>Varsayılan KAPALI</b>; kapatınca her şey eski haline döner.</li></ul>
       <b style="color:var(--accent)">v8.0 · 12 Aralık 2026</b>
       <ul style="margin:6px 0 14px 18px"><li><b>🎞 Kampanyalara otomatik anasayfa slaytı:</b> Kampanya ve Kuponlar'da <b>herkese açık</b> ya da <b>otomatik</b> bir kupon kaydedince (ya da geri sayım kampanyasını açınca) anasayfaya en başa slayt eklenir. Başlık kupon türünden yazılır (ör. "TÜM YAMALARDA %15 İNDİRİM", "3 AL 2 ÖDE", "KARGO BEDAVA"), altına kod / min. sepet / son gün gelir; kuponun bitiş tarihi slaytın bitiş tarihi olur. Kupon pasif yapılınca, silinince ya da süresi dolunca slayt da kapanır. Slaytı Medya → Slaytlar'dan elle düzenlerseniz yazılarınız sonraki kupon değişikliklerinde korunur. Aynı yerde "Kampanya açınca otomatik slayt oluştur" kutusuyla kapatılabilir. Aylık otomatik kampanya zaten kendi slaytını açıyordu, aynen devam.</li></ul>
       <b style="color:var(--accent)">v7.9 · 11 Aralık 2026</b>

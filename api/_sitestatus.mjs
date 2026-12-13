@@ -12,7 +12,7 @@ function eff(d) {
   let mode = ['orders', 'closed'].includes(d.mode) ? d.mode : 'open';
   const reopenAt = Number(d.reopenAt) || 0;
   if (mode !== 'open' && reopenAt && Date.now() >= reopenAt) mode = 'open';
-  return { mode, message: String(d.message || '').slice(0, 400), reopenAt };
+  return { mode, message: String(d.message || '').slice(0, 400), reopenAt, catalog: d.catalog === true };
 }
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export function reopenText(ms) {

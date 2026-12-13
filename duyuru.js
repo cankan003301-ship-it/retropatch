@@ -902,7 +902,7 @@
   function eff(d) {
     d = d || {}; var m = (d.mode === 'orders' || d.mode === 'closed') ? d.mode : 'open';
     var r = Number(d.reopenAt) || 0; if (m !== 'open' && r && Date.now() >= r) m = 'open';
-    return { mode: m, message: String(d.message || ''), reopenAt: r };
+    return { mode: m, message: String(d.message || ''), reopenAt: r, catalog: d.catalog === true };
   }
   function when(ms) { try { return ms ? new Date(ms).toLocaleString('tr-TR', { day: 'numeric', month: 'long', weekday: 'long', hour: '2-digit', minute: '2-digit' }) : ''; } catch (e) { return ''; } }
   function isAdmin() { try { var u = firebase.auth().currentUser; return !!(u && ADMINS.indexOf(String(u.email || '').toLowerCase()) >= 0); } catch (e) { return false; } }
@@ -923,21 +923,26 @@
     document.body.appendChild(d); document.documentElement.style.overflow = 'hidden';
   }
   function apply(st) {
-    window.RP_SITE = st; clear();
-    if (st.mode === 'open') return;
+    window.RP_SITE = st; window.RP_CATALOG = !!st.catalog; clear();
+    if (st.mode === 'open') {
+      if (st.catalog) bar('📲 Siparişlerimizi <b>WhatsApp</b> üzerinden alıyoruz. Ürünleri sepete ekleyin, sepette "WhatsApp\'tan sipariş ver"e basın.' + (isAdmin() ? ' <span style="opacity:.8">(Katalog modu açık — Ayarlar → Site Durumu)</span>' : ''), '#1f6f43');
+      document.dispatchEvent(new CustomEvent('rp-site', { detail: st }));
+      return;
+    }
+    document.dispatchEvent(new CustomEvent('rp-site', { detail: st }));
     var w = when(st.reopenAt);
     if (isAdmin()) { bar('⚠ Site şu an ' + (st.mode === 'closed' ? 'TAMAMEN KAPALI' : 'SİPARİŞE KAPALI') + ' — müşteriler ' + (st.mode === 'closed' ? 'bakım sayfasını' : 'sipariş verememe uyarısını') + ' görüyor. (Bu şeridi sadece siz görüyorsunuz.)', '#5a3e00'); return; }
     if (st.mode === 'closed') return overlay(st);
     bar('🛑 Şu an sipariş almıyoruz.' + (st.message ? ' ' + esc(st.message) : '') + (w ? ' · Yeniden açılış: ' + esc(w) : ''), '#7a1d1d');
   }
   // Hızlı başlangıç: son bilinen durum (yanıp sönmeyi önler)
-  try { var c = JSON.parse(localStorage.getItem(K) || 'null'); if (c) { var e0 = eff(c); if (e0.mode !== 'open') { if (document.body) apply(e0); else document.addEventListener('DOMContentLoaded', function () { apply(e0); }); } } } catch (e) {}
+  try { var c = JSON.parse(localStorage.getItem(K) || 'null'); if (c) { var e0 = eff(c); if (e0.mode !== 'open' || e0.catalog) { if (document.body) apply(e0); else document.addEventListener('DOMContentLoaded', function () { apply(e0); }); } } } catch (e) {}
   function run() {
     try {
       if (typeof db === 'undefined') return;
       db.collection('settings').doc('status').onSnapshot(function (doc) {
         var d = doc.exists ? doc.data() : {};
-        try { localStorage.setItem(K, JSON.stringify({ mode: d.mode || 'open', message: d.message || '', reopenAt: d.reopenAt || 0 })); } catch (e) {}
+        try { localStorage.setItem(K, JSON.stringify({ mode: d.mode || 'open', message: d.message || '', reopenAt: d.reopenAt || 0, catalog: d.catalog === true })); } catch (e) {}
         var st = eff(d); apply(st);
         if (st.mode !== 'open' && st.reopenAt) { var left = st.reopenAt - Date.now(); if (left > 0 && left < 864e5) setTimeout(function () { apply(eff(d)); }, left + 1000); }
       }, function () {});

@@ -1460,6 +1460,30 @@ function acceptLegal() {
   closeLegal();
 }
 
+
+// ── Katalog modu (Admin → Ayarlar → Site Durumu): sepet bir sipariş listesi olur, sipariş WhatsApp mesajıyla verilir ──
+const RP_WA = '905375295290';
+function rpCatalogOrder() {
+  const v = id => { const e = document.getElementById(id); return e ? String(e.value || '').trim() : ''; };
+  const tl = n => { const x = Math.round(Number(n) * 100) / 100; return '₺' + x.toLocaleString('tr-TR', { minimumFractionDigits: x % 1 ? 2 : 0, maximumFractionDigits: 2 }); };
+  let sum = 0;
+  const lines = cart.map((i, k) => {
+    const q = Number(i.qty) || 1, pr = Number(i.price) || 0; sum += q * pr;
+    const ex = [i.size, i.back && i.back !== 'Düz' ? i.back : ''].filter(Boolean).join(', ');
+    return `${k + 1}) ${i.name}${ex ? ' (' + ex + ')' : ''} × ${q} = ${tl(q * pr)}`;
+  });
+  const who = [v('adName') && 'Ad Soyad: ' + v('adName'), v('adPhone') && 'Telefon: ' + v('adPhone'),
+    (v('adAddress') || v('adDistrict') || v('adCity')) && 'Adres: ' + [v('adAddress'), v('adDistrict'), v('adCity')].filter(Boolean).join(', ')].filter(Boolean);
+  const msg = 'Merhaba, RetroPatch sitesinden şu ürünleri sipariş etmek istiyorum:\n\n' + lines.join('\n') +
+    '\n\nAra toplam: ' + tl(sum) + ' (kargo hariç)' + (who.length ? '\n\n' + who.join('\n') : '') + '\n\nÖdeme ve kargo için bilgi alabilir miyim?';
+  window.open('https://wa.me/' + RP_WA + '?text=' + encodeURIComponent(msg), '_blank', 'noopener');
+}
+function rpCatalogUi(st) {
+  const b = document.getElementById('checkoutBtn'); if (!b) return;
+  if (st && st.catalog) { b.textContent = "WHATSAPP'TAN SİPARİŞ VER"; b.style.background = '#25D366'; b.style.color = '#fff'; }
+  else if (b.textContent.indexOf('WHATSAPP') === 0) { b.textContent = 'SİPARİŞİ TAMAMLA'; b.style.background = ''; b.style.color = ''; }
+}
+document.addEventListener('rp-site', e => rpCatalogUi(e.detail));
 async function doCheckout() {
   // Site sipariş almıyorsa (Admin → Ayarlar → Site Durumu)
   try {
@@ -1467,6 +1491,7 @@ async function doCheckout() {
     if (st.mode && st.mode !== 'open' && !adm) { toast('Şu an sipariş almıyoruz.' + (st.message ? ' ' + st.message : ''), true); return; }
   } catch (e) {}
   if (!cart.length) { toast('Sepetiniz boş!', true); return; }
+  if (window.RP_CATALOG) { rpCatalogOrder(); return; }   // Katalog modu: sipariş WhatsApp'tan
   const P = physItems(), D = digItems();
 
   let adName='', adPhone='', adAddress='', adDistrict='', adCity='';

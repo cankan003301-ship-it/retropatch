@@ -135,6 +135,7 @@ export async function prepareGroup(db, group, uid) {
   const st = await siteStatus(db);
   const onlyCustom = !digs.length && orders.length && orders.every(x => x.data.orderSource === 'form' && x.data.cpay);
   if (st.mode !== 'open' && !onlyCustom) throw new HttpError(403, 'Şu an sipariş almıyoruz.' + (st.message ? ' ' + st.message : ''));
+  if (st.catalog) throw new HttpError(403, 'Siparişlerimizi şu an WhatsApp üzerinden alıyoruz: wa.me/905375295290');   // katalog modu: sitede online ödeme yok
 
   const kargo = (await db.collection('settings').doc('kargo').get()).data() || {};
   let total = 0;

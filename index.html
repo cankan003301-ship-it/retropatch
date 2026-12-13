@@ -3017,9 +3017,28 @@ firebase.auth().onAuthStateChanged(user => {
   f.style.display = user ? '' : 'none'; lock.style.display = user ? 'none' : 'block';
   if (user) ordAutofill();
 });
+document.addEventListener('rp-site', function (e) {   // Katalog modunda özel sipariş butonu
+  const b = document.querySelector('#orderForm button[type=submit]'); if (!b) return;
+  if (e.detail && e.detail.catalog) { b.textContent = "WHATSAPP'TAN SİPARİŞ VER"; b.style.background = '#25D366'; b.style.color = '#fff'; }
+  else if (b.textContent.indexOf('WHATSAPP') === 0) { b.textContent = 'SİPARİŞİ GÖNDER'; b.style.background = ''; b.style.color = ''; }
+});
 function submitForm(e) {
   e.preventDefault();
   const f = e.target;
+  if (window.RP_CATALOG) {   // Katalog modu: özel sipariş WhatsApp mesajıyla
+    const ls = (typeof ordAllLines === 'function') ? ordAllLines() : [];
+    if (!ls.length) { showToast('⚠ Lütfen ürün, boyut, arka yüzey, tasarım durumu ve renk sayısını seçin.'); return; }
+    if (document.getElementById('designFile') && document.getElementById('designFile').files[0] && !uploadedFileUrl) { showToast('⏳ Dosyanız yükleniyor, birkaç saniye sonra tekrar deneyin.'); return; }
+    const tx = sel => { const el = f.querySelector(sel); return el ? String(el.value || '').trim() : ''; };
+    const tl = n => { const x = Math.round(Number(n || 0) * 100) / 100; return '₺' + x.toLocaleString('tr-TR', { minimumFractionDigits: x % 1 ? 2 : 0, maximumFractionDigits: 2 }); };
+    const msg = 'Merhaba, özel yama siparişi vermek istiyorum:\n\n' +
+      ls.map((l, k) => `${k + 1}) ${l.product} · ${l.size} · ${l.back} · ${l.design} · ${l.colors} renk · ${l.qty} adet${l.total ? ' · tahmini ' + tl(l.total) : ''}`).join('\n') +
+      (uploadedFileUrl ? '\n\nTasarım dosyam: ' + uploadedFileUrl : '') +
+      (tx('textarea') ? '\n\nNot: ' + tx('textarea') : '') +
+      '\n\nAd Soyad: ' + tx('input[type=text]') + '\nTelefon: ' + tx('input[type=tel]') + (tx('input[type=email]') ? '\nE-posta: ' + tx('input[type=email]') : '');
+    window.open('https://wa.me/905375295290?text=' + encodeURIComponent(msg), '_blank', 'noopener');
+    return;
+  }
   if (!firebase.auth().currentUser) {
     try { sessionStorage.setItem('rp_return', 'index.html#siparis'); } catch (x) {}
     showToast('Sipariş vermek için giriş yapın / üye olun.'); setTimeout(() => { location.href = 'uye.html'; }, 1200); return;
