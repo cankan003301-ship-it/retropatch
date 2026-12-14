@@ -462,7 +462,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     </nav>
     <div class="sidebar-bottom">
       <div style="font-size:11px;color:var(--muted2);margin-bottom:12px;" id="adminEmail"></div>
-      <button onclick="openChangelog()" style="width:100%;margin-bottom:8px;background:transparent;border:1px solid var(--border);color:var(--accent);padding:8px;font-family:'Barlow Condensed',sans-serif;font-weight:600;letter-spacing:1px;cursor:pointer;">&#10024; YENİLİKLER · v8.1</button>
+      <button onclick="openChangelog()" style="width:100%;margin-bottom:8px;background:transparent;border:1px solid var(--border);color:var(--accent);padding:8px;font-family:'Barlow Condensed',sans-serif;font-weight:600;letter-spacing:1px;cursor:pointer;">&#10024; YENİLİKLER · v8.2</button>
       <button class="logout-btn" onclick="doLogout()">ÇIKIŞ YAP</button>
     </div>
   </aside>
@@ -8052,13 +8052,47 @@ async function loadDigital() {
     toast('Dijital veriler yüklenemedi: ' + e.message, 'err');
     return;
   }
+  await dgAutoSync();
   renderDgFiles(); renderDgOrders(); renderDgStats();
+}
+// Mağazadaki her ürün için gerçek dijital dosya kaydı (id "p-<ürün>"): yoksa oluşturur, fiyatı ürün fiyatı × 2 tutar.
+// Fiyatı Düzenle'den elle değiştirilen kayıtlara (autoPrice:false) dokunmaz. Silinen ürün dosyası bir daha oluşturulmaz (ürüne noDigital yazılır).
+let dgSyncing = false;
+async function dgAutoSync() {
+  if (dgSyncing) return; dgSyncing = true;
+  try {
+    let prods = allProducts;
+    if (!prods || !prods.length) { const ps = await db.collection('products').get(); prods = ps.docs.map(d => ({ id: d.id, ...d.data() })); }
+    const ops = [], now = firebase.firestore.FieldValue.serverTimestamp();
+    const add = dgAutoList(prods);
+    add.forEach(f => ops.push(['set', 'p-' + f.productId, { title: f.title, image: f.image, category: f.category, productId: f.productId, price: f.price,
+      description: 'Bu tasarımın nakış makinesi dosyası. Ödemeniz onaylanınca anında, tüm formatlarda (DST, PES, JEF, EMB, EXP, VP3, XXX…) gönderilir.',
+      formats: ['TÜM FORMATLAR'], active: true, autoPrice: true, sold: 0, createdAt: now, updatedAt: now }]));
+    dgFiles.filter(f => f.id.startsWith('p-') && f.autoPrice !== false).forEach(f => {
+      const p = prods.find(x => x.id === f.id.slice(2)); if (!p || !(Number(p.price) > 0)) return;
+      const price = Math.round(Number(p.price) * 3 * 100) / 100, up = {};
+      if (Number(f.price) !== price) up.price = price;
+      if (p.image && f.image !== p.image) up.image = p.image;
+      if (Object.keys(up).length) { up.updatedAt = now; ops.push(['update', f.id, up]); }
+    });
+    for (let i = 0; i < ops.length; i += 400) {
+      const b = db.batch();
+      ops.slice(i, i + 400).forEach(([k, id, d]) => k === 'set' ? b.set(db.collection('digital_files').doc(id), d, { merge: true }) : b.update(db.collection('digital_files').doc(id), d));
+      await b.commit();
+    }
+    if (ops.length) {
+      const fs = await db.collection('digital_files').get();
+      dgFiles = fs.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+      if (add.length) toast('💾 ' + add.length + ' ürün dijital dosya olarak eklendi', 'ok');
+    }
+  } catch (e) { console.warn('dgAutoSync', e); toast('Ürünler dijital dosyaya eklenemedi: ' + e.message, 'err'); }
+  dgSyncing = false;
 }
 
 function renderDgStats() {
   const pend = dgOrders.filter(o => o.status === 'bekliyor').length;
   const ok = dgOrders.filter(o => o.status === 'onaylandı');
-  document.getElementById('dgStFiles').textContent = dgFiles.filter(f => f.active).length + dgAutoList().length;
+  document.getElementById('dgStFiles').textContent = dgFiles.filter(f => f.active).length;
   document.getElementById('dgStPend').textContent = pend;
   document.getElementById('dgStOk').textContent = ok.length;
   document.getElementById('dgStRev').textContent = dgMoney(ok.reduce((s, o) => s + Number(o.total || 0), 0));
@@ -8070,7 +8104,7 @@ function renderDgFiles() {
   b.innerHTML = dgFiles.length ? '' : '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:20px;">Elle eklenmiş dosya yok.</td></tr>';
   if (dgFiles.length) b.innerHTML = dgFiles.map(f => `<tr>
     <td>${f.image ? `<img src="${dgEsc(f.image)}" style="width:48px;height:48px;object-fit:cover;border:1px solid var(--border);">` : '<svg class=ic data-n=spool><use href=#i-spool></use></svg>'}</td>
-    <td><b>${dgEsc(f.title)}</b><div style="font-size:11px;color:var(--muted)">${dgEsc(f.category || '')}</div></td>
+    <td><b>${dgEsc(f.title)}</b><div style="font-size:11px;color:var(--muted)">${dgEsc(f.category || '')}${String(f.id).startsWith('p-') ? ' · <span style="color:var(--accent)">mağaza ürününden' + (f.autoPrice !== false ? ', fiyat otomatik (×3)' : '') + '</span>' : ''}</div></td>
     <td>${(f.formats || []).map(x => `<span class="badge" style="background:var(--bg3);color:var(--muted2);margin-right:3px;">${dgEsc(x)}</span>`).join('')}</td>
     <td>${f.oldPrice > f.price ? `<s style="color:var(--muted);font-size:11px;">${dgMoney(f.oldPrice)}</s> ` : ''}${dgMoney(f.price)}</td>
     <td>${f.sold || 0}</td>
@@ -8079,52 +8113,21 @@ function renderDgFiles() {
       <button class="btn btn-outline btn-sm" onclick="openDigModal('${f.id}')"><svg class=ic data-n=edit><use href=#i-edit></use></svg> Düzenle</button>
       <button class="btn btn-danger btn-sm" onclick="deleteDigital('${f.id}')"><svg class=ic data-n=trash><use href=#i-trash></use></svg></button>
     </td></tr>`).join('');
-  const auto = dgAutoList();
-  if (auto.length) b.innerHTML += `<tr><td colspan="7" style="padding:14px 8px 6px;font-family:'Barlow Condensed',sans-serif;letter-spacing:2px;color:var(--accent);font-size:12px;">MAĞAZA ÜRÜNLERİNDEN OTOMATİK · ${auto.length} DOSYA <span style="color:var(--muted2);letter-spacing:0;font-family:Barlow,sans-serif;">— sitede satışta; fiyat ürün fiyatının 2 katı. Linki önceden eklerseniz onayda sormaz.</span></td></tr>` + auto.map(f => `<tr>
-    <td>${f.image ? `<img src="${dgEsc(f.image)}" style="width:48px;height:48px;object-fit:cover;border:1px solid var(--border);">` : ''}</td>
-    <td><b>${dgEsc(f.title)}</b><div style="font-size:11px;color:var(--muted)">${dgEsc(f.category || '')}</div></td>
-    <td><span class="badge" style="background:var(--bg3);color:var(--muted2);">TÜM FORMATLAR</span></td>
-    <td>${dgMoney(f.price)}</td><td>0</td>
-    <td><span class="badge" style="background:rgba(200,169,110,.12);color:var(--accent);">OTOMATİK · LİNK YOK</span></td>
-    <td style="display:flex;gap:6px;">
-      <button class="btn btn-outline btn-sm" onclick="dgAutoLink('${f.productId}')">🔗 Link ekle</button>
-      <button class="btn btn-outline btn-sm" title="Bu ürünü dijital sayfasından çıkar" onclick="dgAutoHide('${f.productId}')">Gizle</button>
-    </td></tr>`).join('');
   const cats = [...new Set(dgFiles.map(f => f.category).filter(Boolean))];
   document.getElementById('dgCatList').innerHTML = cats.map(c => `<option value="${dgEsc(c)}">`).join('');
 }
 
 // Dijital sayfasındaki otomatik liste ile aynı kural (dijital-dosyalar.html)
-function dgAutoList() {
+function dgAutoList(prods) {
   const norm = t => String(t || '').toLocaleLowerCase('tr').replace(/nakış|nakis|dosyası|dosyasi|dijital|deseni|[^a-z0-9çğıöşü]+/g, ' ').replace(/\s+/g, ' ').trim();
   const act = dgFiles.filter(f => f.active);
   const linked = new Set(act.map(f => f.productId).filter(Boolean)), imgs = new Set(act.map(f => f.image).filter(Boolean)), titles = act.map(f => norm(f.title));
-  return (allProducts || []).filter(p => {
+  return (prods || allProducts || []).filter(p => {
     if (p.hidden === true || p.active === false || p.noDigital === true || !(Number(p.price) > 0)) return false;
     const n = norm(p.name);
     return !(linked.has(p.id) || dgFiles.some(f => f.id === 'p-' + p.id) || (p.image && imgs.has(p.image)) || (n && titles.some(t => t === n || (n.length > 5 && t.includes(n)))));
-  }).map(p => ({ productId: p.id, title: p.name || '', image: p.image || '', category: p.cat || '', price: Math.round(Number(p.price) * 2 * 100) / 100 }));
+  }).map(p => ({ productId: p.id, title: p.name || '', image: p.image || '', category: p.cat || '', price: Math.round(Number(p.price) * 3 * 100) / 100 }));
 }
-async function dgAutoLink(pid) {
-  const f = dgAutoList().find(x => x.productId === pid); if (!f) return;
-  const url = (prompt(`"${f.title}" — tüm formatların olduğu klasör/zip linkini yapıştırın (Google Drive, Dropbox vb.):`) || '').trim();
-  if (!url) return;
-  if (!/^https?:\/\/\S+$/.test(url)) { toast('Geçerli bir link değil', 'err'); return; }
-  try {
-    const b = db.batch(), id = 'p-' + pid;
-    b.set(db.collection('digital_files').doc(id), { title: f.title, image: f.image, category: f.category, productId: pid, price: f.price,
-      description: 'Bu tasarımın nakış makinesi dosyası. Ödemeniz onaylanınca anında, tüm formatlarda (DST, PES, JEF, EMB, EXP, VP3, XXX…) gönderilir.',
-      formats: ['TÜM FORMATLAR'], active: true, sold: 0, createdAt: firebase.firestore.FieldValue.serverTimestamp(), updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
-    b.set(db.collection('digital_secrets').doc(id), { url, note: '' }, { merge: true });
-    await b.commit(); toast('✓ Link eklendi', 'ok'); loadDigital();
-  } catch (e) { toast('Hata: ' + e.message, 'err'); }
-}
-async function dgAutoHide(pid) {
-  if (!confirm('Bu ürün Dijital Dosyalar sayfasında gösterilmesin mi? (Ürünün kendisi mağazada kalır)')) return;
-  try { await db.collection('products').doc(pid).update({ noDigital: true }); const p = allProducts.find(x => x.id === pid); if (p) p.noDigital = true; toast('Gizlendi', 'ok'); renderDgFiles(); }
-  catch (e) { toast('Hata: ' + e.message, 'err'); }
-}
-
 function renderDgOrders() {
   const flt = document.getElementById('dgOrdFilter').value;
   const list = flt === 'all' ? dgOrders : dgOrders.filter(o => (o.status || 'bekliyor') === flt);
@@ -8229,8 +8232,8 @@ async function saveDigital() {
   const url = document.getElementById('dgUrl').value.trim();
   if (!title) return toast('Dosya adı gerekli', 'err');
   if (isNaN(price) || price < 0) return toast('Geçerli bir fiyat girin', 'err');
-  if (!url) return toast('Gizli indirme linki gerekli', 'err');
-  if (!/^https?:\/\//i.test(url)) return toast('Link http(s):// ile başlamalı', 'err');
+  if (!url && !String(id).startsWith('p-')) return toast('Gizli indirme linki gerekli', 'err');
+  if (url && !/^https?:\/\//i.test(url)) return toast('Link http(s):// ile başlamalı', 'err');
   const image = document.getElementById('dgImg').value.trim();
   const num = k => { const v = parseFloat(document.getElementById(k).value); return isNaN(v) ? 0 : v; };
   const data = {
@@ -8243,12 +8246,13 @@ async function saveDigital() {
     image, active: document.getElementById('dgActive').value === '1',
     updatedAt: firebase.firestore.FieldValue.serverTimestamp()
   };
+  { const prev = id && dgFiles.find(x => x.id === id); if (prev && String(id).startsWith('p-') && Number(prev.price) !== price) data.autoPrice = false; }
   try {
     const ref = id ? db.collection('digital_files').doc(id) : db.collection('digital_files').doc();
     if (!id) { data.createdAt = firebase.firestore.FieldValue.serverTimestamp(); data.sold = 0; }
     const batch = db.batch();
     batch.set(ref, data, { merge: true });
-    batch.set(db.collection('digital_secrets').doc(ref.id), { url, note: document.getElementById('dgNote').value.trim() }, { merge: true });
+    if (url) batch.set(db.collection('digital_secrets').doc(ref.id), { url, note: document.getElementById('dgNote').value.trim() }, { merge: true });
     await batch.commit();
     toast('✓ Dosya kaydedildi', 'ok');
     closeModal('dgModal');
@@ -8263,7 +8267,9 @@ async function deleteDigital(id) {
     const b = db.batch();
     b.delete(db.collection('digital_files').doc(id));
     b.delete(db.collection('digital_secrets').doc(id));
+    if (String(id).startsWith('p-') && (allProducts || []).some(p => p.id === id.slice(2))) b.update(db.collection('products').doc(id.slice(2)), { noDigital: true });
     await b.commit();
+    { const lp = (allProducts || []).find(p => 'p-' + p.id === id); if (lp) lp.noDigital = true; }
     toast('Silindi', 'ok'); loadDigital();
   } catch (e) { toast('Hata: ' + e.message, 'err'); }
 }
@@ -8804,8 +8810,10 @@ function saveMarquee() {
   <div class="modal-box" style="max-width:560px;">
     <div class="modal-hdr"><h3>&#10024; SÜRÜM NOTLARI</h3><button class="modal-x" onclick="closeModal('changelogModal')">&times;</button></div>
     <div class="modal-body" style="max-height:70vh;overflow:auto;font-size:13px;line-height:1.6;">
+      <b style="color:var(--accent)">v8.2 · 14 Aralık 2026</b>
+      <ul style="margin:6px 0 14px 18px"><li><b>💾 Ürün dijital dosyaları artık gerçek kayıt:</b> Dijital Dosyalar sayfası açılınca her mağaza ürünü için bir dosya kaydı oluşur; Fight Club, Warbanger gibi dosyalarla aynı listede görünür, anasayfa vitrininde de çıkar. <b>Fiyat ürün fiyatının 3 katı</b> ve ürün fiyatı değişince kendiliğinden güncellenir (Düzenle'den elle fiyat girilen dosyaya dokunmaz). Link Düzenle'den önceden girilebilir, girilmezse sipariş onayında sorulur. Silinen ürün dosyası bir daha eklenmez.</li></ul>
       <b style="color:var(--accent)">v8.1 · 13 Aralık 2026</b>
-      <ul style="margin:6px 0 14px 18px"><li><b>🚦 Site aç / kapat:</b> Ayarlar sayfasının en üstünde. Üç durum: <b>Açık</b>; <b>Siparişe kapalı (tatil)</b> — site gezilir, en üstte "Şu an sipariş almıyoruz" + mesajınız, sepette sipariş tamamlanamaz, kartla ödeme sunucuda da engellenir; <b>Tamamen kapalı (bakım)</b> — herkes "Kısa bir aradayız" sayfası görür, ürün sayfaları arama motorlarına "geçici kapalı" (503) döner. Siz admin hesabıyla girince site normal görünür, üstte uyarı şeridi çıkar. İsteğe bağlı <b>otomatik açılış zamanı</b>: o saatte site kendiliğinden açılır. Kapalıyken admin panelinin sağ üstünde turuncu/kırmızı durum etiketi görünür. Onaylanmış özel siparişlerin ödemesi her durumda alınır.</li><li><b>📲 Katalog modu (ETBİS kaydına kadar):</b> Site Durumu kutusunda. Açıkken site online sipariş/ödeme almaz: sepetteki buton "WHATSAPP'TAN SİPARİŞ VER" olur ve ürünleri, adetleri, ara toplamı, adres bilgisini hazır mesajla WhatsApp'ınıza gönderir; özel yama formu da (seçimler + yüklenen dosya linki) WhatsApp'a gider, üyelik istemez. Kartla ödeme sunucuda kapanır, sitenin üstünde yeşil "Siparişlerimizi WhatsApp üzerinden alıyoruz" şeridi çıkar. <b>Varsayılan KAPALI</b>; kapatınca her şey eski haline döner. Katalog modunda sepet <b>"Sipariş listem"</b> olur (ödeme, kargo, kupon ve sözleşme onayı gizli, adres isteğe bağlı), menüde "Sepet" → "Sipariş listesi", ürünlerdeki "Sepete ekle" → <b>"Listeye ekle"</b>. WhatsApp mesajında her ürünün site linki yer alır; mesai dışında sepette "mesajınıza yarın 09:00 itibarıyla dönüyoruz" notu çıkar (Ayarlar → Çalışma saatleri).</li><li><b>📲 WhatsApp siparişi ekle:</b> Siparişler sayfasında yeşil buton. Müşterinin WhatsApp mesajını yapıştırın; ürünler (site linkinden), adet, fiyat, ad, telefon ve adres kendiliğinden dolar. Kargo firması/ücreti, indirim ve ödeme (havale ödendi/bekliyor, kapıda nakit/kart) seçip kaydedin: sipariş panelde normal sipariş gibi görünür, Basit Kargo taslağı, takip ve e-postalar aynen çalışır. "Elden teslim" seçilirse kargo açılmaz. Panel istatistiklerinde "📲 WhatsApp" olarak ayrı görünür. Kaydedince <b>"Müşteriye onay mesajı gönder"</b> butonu çıkar: sipariş kodu, ürünler, kargo, toplam ve ödeme bilgisi (havale bekleniyorsa IBAN + açıklama, kapıdaysa nakit/kart) hazır mesajla WhatsApp'ta açılır; aynı buton sipariş detayında da var.</li><li><b>📊 WhatsApp ölçümü:</b> Ayarlar → Site Durumu altında "son 7 gün: X kişi siparişini WhatsApp'a gönderdi → panele eklenen WhatsApp siparişi Y (%)". Sayılan: sipariş listesi ve özel yama formundaki WhatsApp butonu, ürün sayfasındaki "WhatsApp'tan sor". Kişisel veri tutulmaz, sadece günlük sayı.</li><li><b>💬 Hazır cevaplar:</b> Ayarlar'da; kargo, ödeme, ölçü/renk, ütüyle uygulama, iade, özel yama, teşekkür metinleri. Kopyala ile panoya alınır; kargo ücreti, ücretsiz kargo sınırı ve kargo süresi ayarlarınızdan otomatik dolar. Metinler düzenlenip kaydedilebilir.</li><li><b>🛒 SATIŞ / 📲 KATALOG anahtarı:</b> Panelin sağ üstünde, her sayfada. Tek tıkla (onaylı) site satış modundan katalog moduna ya da tersine geçer. Katalog modunda slayt ve kampanya yazıları da "WhatsApp siparişinizde ... belirtin" olur; dijital dosyalar ve ürün sayfaları da WhatsApp'a yönlenir.</li><li><b>⚖ ETBİS / katalog modu metin kontrolü:</b> Katalog modunda SSS cevapları (nasıl sipariş, ödeme yöntemleri, kargo ücreti, dijital dosyalar), kupon ipucu, kargo notu, fiyat sayfası cümleleri WhatsApp akışına göre değişir; yasal metinler sayfasının başına "şu an WhatsApp'tan sipariş alıyoruz, kartla ödeme alınmıyor" notu çıkar; sepet hatırlatma, tekrar-sipariş kuponu ve özel sipariş ödeme hatırlatma e-postaları da kart/sepet yerine WhatsApp/havale der. Mod kapanınca hepsi eski haline döner.</li><li><b>⚖ İndirimde 10 gün kuralı (Fiyat Etiketi Yönetmeliği):</b> Üstü çizili eski fiyat, son 10 günde uygulanan en düşük fiyat olmalı. Artık bir ürünün fiyatı artınca (ürün düzenleme, hızlı düzenleme, tablo, toplu fiyat/zam aracı, kampanya bitişi) tarihi kaydedilir; aylık kampanya son 10 günde zamlanan ürünleri seçmez ve yayınlarken atlar ("X ürün atlandı" yazar). Zam aracı artık üstü çizili eski fiyatı büyütmüyor, kaldırıyor (eskisi yasal riskliydi). Dijital dosyada elle eski fiyat girerken uyarı var.</li><li><b>💾 Tüm ürünler Dijital Dosyalar sayfasında:</b> Mağazadaki her ürün, dijital nakış dosyası olarak da listelenir (tüm formatlarda, ödeme onayından sonra anında); fiyatı ürün fiyatının 2 katı (%100 fazlası). Ayrıca eklediğiniz bir dosya varsa (aynı ad ya da aynı görsel) o ürün tekrar gösterilmez. Böyle bir dosya satılınca siparişi onaylarken panel indirme linkini sorar; linki yapıştırınca dosya müşteriye anında açılır ve sonraki alıcılar için kaydedilir (bir daha sormaz). Yeni eklediğiniz ürünler de kendiliğinden listeye gelir. Panelde Dijital Dosyalar listesinin altında <b>"Mağaza ürünlerinden otomatik"</b> bölümünde görünürler: <b>🔗 Link ekle</b> ile dosyayı önceden bağlayabilir, <b>Gizle</b> ile bir ürünü dijital sayfadan çıkarabilirsiniz.</li></ul>
+      <ul style="margin:6px 0 14px 18px"><li><b>🚦 Site aç / kapat:</b> Ayarlar sayfasının en üstünde. Üç durum: <b>Açık</b>; <b>Siparişe kapalı (tatil)</b> — site gezilir, en üstte "Şu an sipariş almıyoruz" + mesajınız, sepette sipariş tamamlanamaz, kartla ödeme sunucuda da engellenir; <b>Tamamen kapalı (bakım)</b> — herkes "Kısa bir aradayız" sayfası görür, ürün sayfaları arama motorlarına "geçici kapalı" (503) döner. Siz admin hesabıyla girince site normal görünür, üstte uyarı şeridi çıkar. İsteğe bağlı <b>otomatik açılış zamanı</b>: o saatte site kendiliğinden açılır. Kapalıyken admin panelinin sağ üstünde turuncu/kırmızı durum etiketi görünür. Onaylanmış özel siparişlerin ödemesi her durumda alınır.</li><li><b>📲 Katalog modu (ETBİS kaydına kadar):</b> Site Durumu kutusunda. Açıkken site online sipariş/ödeme almaz: sepetteki buton "WHATSAPP'TAN SİPARİŞ VER" olur ve ürünleri, adetleri, ara toplamı, adres bilgisini hazır mesajla WhatsApp'ınıza gönderir; özel yama formu da (seçimler + yüklenen dosya linki) WhatsApp'a gider, üyelik istemez. Kartla ödeme sunucuda kapanır, sitenin üstünde yeşil "Siparişlerimizi WhatsApp üzerinden alıyoruz" şeridi çıkar. <b>Varsayılan KAPALI</b>; kapatınca her şey eski haline döner. Katalog modunda sepet <b>"Sipariş listem"</b> olur (ödeme, kargo, kupon ve sözleşme onayı gizli, adres isteğe bağlı), menüde "Sepet" → "Sipariş listesi", ürünlerdeki "Sepete ekle" → <b>"Listeye ekle"</b>. WhatsApp mesajında her ürünün site linki yer alır; mesai dışında sepette "mesajınıza yarın 09:00 itibarıyla dönüyoruz" notu çıkar (Ayarlar → Çalışma saatleri).</li><li><b>📲 WhatsApp siparişi ekle:</b> Siparişler sayfasında yeşil buton. Müşterinin WhatsApp mesajını yapıştırın; ürünler (site linkinden), adet, fiyat, ad, telefon ve adres kendiliğinden dolar. Kargo firması/ücreti, indirim ve ödeme (havale ödendi/bekliyor, kapıda nakit/kart) seçip kaydedin: sipariş panelde normal sipariş gibi görünür, Basit Kargo taslağı, takip ve e-postalar aynen çalışır. "Elden teslim" seçilirse kargo açılmaz. Panel istatistiklerinde "📲 WhatsApp" olarak ayrı görünür. Kaydedince <b>"Müşteriye onay mesajı gönder"</b> butonu çıkar: sipariş kodu, ürünler, kargo, toplam ve ödeme bilgisi (havale bekleniyorsa IBAN + açıklama, kapıdaysa nakit/kart) hazır mesajla WhatsApp'ta açılır; aynı buton sipariş detayında da var.</li><li><b>📊 WhatsApp ölçümü:</b> Ayarlar → Site Durumu altında "son 7 gün: X kişi siparişini WhatsApp'a gönderdi → panele eklenen WhatsApp siparişi Y (%)". Sayılan: sipariş listesi ve özel yama formundaki WhatsApp butonu, ürün sayfasındaki "WhatsApp'tan sor". Kişisel veri tutulmaz, sadece günlük sayı.</li><li><b>💬 Hazır cevaplar:</b> Ayarlar'da; kargo, ödeme, ölçü/renk, ütüyle uygulama, iade, özel yama, teşekkür metinleri. Kopyala ile panoya alınır; kargo ücreti, ücretsiz kargo sınırı ve kargo süresi ayarlarınızdan otomatik dolar. Metinler düzenlenip kaydedilebilir.</li><li><b>🛒 SATIŞ / 📲 KATALOG anahtarı:</b> Panelin sağ üstünde, her sayfada. Tek tıkla (onaylı) site satış modundan katalog moduna ya da tersine geçer. Katalog modunda slayt ve kampanya yazıları da "WhatsApp siparişinizde ... belirtin" olur; dijital dosyalar ve ürün sayfaları da WhatsApp'a yönlenir.</li><li><b>⚖ ETBİS / katalog modu metin kontrolü:</b> Katalog modunda SSS cevapları (nasıl sipariş, ödeme yöntemleri, kargo ücreti, dijital dosyalar), kupon ipucu, kargo notu, fiyat sayfası cümleleri WhatsApp akışına göre değişir; yasal metinler sayfasının başına "şu an WhatsApp'tan sipariş alıyoruz, kartla ödeme alınmıyor" notu çıkar; sepet hatırlatma, tekrar-sipariş kuponu ve özel sipariş ödeme hatırlatma e-postaları da kart/sepet yerine WhatsApp/havale der. Mod kapanınca hepsi eski haline döner.</li><li><b>⚖ İndirimde 10 gün kuralı (Fiyat Etiketi Yönetmeliği):</b> Üstü çizili eski fiyat, son 10 günde uygulanan en düşük fiyat olmalı. Artık bir ürünün fiyatı artınca (ürün düzenleme, hızlı düzenleme, tablo, toplu fiyat/zam aracı, kampanya bitişi) tarihi kaydedilir; aylık kampanya son 10 günde zamlanan ürünleri seçmez ve yayınlarken atlar ("X ürün atlandı" yazar). Zam aracı artık üstü çizili eski fiyatı büyütmüyor, kaldırıyor (eskisi yasal riskliydi). Dijital dosyada elle eski fiyat girerken uyarı var.</li><li><b>💾 Tüm ürünler Dijital Dosyalar sayfasında:</b> Mağazadaki her ürün, dijital nakış dosyası olarak da listelenir (tüm formatlarda, ödeme onayından sonra anında); fiyatı ürün fiyatının 3 katı. Ayrıca eklediğiniz bir dosya varsa (aynı ad ya da aynı görsel) o ürün tekrar gösterilmez. Böyle bir dosya satılınca siparişi onaylarken panel indirme linkini sorar; linki yapıştırınca dosya müşteriye anında açılır ve sonraki alıcılar için kaydedilir (bir daha sormaz). Yeni eklediğiniz ürünler de kendiliğinden listeye gelir. Panelde Dijital Dosyalar sayfası açılınca her ürün için gerçek bir dosya kaydı oluşur; Fight Club gibi diğer dosyalarla aynı listede görünür, anasayfa vitrininde de çıkar. Fiyat ürün değişince kendiliğinden ×3 güncellenir (Düzenle'den elle fiyat girerseniz artık dokunmaz). Linki Düzenle'den önceden girebilirsiniz; girmezseniz onayda sorar. İstemediğiniz bir ürün dosyasını silerseniz bir daha eklenmez, PASİF yaparsanız sitede görünmez.</li></ul>
       <b style="color:var(--accent)">v8.0 · 12 Aralık 2026</b>
       <ul style="margin:6px 0 14px 18px"><li><b>🎞 Kampanyalara otomatik anasayfa slaytı:</b> Kampanya ve Kuponlar'da <b>herkese açık</b> ya da <b>otomatik</b> bir kupon kaydedince (ya da geri sayım kampanyasını açınca) anasayfaya en başa slayt eklenir. Başlık kupon türünden yazılır (ör. "TÜM YAMALARDA %15 İNDİRİM", "3 AL 2 ÖDE", "KARGO BEDAVA"), altına kod / min. sepet / son gün gelir; kuponun bitiş tarihi slaytın bitiş tarihi olur. Kupon pasif yapılınca, silinince ya da süresi dolunca slayt da kapanır. Slaytı Medya → Slaytlar'dan elle düzenlerseniz yazılarınız sonraki kupon değişikliklerinde korunur. Aynı yerde "Kampanya açınca otomatik slayt oluştur" kutusuyla kapatılabilir. Aylık otomatik kampanya zaten kendi slaytını açıyordu, aynen devam.</li></ul>
       <b style="color:var(--accent)">v7.9 · 11 Aralık 2026</b>

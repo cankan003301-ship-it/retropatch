@@ -327,22 +327,6 @@ async function loadFiles(){
     FILES = snap.docs.map(d=>({id:d.id,...d.data()}))
       .sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
   }catch(e){console.error(e);FILES=[];toast('Dosyalar yüklenemedi','err');}
-  // Mağazadaki tüm ürünler de dijital dosya olarak listelenir (fiyat: ürün fiyatı × 2).
-  // Ürünün dosyası zaten ayrı eklendiyse (ürüne bağlı ya da aynı ad/görsel) tekrar gösterilmez.
-  try{
-    const norm=t=>String(t||'').toLocaleLowerCase('tr').replace(/nakış|nakis|dosyası|dosyasi|dijital|deseni|[^a-z0-9çğıöşü]+/g,' ').replace(/\s+/g,' ').trim();
-    const linked=new Set(FILES.map(f=>f.productId).filter(Boolean)), imgs=new Set(FILES.map(f=>f.image).filter(Boolean)), titles=FILES.map(f=>norm(f.title));
-    const ps=await db.collection('products').get();
-    const extra=[];
-    ps.forEach(d=>{
-      const p=d.data(); if(p.hidden===true||p.active===false||p.noDigital===true||!(Number(p.price)>0)) return;
-      const n=norm(p.name);
-      if(linked.has(d.id)||FILES.some(f=>f.id==='p-'+d.id)||(p.image&&imgs.has(p.image))||(n&&titles.some(t=>t===n||(n.length>5&&t.includes(n))))) return;
-      extra.push({id:'p-'+d.id,productId:d.id,virtual:true,title:p.name||'Nakış dosyası',image:p.image||'',category:p.cat||'',price:Math.round(Number(p.price)*2*100)/100,
-        formats:['TÜM FORMATLAR'],description:'Bu tasarımın nakış makinesi dosyası. Ödemeniz onaylanınca anında, tüm formatlarda (DST, PES, JEF, EMB, EXP, VP3, XXX…) gönderilir.'});
-    });
-    FILES=FILES.concat(extra);
-  }catch(e){console.warn('Ürünler dijital listeye eklenemedi',e);}
   syncBasket(); buildChips(); render(); updateBar();
   const h = location.hash.match(/^#f-(.+)$/);
   if (h && FILES.some(x => x.id === h[1])) openDetail(h[1]);
