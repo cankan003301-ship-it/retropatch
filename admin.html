@@ -8058,6 +8058,22 @@ async function loadDigital() {
 // Mağazadaki her ürün için gerçek dijital dosya kaydı (id "p-<ürün>"): yoksa oluşturur, fiyatı ürün fiyatı × 2 tutar.
 // Fiyatı Düzenle'den elle değiştirilen kayıtlara (autoPrice:false) dokunmaz. Silinen ürün dosyası bir daha oluşturulmaz (ürüne noDigital yazılır).
 let dgSyncing = false;
+function dgSizeMm(size) {   // "8x10", "8 x 10 cm", "8,5×6" → [80, 100] (mm)
+  const n = String(size || '').replace(/,/g, '.').match(/\d+(?:\.\d+)?/g);
+  if (!n || n.length < 2) return null;
+  const w = Math.round(parseFloat(n[0]) * 10), h = Math.round(parseFloat(n[1]) * 10);
+  return w > 0 && h > 0 ? [w, h] : null;
+}
+async function dgReadDst(url) {   // Tajima DST başlığı: ST (dikiş), CO (renk değişimi), +X/-X/+Y/-Y (0,1 mm)
+  try {
+    const r = await fetch(url, { headers: { Range: 'bytes=0-511' } }); if (!r.ok) return null;
+    const t = new TextDecoder('latin1').decode((await r.arrayBuffer()).slice(0, 512));
+    const g = k => { const m = new RegExp(k.replace(/[+]/g, '\\+') + ':\\s*(-?\\d+)').exec(t); return m ? parseInt(m[1], 10) : null; };
+    const st = g('ST'), co = g('CO'), px = g('+X'), nx = g('-X'), py = g('+Y'), ny = g('-Y');
+    if (!st) return null;
+    return { stitches: st, colors: co != null ? co + 1 : 0, w: px != null && nx != null ? Math.round((px + nx) / 10) : 0, h: py != null && ny != null ? Math.round((py + ny) / 10) : 0 };
+  } catch (e) { return undefined; }   // ağ/CORS hatası: sonra tekrar denensin
+}
 async function dgAutoSync() {
   if (dgSyncing) return; dgSyncing = true;
   try {
@@ -8075,6 +8091,36 @@ async function dgAutoSync() {
       if (p.image && f.image !== p.image) up.image = p.image;
       if (Object.keys(up).length) { up.updatedAt = now; ops.push(['update', f.id, up]); }
     });
+    // Ölçü / dikiş / renk — TÜM dijital dosyalar (elle eklenenler dahil):
+    // ölçü eşleşen ürünün Boyut alanından; dikiş/renk ürünün .DST dosyasından ya da dosyanın kendi linki .dst ise ondan
+    const norm = t => String(t || '').toLocaleLowerCase('tr').replace(/nakış|nakis|dosyası|dosyasi|dijital|deseni|[^a-z0-9çğıöşü]+/g, ' ').replace(/\s+/g, ' ').trim();
+    const matchProd = f => {
+      if (f.productId) return prods.find(x => x.id === f.productId);
+      if (f.id.startsWith('p-')) return prods.find(x => x.id === f.id.slice(2));
+      const t = norm(f.title);
+      return prods.find(x => (f.image && x.image === f.image)) || prods.find(x => { const n = norm(x.name); return n && t && (t === n || (n.length > 5 && t.includes(n))); });
+    };
+    const all = dgFiles.map(f => ({ id: f.id, f })).concat(add.map(f => ({ id: 'p-' + f.productId, f: { productId: f.productId } })));
+    let fetches = 0;
+    for (const { id, f } of all) {
+      if (f.widthMm && f.heightMm && f.stitches) continue;
+      const p = matchProd({ id, ...f }), up = {};
+      if ((!f.widthMm || !f.heightMm) && p) { const sz = dgSizeMm(p.size); if (sz) { up.widthMm = sz[0]; up.heightMm = sz[1]; } }
+      if (!f.stitches && !f.dstChecked && fetches < 25) {
+        let dstUrl = ((p && p.embFiles) || []).find(e => e.url && /\.dst$/i.test(e.name || e.url))?.url || '';
+        if (!dstUrl && !id.startsWith('p-')) {
+          try { const sec = await db.collection('digital_secrets').doc(id).get(); const u = sec.exists ? sec.data().url || '' : ''; if (/\.dst(\?|$)/i.test(u)) dstUrl = u; } catch (e) {}
+        }
+        if (dstUrl) {
+          fetches++; const h = await dgReadDst(dstUrl);
+          if (h) { up.stitches = h.stitches; if (h.colors) up.colors = h.colors; if (!up.widthMm && !f.widthMm && h.w && h.h) { up.widthMm = h.w; up.heightMm = h.h; } }
+          if (h !== undefined) up.dstChecked = true;
+        }
+      }
+      if (!Object.keys(up).length) continue;
+      const pend = ops.find(o => o[1] === id);
+      if (pend) Object.assign(pend[2], up); else ops.push(['update', id, { ...up, updatedAt: now }]);
+    }
     for (let i = 0; i < ops.length; i += 400) {
       const b = db.batch();
       ops.slice(i, i + 400).forEach(([k, id, d]) => k === 'set' ? b.set(db.collection('digital_files').doc(id), d, { merge: true }) : b.update(db.collection('digital_files').doc(id), d));
@@ -8811,7 +8857,7 @@ function saveMarquee() {
     <div class="modal-hdr"><h3>&#10024; SÜRÜM NOTLARI</h3><button class="modal-x" onclick="closeModal('changelogModal')">&times;</button></div>
     <div class="modal-body" style="max-height:70vh;overflow:auto;font-size:13px;line-height:1.6;">
       <b style="color:var(--accent)">v8.2 · 14 Aralık 2026</b>
-      <ul style="margin:6px 0 14px 18px"><li><b>💾 Ürün dijital dosyaları artık gerçek kayıt:</b> Dijital Dosyalar sayfası açılınca her mağaza ürünü için bir dosya kaydı oluşur; Fight Club, Warbanger gibi dosyalarla aynı listede görünür, anasayfa vitrininde de çıkar. <b>Fiyat ürün fiyatının 3 katı</b> ve ürün fiyatı değişince kendiliğinden güncellenir (Düzenle'den elle fiyat girilen dosyaya dokunmaz). Link Düzenle'den önceden girilebilir, girilmezse sipariş onayında sorulur. Silinen ürün dosyası bir daha eklenmez.</li></ul>
+      <ul style="margin:6px 0 14px 18px"><li><b>💾 Ürün dijital dosyaları artık gerçek kayıt:</b> Dijital Dosyalar sayfası açılınca her mağaza ürünü için bir dosya kaydı oluşur; Fight Club, Warbanger gibi dosyalarla aynı listede görünür, anasayfa vitrininde de çıkar. <b>Fiyat ürün fiyatının 3 katı</b> ve ürün fiyatı değişince kendiliğinden güncellenir (Düzenle'den elle fiyat girilen dosyaya dokunmaz). Link Düzenle'den önceden girilebilir, girilmezse sipariş onayında sorulur. Silinen ürün dosyası bir daha eklenmez.</li><li><b>📐 Ölçü, dikiş, renk:</b> Tüm dijital dosyalara (Fight Club gibi elle eklenenler dahil, boş olanlara) ölçü, eşleşen ürünün ürünün Boyut alanından (ör. 8x10 cm) yazılır. Üründe nakış dosyası olarak <b>.DST</b> yüklüyse ya da dijital dosyanın indirme linki doğrudan bir .dst dosyasıysa dikiş sayısı ve renk sayısı oradan okunur. Elle girdiğiniz değerlerin üzerine yazılmaz. Bunlar yoksa Düzenle'den elle girebilirsiniz.</li></ul>
       <b style="color:var(--accent)">v8.1 · 13 Aralık 2026</b>
       <ul style="margin:6px 0 14px 18px"><li><b>🚦 Site aç / kapat:</b> Ayarlar sayfasının en üstünde. Üç durum: <b>Açık</b>; <b>Siparişe kapalı (tatil)</b> — site gezilir, en üstte "Şu an sipariş almıyoruz" + mesajınız, sepette sipariş tamamlanamaz, kartla ödeme sunucuda da engellenir; <b>Tamamen kapalı (bakım)</b> — herkes "Kısa bir aradayız" sayfası görür, ürün sayfaları arama motorlarına "geçici kapalı" (503) döner. Siz admin hesabıyla girince site normal görünür, üstte uyarı şeridi çıkar. İsteğe bağlı <b>otomatik açılış zamanı</b>: o saatte site kendiliğinden açılır. Kapalıyken admin panelinin sağ üstünde turuncu/kırmızı durum etiketi görünür. Onaylanmış özel siparişlerin ödemesi her durumda alınır.</li><li><b>📲 Katalog modu (ETBİS kaydına kadar):</b> Site Durumu kutusunda. Açıkken site online sipariş/ödeme almaz: sepetteki buton "WHATSAPP'TAN SİPARİŞ VER" olur ve ürünleri, adetleri, ara toplamı, adres bilgisini hazır mesajla WhatsApp'ınıza gönderir; özel yama formu da (seçimler + yüklenen dosya linki) WhatsApp'a gider, üyelik istemez. Kartla ödeme sunucuda kapanır, sitenin üstünde yeşil "Siparişlerimizi WhatsApp üzerinden alıyoruz" şeridi çıkar. <b>Varsayılan KAPALI</b>; kapatınca her şey eski haline döner. Katalog modunda sepet <b>"Sipariş listem"</b> olur (ödeme, kargo, kupon ve sözleşme onayı gizli, adres isteğe bağlı), menüde "Sepet" → "Sipariş listesi", ürünlerdeki "Sepete ekle" → <b>"Listeye ekle"</b>. WhatsApp mesajında her ürünün site linki yer alır; mesai dışında sepette "mesajınıza yarın 09:00 itibarıyla dönüyoruz" notu çıkar (Ayarlar → Çalışma saatleri).</li><li><b>📲 WhatsApp siparişi ekle:</b> Siparişler sayfasında yeşil buton. Müşterinin WhatsApp mesajını yapıştırın; ürünler (site linkinden), adet, fiyat, ad, telefon ve adres kendiliğinden dolar. Kargo firması/ücreti, indirim ve ödeme (havale ödendi/bekliyor, kapıda nakit/kart) seçip kaydedin: sipariş panelde normal sipariş gibi görünür, Basit Kargo taslağı, takip ve e-postalar aynen çalışır. "Elden teslim" seçilirse kargo açılmaz. Panel istatistiklerinde "📲 WhatsApp" olarak ayrı görünür. Kaydedince <b>"Müşteriye onay mesajı gönder"</b> butonu çıkar: sipariş kodu, ürünler, kargo, toplam ve ödeme bilgisi (havale bekleniyorsa IBAN + açıklama, kapıdaysa nakit/kart) hazır mesajla WhatsApp'ta açılır; aynı buton sipariş detayında da var.</li><li><b>📊 WhatsApp ölçümü:</b> Ayarlar → Site Durumu altında "son 7 gün: X kişi siparişini WhatsApp'a gönderdi → panele eklenen WhatsApp siparişi Y (%)". Sayılan: sipariş listesi ve özel yama formundaki WhatsApp butonu, ürün sayfasındaki "WhatsApp'tan sor". Kişisel veri tutulmaz, sadece günlük sayı.</li><li><b>💬 Hazır cevaplar:</b> Ayarlar'da; kargo, ödeme, ölçü/renk, ütüyle uygulama, iade, özel yama, teşekkür metinleri. Kopyala ile panoya alınır; kargo ücreti, ücretsiz kargo sınırı ve kargo süresi ayarlarınızdan otomatik dolar. Metinler düzenlenip kaydedilebilir.</li><li><b>🛒 SATIŞ / 📲 KATALOG anahtarı:</b> Panelin sağ üstünde, her sayfada. Tek tıkla (onaylı) site satış modundan katalog moduna ya da tersine geçer. Katalog modunda slayt ve kampanya yazıları da "WhatsApp siparişinizde ... belirtin" olur; dijital dosyalar ve ürün sayfaları da WhatsApp'a yönlenir.</li><li><b>⚖ ETBİS / katalog modu metin kontrolü:</b> Katalog modunda SSS cevapları (nasıl sipariş, ödeme yöntemleri, kargo ücreti, dijital dosyalar), kupon ipucu, kargo notu, fiyat sayfası cümleleri WhatsApp akışına göre değişir; yasal metinler sayfasının başına "şu an WhatsApp'tan sipariş alıyoruz, kartla ödeme alınmıyor" notu çıkar; sepet hatırlatma, tekrar-sipariş kuponu ve özel sipariş ödeme hatırlatma e-postaları da kart/sepet yerine WhatsApp/havale der. Mod kapanınca hepsi eski haline döner.</li><li><b>⚖ İndirimde 10 gün kuralı (Fiyat Etiketi Yönetmeliği):</b> Üstü çizili eski fiyat, son 10 günde uygulanan en düşük fiyat olmalı. Artık bir ürünün fiyatı artınca (ürün düzenleme, hızlı düzenleme, tablo, toplu fiyat/zam aracı, kampanya bitişi) tarihi kaydedilir; aylık kampanya son 10 günde zamlanan ürünleri seçmez ve yayınlarken atlar ("X ürün atlandı" yazar). Zam aracı artık üstü çizili eski fiyatı büyütmüyor, kaldırıyor (eskisi yasal riskliydi). Dijital dosyada elle eski fiyat girerken uyarı var.</li><li><b>💾 Tüm ürünler Dijital Dosyalar sayfasında:</b> Mağazadaki her ürün, dijital nakış dosyası olarak da listelenir (tüm formatlarda, ödeme onayından sonra anında); fiyatı ürün fiyatının 3 katı. Ayrıca eklediğiniz bir dosya varsa (aynı ad ya da aynı görsel) o ürün tekrar gösterilmez. Böyle bir dosya satılınca siparişi onaylarken panel indirme linkini sorar; linki yapıştırınca dosya müşteriye anında açılır ve sonraki alıcılar için kaydedilir (bir daha sormaz). Yeni eklediğiniz ürünler de kendiliğinden listeye gelir. Panelde Dijital Dosyalar sayfası açılınca her ürün için gerçek bir dosya kaydı oluşur; Fight Club gibi diğer dosyalarla aynı listede görünür, anasayfa vitrininde de çıkar. Fiyat ürün değişince kendiliğinden ×3 güncellenir (Düzenle'den elle fiyat girerseniz artık dokunmaz). Linki Düzenle'den önceden girebilirsiniz; girmezseniz onayda sorar. İstemediğiniz bir ürün dosyasını silerseniz bir daha eklenmez, PASİF yaparsanız sitede görünmez.</li></ul>
       <b style="color:var(--accent)">v8.0 · 12 Aralık 2026</b>
