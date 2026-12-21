@@ -37,9 +37,6 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent)}
 .err{color:#ff6b6b;font-size:13px;margin:8px 0;min-height:1em}
 .ok{text-align:center;padding:20px 0}
 .ok .code{font-family:'Bebas Neue',cursive;font-size:40px;letter-spacing:3px;color:var(--accent)}
-.bank{border:1px solid var(--border);padding:14px;margin-top:16px;text-align:left;font-size:14px}
-.bank .ib{font-family:monospace;font-size:15px;letter-spacing:1px;word-break:break-all;color:#fff}
-.bank button{margin-top:8px;background:transparent;border:1px solid var(--accent);color:var(--accent);padding:7px 12px;cursor:pointer;font:inherit;font-size:13px}
 </style>
 </head>
 <body>
@@ -85,8 +82,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent)}
   <h1>Siparişiniz bize ulaştı</h1>
   <p class="lead">Sipariş numaranız:</p>
   <div class="code" id="okCode"></div>
-  <p class="lead" style="margin-top:10px">Tasarım taslağını ve fiyatı en kısa sürede WhatsApp'tan ileteceğiz. Onayınızdan sonra ödemeyi aşağıdaki hesaba yapabilirsiniz.</p>
-  <div class="bank" id="bank" style="display:none"></div>
+  <p class="lead" style="margin-top:10px">Tasarım taslağını, fiyatı ve ödeme bilgilerini en kısa sürede WhatsApp'tan ileteceğiz.</p>
   <a class="btn wa" id="waBack" href="#">WHATSAPP'A DÖN</a>
 </div>
 </main>
@@ -144,11 +140,6 @@ function done(code) {
   document.getElementById('okCode').textContent = code;
   document.getElementById('waBack').href = 'https://wa.me/' + WA + '?text=' + encodeURIComponent('Merhaba, özel sipariş formunu doldurdum. Sipariş no: ' + code);
   scrollTo(0, 0);
-  fetch('/api/track?bankinfo=1').then(r => r.json()).then(b => {
-    if (!b || !b.iban) return;
-    const box = document.getElementById('bank'); box.style.display = '';
-    box.innerHTML = `<b style="color:var(--accent)">Havale / EFT bilgileri</b><br>${esc(b.adi || '')}${b.sube ? ' · ' + esc(b.sube) : ''}<br>Alıcı: <b>${esc(b.hesapSahibi || '')}</b><div class="ib">${esc(b.iban)}</div><div class="small">Açıklamaya sipariş numaranızı (<b>${esc(code)}</b>) yazın. Lütfen tasarım ve fiyatı onayladıktan sonra ödeyin.</div><button type="button" onclick="navigator.clipboard.writeText('${esc(b.iban).replace(/\s/g, '')}').then(()=>this.textContent='✓ Kopyalandı')">IBAN'ı kopyala</button>`;
-  }).catch(() => {});
 }
 </script>
 </body>

@@ -1,6 +1,5 @@
 // api/_ozel.mjs — WhatsApp'tan gönderilen "Özel Sipariş Formu" (ozel.html, üyeliksiz)
 // POST /api/track?ozel=1  → özel sipariş (orderSource:'form') panele düşer
-// GET  /api/track?bankinfo=1 → havale bilgileri (sitede zaten herkese açık gösterilen IBAN)
 import { fb } from './_fb.mjs';
 import { clientIp, bodyOf } from './_http.mjs';
 
@@ -22,14 +21,6 @@ async function adminMail(subject, html) {
     await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
       body: JSON.stringify({ from, to: [to], subject, html }), signal: AbortSignal.timeout(8000) });
   } catch (e) {}
-}
-
-export async function bankInfo(req, res) {
-  try {
-    const b = (await fb().db.collection('settings').doc('bank').get()).data() || {};
-    res.setHeader('Cache-Control', 'public, max-age=300');
-    return res.status(200).json({ adi: b.adi || '', hesapSahibi: b.hesapSahibi || '', iban: b.iban || '', sube: b.sube || '' });
-  } catch (e) { return res.status(200).json({}); }
 }
 
 export async function ozelApi(req, res) {
