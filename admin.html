@@ -3401,6 +3401,20 @@ function deleteOrder(id) {
     .catch(() => toast('Silinemedi!', 'err'));
 }
 
+// Sipariş detayı: işlemler sekmeli menüde (Özet · Ürün · Müşteri · Tasarım · Ödeme · Kargo · İşlemler)
+let _odTab = 'ozet', _odTabId = '';
+function odTab(k, auto) {
+  const box = document.getElementById('ordDetail'); if (!box) return;
+  const panes = [...box.querySelectorAll('.odPane')];
+  // boş sekmeleri gizle
+  box.querySelectorAll('.odTabs button').forEach(b => { const p = box.querySelector(`.odPane[data-p="${b.dataset.t}"]`); const empty = !p || (!p.textContent.trim() && !p.querySelector('img,input,select,button,a,iframe')); b.style.display = empty ? 'none' : ''; });
+  const vis = t => { const b = box.querySelector(`.odTabs button[data-t="${t}"]`); return b && b.style.display !== 'none'; };
+  if (!vis(k)) k = 'ozet';
+  _odTab = k;
+  panes.forEach(p => { p.style.display = p.dataset.p === k ? 'flex' : 'none'; });
+  box.querySelectorAll('.odTabs button').forEach(b => { const on = b.dataset.t === k; b.style.color = on ? 'var(--accent)' : 'var(--muted2)'; b.style.borderBottomColor = on ? 'var(--accent)' : 'transparent'; });
+  if (!auto) { const m = box.closest('.modal-body,.modal,[class*=modal]'); if (m) m.scrollTop = 0; }
+}
 function showOrderDetail(id) {
   const o = allOrders.find(x => x.id === id);
   if (!o) return;
@@ -3411,8 +3425,12 @@ function showOrderDetail(id) {
   const adres = o.address ? _x([o.address.address, o.address.district, o.address.city].filter(Boolean).join(', ')) : '—';
   const icerik = o.items ? o.items.map(i => _x(`${i.name}${(i.backType||i.size)?' ('+[i.size,i.backType].filter(Boolean).join(' · ')+')':''} x${i.qty}`)).join('<br>') : _x(o.product || o.notes || '—');
   const tutar = o.total ? '₺'+o.total : (o.price ? '₺'+o.price : '—');
+  if (_odTabId !== id) { _odTab = 'ozet'; _odTabId = id; }
   document.getElementById('ordDetail').innerHTML = `
-    <div style="display:flex;flex-direction:column;gap:12px;">
+    <div class="odTabs" style="display:flex;flex-wrap:wrap;gap:2px 0;position:sticky;top:-1px;z-index:5;background:var(--bg2,#111);border-bottom:1px solid var(--border);margin:-4px 0 14px;padding:4px 0 0;">
+      ${[['ozet','📋 Özet'],['urun','🧵 Ürün'],['musteri','👤 Müşteri'],['tasarim','🎨 Tasarım'],['odeme','💳 Ödeme'],['kargo','📦 Kargo'],['islem','⚡ İşlemler']].map(([k,t]) => `<button type="button" data-t="${k}" onclick="odTab('${k}')" style="flex:0 0 auto;background:transparent;border:0;border-bottom:2px solid transparent;color:var(--muted2);padding:8px 9px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;">${t}</button>`).join('')}
+    </div>
+    <div class="odPane" data-p="ozet" style="display:flex;flex-direction:column;gap:12px;">
       ${row('Sipariş Kodu', o.orderCode || '—')}
       ${row('Ad Soyad', musteri)}
       ${row('Telefon', telefon)}
@@ -3420,6 +3438,12 @@ function showOrderDetail(id) {
       ${(!o.userId || o.userId === 'guest' || o.userId === 'whatsapp') ? `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--muted2);">Üye hesabına bağlı değil<button class="btn btn-outline btn-sm" onclick="ordLinkMember('${o.id}')">👤 Üyeye bağla</button></div>` : `<div style="font-size:12px;color:#25D366;text-align:right;">👤 Üye siparişi${(typeof allMembers !== 'undefined' && allMembers.find(u => u.id === o.userId)) ? ' · ' + _x(waMemName(allMembers.find(u => u.id === o.userId))) : ''}</div>`}
       <div id="ordAddrCheck"></div>
       ${row('Adres', adres + (o.addressChanged ? `<div style="margin-top:4px;font-size:11px;color:#e67e22;text-align:right">📍 ${o.addressChanged.by === 'admin' ? 'Adres güncellendi (admin)' : 'Müşteri adresi değiştirdi'}${o.addressChanged.at ? ' · ' + formatDate(o.addressChanged.at) : ''}<br><span style="color:var(--muted2)">Eski: ${[o.addressChanged.old?.address, o.addressChanged.old?.district, o.addressChanged.old?.city].filter(Boolean).join(', ').replace(/</g, '&lt;')}</span></div>` : ''))}
+      ${row('Durum', statusBadge(o.status || 'yeni'))}
+      ${row('Tarih', formatDate(o.createdAt))}
+      ${o.payment?.method ? row('Ödeme', payLabel(o)) : ''}
+      ${o.cargo?.companyName ? row('Kargo', o.cargo.companyName) : ''}
+    </div>
+    <div class="odPane" data-p="urun" style="display:flex;flex-direction:column;gap:12px;">
       ${row('Ürünler', icerik)}
       ${o.type ? row('Yama Türü', o.type) : ''}
       ${o.size ? row('Boyut', o.size) : ''}
@@ -3429,28 +3453,38 @@ function showOrderDetail(id) {
       ${o.designType ? row('Tasarım Durumu', _x(o.designType)) : ''}
       ${o.quote && o.quote.lines && o.quote.lines.length ? row('Ürünler (' + o.quote.lines.length + ')', o.quote.lines.map((x, i) => (i + 1) + ') <b>' + pEsc(x.product) + '</b> · ' + pEsc(x.size) + ' · ' + pEsc(x.back) + ' · ' + x.colors + ' renk · ' + x.qty + ' adet · ' + pEsc(x.design) + ' · ₺' + Number(x.total).toLocaleString('tr-TR')).join('<br>')) : ''}
       ${o.quote && o.quote.total ? row('Fiyat (müşteriye gösterilen)', '₺' + Number(o.quote.total).toLocaleString('tr-TR') + ' <span style="color:var(--muted2);font-size:11px">(birim ₺' + Number(o.quote.discUnit || o.quote.unit).toLocaleString('tr-TR') + (o.quote.pct ? ' · %' + o.quote.pct + ' indirim' : '') + ')</span>') : ''}
-      ${o.cargo?.companyName ? row('Kargo', o.cargo.companyName) : ''}
-      ${o.payment?.method ? row('Ödeme', payLabel(o)) : ''}
-      ${payDetailHtml(o) || row('Toplam', tutar)}
-      ${row('Tarih', formatDate(o.createdAt))}
-      ${row('Durum', statusBadge(o.status || 'yeni'))}
       <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px;"><span style="color:var(--muted2);font-family:sans-serif;letter-spacing:1px;font-size:11px;">Üretim Aşaması</span><select onchange="if(updateOrderProd('${o.id}',this.value)===false)this.value='${o.production||''}'" style="background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:5px 8px;font-size:12px;outline:none;">${ordProdOpts(o.production)}</select></div>
+    </div>
+    <div class="odPane" data-p="musteri" style="display:flex;flex-direction:column;gap:12px;">
       ${custSummary(o)}
+    </div>
+    <div class="odPane" data-p="tasarim" style="display:flex;flex-direction:column;gap:12px;">
       ${embSection(o)}
       ${refImgBlock(o)}
       ${proofSection(o)}
-      ${cpaySection(o)}
-      ${['iptal','iade','tamamlandı'].includes(o.status) || (o.cargo && o.cargo.trackingCode) ? '' : dhlCopyBox(o)}
-      ${bkBox(o)}
       ${o.designFileUrl ? `<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px;"><span style="color:var(--muted2);font-family:sans-serif;letter-spacing:1px;font-size:11px;">Tasarım Dosyası</span><a href="${o.designFileUrl}" target="_blank" style="color:var(--accent);"><svg class=ic data-n=clip><use href=#i-clip></use></svg> Görüntüle <svg class=ic data-n=arrow-r><use href=#i-arrow-r></use></svg></a></div>` : ''}
     </div>
-    <div style="margin-top:20px;display:flex;gap:8px;">
+    <div class="odPane" data-p="odeme" style="display:flex;flex-direction:column;gap:12px;">
+      ${o.payment?.method ? row('Ödeme', payLabel(o)) : ''}
+      ${payDetailHtml(o) || row('Toplam', tutar)}
+      ${cpaySection(o)}
+    </div>
+    <div class="odPane" data-p="kargo" style="display:flex;flex-direction:column;gap:12px;">
+      ${o.cargo?.companyName ? row('Kargo', o.cargo.companyName) : ''}
+      ${['iptal','iade','tamamlandı'].includes(o.status) || (o.cargo && o.cargo.trackingCode) ? '' : dhlCopyBox(o)}
+      ${bkBox(o)}
+      <div style="display:flex;gap:8px;"><button class="btn btn-outline" style="flex:1;justify-content:center;border-color:#d40511;color:#ffcc00;" onclick="dhlCopy('${o.id}')">📦 DHL için kopyala</button><button class="btn btn-outline" style="justify-content:center;" onclick="dhlHelp()" title="DHL yer imi kurulumu">?</button></div>
+    </div>
+    <div class="odPane" data-p="islem" style="display:flex;flex-direction:column;gap:4px;">
+    <div style="display:flex;gap:8px;">
       <a href="https://wa.me/${telefon.replace(/\D/g,'')}" target="_blank" class="btn btn-accent" style="text-decoration:none;flex:1;justify-content:center;"><svg class=ic data-n=phone-m><use href=#i-phone-m></use></svg> WhatsApp</a>
       <a href="mailto:${email}" class="btn btn-outline" style="text-decoration:none;flex:1;justify-content:center;"><svg class=ic data-n=mail><use href=#i-mail></use></svg> Mail</a>
     </div>
     <div style="margin-top:8px;"><button class="btn btn-outline" style="width:100%;justify-content:center;" onclick="printOrder('${o.id}')">🖨 Üretim Kağıdı</button></div>
     <div style="margin-top:8px;display:flex;gap:8px;"><button class="btn btn-outline" style="flex:1;justify-content:center;" onclick="printSlip('${o.id}','50x40')">🧾 Fiş 50×40 (termal)</button><button class="btn btn-outline" style="flex:1;justify-content:center;" onclick="printSlip('${o.id}','100x100')">🧾 Fiş 10×10</button></div>
-    <div style="margin-top:8px;display:flex;gap:8px;"><button class="btn btn-outline" style="flex:1;justify-content:center;border-color:#d40511;color:#ffcc00;" onclick="dhlCopy('${o.id}')">📦 DHL için kopyala</button><button class="btn btn-outline" style="justify-content:center;" onclick="dhlHelp()" title="DHL yer imi kurulumu">?</button></div>${o.orderSource === 'whatsapp' && waConfirmLink(o) ? `<div style="margin-top:8px;"><a class="btn" style="width:100%;justify-content:center;background:#25D366;color:#fff;border:0;text-decoration:none;" href="${waConfirmLink(o)}" target="_blank" rel="noopener">📲 WhatsApp onay mesajı (özet + ödeme bilgisi)</a></div>` : ''}`;
+${o.orderSource === 'whatsapp' && waConfirmLink(o) ? `<div style="margin-top:8px;"><a class="btn" style="width:100%;justify-content:center;background:#25D366;color:#fff;border:0;text-decoration:none;" href="${waConfirmLink(o)}" target="_blank" rel="noopener">📲 WhatsApp onay mesajı (özet + ödeme bilgisi)</a></div>` : ''}
+    </div>`;
+  odTab(_odTab, true);
   ordAddrCheck(o);
   openModal('ordModal');
 }
@@ -8990,7 +9024,7 @@ function saveMarquee() {
     <div class="modal-hdr"><h3>&#10024; SÜRÜM NOTLARI</h3><button class="modal-x" onclick="closeModal('changelogModal')">&times;</button></div>
     <div class="modal-body" style="max-height:70vh;overflow:auto;font-size:13px;line-height:1.6;">
       <b style="color:var(--accent)">v8.3 · 21 Aralık 2026</b>
-      <ul style="margin:6px 0 14px 18px"><li><b>📧 Ticari ileti onayı:</b> Üye olurken "Üyelik Sözleşmesi" onayı zorunlu, kampanya e-postası onayı isteğe bağlı (işaretsiz). Sepet hatırlatma ve tekrar-sipariş kuponu e-postaları artık yalnızca onay veren üyelere gider; e-postalarda "almak istemiyorum" bağlantısı var. Hesabım'da sepet hatırlatması varsayılan kapalı.</li><li><b>📄 Yasal sayfa:</b> Üyelik Sözleşmesi ve Ticari İleti Onay Metni sekmeleri eklendi. <b>🏠 Hakkımızda</b> sayfası eklendi (anasayfa alt kısmında link). Ürün sayfalarında "X iş günü içinde kargoda · kargo ₺…'den başlar" satırı ve Google için kargo/iade bilgisi.</li><li><b>✏ Üye düzenleme modu:</b> Üyeler → üye detayında ad soyad ve telefonun yanında <b>✏ Düzenle</b> var (giriş e-postası değiştirilemez). Kayıtlı adreslerde her adreste düzenle ✏, sil 🗑 ve ★ varsayılan yap; altta <b>+ Adres ekle</b>. Değişiklik müşterinin hesabında anında görünür; geçmiş siparişlerdeki adresler değişmez.</li><li><b>🧾 Fiş alt notu:</b> "fatura ve irsaliye düzenlenmemektedir; bu fiş bilgi amaçlıdır" olarak güncellendi (fişin irsaliye sanılmaması için).</li><li><b>👤 Üyeye sipariş ekleme:</b> "WhatsApp siparişi ekle" penceresinin en üstünde <b>Üye</b> arama kutusu var (ad, e-posta veya telefon). Üye seçince ad, e-posta, telefon ve kayıtlı varsayılan adres kendiliğinden dolar; sipariş kaydedilince müşterinin hesabında <b>Siparişlerim</b>'de görünür (durum, kargo takibi, havale bilgisi dahil). Yapıştırılan mesajdaki e-posta/telefon bir üyeyle eşleşirse "Bu müşteri üye — Üyeye bağla" önerisi çıkar. Üyeler sayfasında üye detayında <b>+ Sipariş ekle</b> butonu doğrudan o üyeye sipariş açar. Önceden eklenmiş WhatsApp/misafir siparişleri, sipariş detayındaki <b>👤 Üyeye bağla</b> ile sonradan üye hesabına taşınabilir. WhatsApp siparişleri artık müşteri listesinde yanlışlıkla "üye" sayılmıyor.</li></ul>
+      <ul style="margin:6px 0 14px 18px"><li><b>📑 Sipariş detayı sekmeli:</b> Detay penceresi artık üstte yan yana menü: Özet · Ürün · Müşteri · Tasarım · Ödeme · Kargo · İşlemler. Boş sekmeler gizlenir; işlem yapınca aynı sekmede kalır. Fiş/üretim kağıdı/WhatsApp-Mail İşlemler'de, DHL kopyala ve Basit Kargo Kargo'da.</li><li><b>📲 Kargo WhatsApp mesajı</b> artık siparişin gerçek kargo firmasını ve takip linkini yazar (önce hep DHL yazıyordu).</li><li><b>📧 Ticari ileti onayı:</b> Üye olurken "Üyelik Sözleşmesi" onayı zorunlu, kampanya e-postası onayı isteğe bağlı (işaretsiz). Sepet hatırlatma ve tekrar-sipariş kuponu e-postaları artık yalnızca onay veren üyelere gider; e-postalarda "almak istemiyorum" bağlantısı var. Hesabım'da sepet hatırlatması varsayılan kapalı.</li><li><b>📄 Yasal sayfa:</b> Üyelik Sözleşmesi ve Ticari İleti Onay Metni sekmeleri eklendi. <b>🏠 Hakkımızda</b> sayfası eklendi (anasayfa alt kısmında link). Ürün sayfalarında "X iş günü içinde kargoda · kargo ₺…'den başlar" satırı ve Google için kargo/iade bilgisi.</li><li><b>✏ Üye düzenleme modu:</b> Üyeler → üye detayında ad soyad ve telefonun yanında <b>✏ Düzenle</b> var (giriş e-postası değiştirilemez). Kayıtlı adreslerde her adreste düzenle ✏, sil 🗑 ve ★ varsayılan yap; altta <b>+ Adres ekle</b>. Değişiklik müşterinin hesabında anında görünür; geçmiş siparişlerdeki adresler değişmez.</li><li><b>🧾 Fiş alt notu:</b> "fatura ve irsaliye düzenlenmemektedir; bu fiş bilgi amaçlıdır" olarak güncellendi (fişin irsaliye sanılmaması için).</li><li><b>👤 Üyeye sipariş ekleme:</b> "WhatsApp siparişi ekle" penceresinin en üstünde <b>Üye</b> arama kutusu var (ad, e-posta veya telefon). Üye seçince ad, e-posta, telefon ve kayıtlı varsayılan adres kendiliğinden dolar; sipariş kaydedilince müşterinin hesabında <b>Siparişlerim</b>'de görünür (durum, kargo takibi, havale bilgisi dahil). Yapıştırılan mesajdaki e-posta/telefon bir üyeyle eşleşirse "Bu müşteri üye — Üyeye bağla" önerisi çıkar. Üyeler sayfasında üye detayında <b>+ Sipariş ekle</b> butonu doğrudan o üyeye sipariş açar. Önceden eklenmiş WhatsApp/misafir siparişleri, sipariş detayındaki <b>👤 Üyeye bağla</b> ile sonradan üye hesabına taşınabilir. WhatsApp siparişleri artık müşteri listesinde yanlışlıkla "üye" sayılmıyor.</li></ul>
       <b style="color:var(--accent)">v8.2 · 14 Aralık 2026</b>
       <ul style="margin:6px 0 14px 18px"><li><b>💾 Ürün dijital dosyaları artık gerçek kayıt:</b> Dijital Dosyalar sayfası açılınca her mağaza ürünü için bir dosya kaydı oluşur; Fight Club, Warbanger gibi dosyalarla aynı listede görünür, anasayfa vitrininde de çıkar. <b>Fiyat ürün fiyatının 3 katı</b> ve ürün fiyatı değişince kendiliğinden güncellenir (Düzenle'den elle fiyat girilen dosyaya dokunmaz). Link Düzenle'den önceden girilebilir, girilmezse sipariş onayında sorulur. Silinen ürün dosyası bir daha eklenmez.</li><li><b>📐 Ölçü, dikiş, renk:</b> Tüm dijital dosyalara (Fight Club gibi elle eklenenler dahil, boş olanlara) ölçü, eşleşen ürünün ürünün Boyut alanından (ör. 8x10 cm) yazılır. Üründe nakış dosyası olarak <b>.DST</b> yüklüyse ya da dijital dosyanın indirme linki doğrudan bir .dst dosyasıysa dikiş sayısı ve renk sayısı oradan okunur. Elle girdiğiniz değerlerin üzerine yazılmaz. Bunlar yoksa Düzenle'den elle girebilirsiniz.</li></ul>
       <b style="color:var(--accent)">v8.1 · 13 Aralık 2026</b>
