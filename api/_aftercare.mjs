@@ -49,7 +49,8 @@ export function reorderMail(name, coupon, pct, days, catalog) {
 <p style="font-size:14px;line-height:1.7;color:#bbb">Bir sonraki siparişiniz için size özel <b style="color:#c8a96e">%${esc(pct)} indirim</b> kodu hazırladık:</p>
 <div style="text-align:center;margin:18px 0;padding:16px;border:1px dashed #c8a96e;font-size:24px;font-weight:900;letter-spacing:4px;color:#c8a96e">${esc(coupon)}</div>
 <p style="font-size:12px;color:#888;text-align:center">Kod tek kullanımlıktır, ${esc(days)} gün geçerlidir. ${catalog ? 'Siparişinizi WhatsApp\'tan verirken bu kodu belirtmeniz yeterli.' : 'Sepette "Kupon kodu" alanına yazmanız yeterli.'}</p>
-<div style="text-align:center;margin:20px 0">${btn('https://www.retropatch.com.tr/', 'ALIŞVERİŞE BAŞLA')}</div>`);
+<div style="text-align:center;margin:20px 0">${btn('https://www.retropatch.com.tr/', 'ALIŞVERİŞE BAŞLA')}</div>
+<p style="font-size:11px;color:#777;text-align:center">Bu e-postayı kampanya iletilerine onay verdiğiniz için aldınız. Almak istemiyorsanız <a href="https://www.retropatch.com.tr/hesap.html#profile" style="color:#999">Hesabım → Bildirim tercihleri</a>'nden kapatabilir ya da bu e-postayı “RET” yazarak yanıtlayabilirsiniz.</p>`);
 }
 
 export async function aftercareCron(db, FieldValue) {
@@ -106,6 +107,10 @@ export async function aftercareCron(db, FieldValue) {
       const o = d.data(), t = ms(o.cargo && o.cargo.deliveredAt), mail = String(o.userEmail || '').toLowerCase();
       if (o.reorderMailed || !mail || !t || now - t < after * DAY || now - t > (after + 14) * DAY || seen.has(mail)) continue;
       seen.add(mail);
+      // Ticari ileti: yalnızca kampanya e-postasına onay vermiş üyelere
+      let okMail = false;
+      try { if (o.userId && !['guest', 'whatsapp'].includes(o.userId)) { const u = await db.collection('users').doc(o.userId).get(); okMail = !!(u.exists && u.data().notify && u.data().notify.campEmail === true); } } catch (e) {}
+      if (!okMail) continue;
       const code = 'TEKRAR-' + Math.random().toString(36).slice(2, 7).toUpperCase();
       const exp = new Date(now + valid * DAY).toISOString().slice(0, 10);
       await db.collection('coupons').doc(code).set({ type: 'percent', value: pct, limit: 1, used: 0, active: true, public: false, expiry: exp, desc: 'Tekrar sipariş indirimi (' + (o.orderCode || '') + ')', auto: false, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(), reorderFor: o.orderCode || d.id });

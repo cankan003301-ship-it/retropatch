@@ -10,6 +10,7 @@ const STATIC = [
   ['/canta-anahtarlik.html', 'weekly', '0.7'],
   ['/tisort-sweatshirt.html', 'weekly', '0.7'],
   ['/rehber.html', 'monthly', '0.8'],
+  ['/hakkimizda.html', 'monthly', '0.5'],
   ['/ozel-nakis-arma.html', 'monthly', '0.8'],
   ['/kisiye-ozel-yama.html', 'monthly', '0.8'],
   ['/logolu-arma.html', 'monthly', '0.8'],

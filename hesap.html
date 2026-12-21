@@ -809,6 +809,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         <label class="tg"><input type="checkbox" id="nfCart"><span class="tg-s"></span><span><b>Sepet hatırlatması</b><small>Sepette ürün unutursanız 1 gün sonra e-posta</small></span></label>
         <label class="tg"><input type="checkbox" id="nfMail"><span class="tg-s"></span><span><b>Kampanya ve yeni ürünler (e-posta)</b><small>Ayda en fazla 2 e-posta</small></span></label>
         <label class="tg"><input type="checkbox" id="nfWa"><span class="tg-s"></span><span><b>Kampanyalar (WhatsApp)</b><small>Kayıtlı telefonunuza WhatsApp mesajı</small></span></label>
+        <div class="pf-note" style="margin-top:6px">Sepet hatırlatması ve kampanya iletileri ticari elektronik iletidir; yalnızca açtığınız seçenekler için gönderilir. <a href="/yasal.html#ileti" target="_blank" style="color:var(--accent,#c8a96e)">Onay metni</a></div>
         <button class="btn-save" onclick="saveNotify()">TERCİHLERİ KAYDET</button>
       </div>
       <div class="profile-card pf-wide pf-danger" style="margin-top:16px">
@@ -1151,7 +1152,7 @@ function renderDesigns() {
 function loadNotify() {
   rpUserDoc(true).then(d => {
     const n = d.notify || {};
-    document.getElementById('nfCart').checked = n.cartEmail !== false;
+    document.getElementById('nfCart').checked = n.cartEmail === true;
     document.getElementById('nfMail').checked = !!n.campEmail;
     document.getElementById('nfWa').checked = !!n.campWa;
   });

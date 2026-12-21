@@ -22,8 +22,10 @@ export default async function handler(req, res) {
       const c = d.data(), updated = c.updatedAt.toDate().getTime();
       if (now - updated > 7 * 24 * 3600 * 1000) { await d.ref.delete(); continue; }   // çok eski
       if (c.reminded || !c.email || !(c.items || []).length) { skipped++; continue; }
-      // Müşteri Hesabım → Bildirim tercihlerinde sepet hatırlatmasını kapattıysa gönderme
-      try { const u = await db.collection('users').doc(d.id).get(); if (u.exists && u.data().notify && u.data().notify.cartEmail === false) { await d.ref.delete(); skipped++; continue; } } catch (e) {}
+      // Ticari ileti: yalnızca sepet hatırlatmasına AÇIKÇA onay veren üyelere (Hesabım → Bildirim tercihleri / kayıt sırasında)
+      let okMail = false;
+      try { const u = await db.collection('users').doc(d.id).get(); okMail = !!(u.exists && u.data().notify && u.data().notify.cartEmail === true); } catch (e) {}
+      if (!okMail) { skipped++; continue; }
       // Bu sepetten sonra sipariş verildiyse hatırlatma gönderme
       const os = await db.collection('orders').where('userId', '==', d.id).get();
       const ds = await db.collection('digital_orders').where('userId', '==', d.id).get();
@@ -36,7 +38,7 @@ export default async function handler(req, res) {
         <table style="width:100%;border-collapse:collapse;border-top:1px solid #ddd;border-bottom:1px solid #ddd">${rows}</table>
         <p style="font-size:18px"><b>Toplam: ₺${esc((c.total || 0).toLocaleString('tr-TR'))}</b></p>
         <p><a href="${site}/sepet.html" style="background:#c8a96e;color:#000;padding:12px 22px;text-decoration:none;font-weight:bold">${cat ? 'LİSTEME DÖN' : 'SEPETİME DÖN'}</a></p>
-        <p style="font-size:11px;color:#888">Bu e-postayı RetroPatch hesabınızda sepette ürün bıraktığınız için aldınız. Bir kez gönderilir.</p></div>`;
+        <p style="font-size:11px;color:#888">Bu e-postayı sepet hatırlatmasına onay verdiğiniz için aldınız. Bir kez gönderilir. Almak istemiyorsanız <a href="${site}/hesap.html#profile" style="color:#888">Hesabım → Bildirim tercihleri</a>'nden kapatabilir ya da bu e-postayı “RET” yazarak yanıtlayabilirsiniz. RetroPatch · retropatchyama@gmail.com</p></div>`;
       const r = await fetch('https://api.resend.com/emails', {
         method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
         body: JSON.stringify({ from, to: [c.email], subject: cat ? 'Sipariş listeniz sizi bekliyor' : 'Sepetinizde ürünler sizi bekliyor', html })

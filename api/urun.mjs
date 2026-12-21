@@ -42,6 +42,7 @@ dt{color:var(--muted)}dd{margin:0}
 .btn-p{background:var(--accent);color:#000}.btn-s{border:1px solid var(--border);color:var(--text)}
 .btn-s:hover{border-color:var(--accent)}
 .note{font-size:13px;color:var(--muted);margin-top:14px}
+.ship{margin:12px 0 0;padding:9px 12px;border:1px solid rgba(46,204,113,.35);background:rgba(46,204,113,.06);font-size:13px;color:#cfe9d9}
 h2{font-family:'Bebas Neue',sans-serif;font-weight:400;letter-spacing:2px;font-size:32px;margin:56px 0 18px}
 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
 .card{text-decoration:none;background:var(--bg2);border:1px solid var(--border);border-radius:10px;overflow:hidden;display:block}
@@ -203,6 +204,16 @@ export default async function handler(req, res) {
       .sort((a, b) => ((b.createdAt && b.createdAt._seconds) || 0) - ((a.createdAt && a.createdAt._seconds) || 0));
   } catch (e) { console.error('[urun] reviews', e.message); }
   const avg = revs.length ? revs.reduce((t, r) => t + r.rating, 0) / revs.length : 0;
+  // Kargo bilgisi (Admin → Kargo ayarları): ürün sayfasında teslim süresi + Google için shippingDetails
+  let ship = null;
+  try {
+    const k = (await fb().db.collection('settings').doc('kargo').get()).data() || {};
+    const ps = (Array.isArray(k.companies) ? k.companies : []).filter(c => c && c.active !== false && Number(c.price) > 0).map(c => Number(c.price));
+    const days = parseInt(String(k.sure || ''), 10);
+    ship = { sure: String(k.sure || '').trim(), days: days > 0 && days < 30 ? days : 3, min: ps.length ? Math.min(...ps) : 0, limit: Number(k.limit) > 0 ? Number(k.limit) : 0 };
+  } catch (e) {}
+  const tlS = n => '₺' + Number(n).toLocaleString('tr-TR');
+  const shipLine = ship ? `🚚 <b>${esc(ship.sure ? ship.sure.toLocaleLowerCase('tr') + ' içinde' : ship.days + ' iş günü içinde')} kargoda</b>${ship.min ? ` · Kargo ${esc(tlS(ship.min))}'den başlar` : ''}${ship.limit ? ` · ${esc(tlS(ship.limit))} ve üzeri ücretsiz` : ''}` : '';
   const rDate = r => { try { return r.createdAt && r.createdAt.toDate ? r.createdAt.toDate().toISOString().slice(0, 10) : undefined; } catch { return undefined; } };
 
   const related = products
@@ -232,6 +243,15 @@ export default async function handler(req, res) {
       availability: AVAIL[status] || 'https://schema.org/InStock',
       itemCondition: 'https://schema.org/NewCondition',
       seller: { '@type': 'Organization', name: 'RetroPatch' },
+      ...(ship && ship.min ? { shippingDetails: {
+        '@type': 'OfferShippingDetails',
+        shippingRate: { '@type': 'MonetaryAmount', value: (ship.limit && price >= ship.limit ? 0 : ship.min).toFixed(2), currency: 'TRY' },
+        shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'TR' },
+        deliveryTime: { '@type': 'ShippingDeliveryTime',
+          handlingTime: { '@type': 'QuantitativeValue', minValue: 1, maxValue: ship.days, unitCode: 'DAY' },
+          transitTime: { '@type': 'QuantitativeValue', minValue: 1, maxValue: 3, unitCode: 'DAY' } }
+      } } : {}),
+      hasMerchantReturnPolicy: { '@type': 'MerchantReturnPolicy', applicableCountry: 'TR', returnPolicyCategory: 'https://schema.org/MerchantReturnNotPermitted' },
     },
     ...(revs.length ? {
       aggregateRating: { '@type': 'AggregateRating', ratingValue: avg.toFixed(1), reviewCount: revs.length, bestRating: '5', worstRating: '1' },
@@ -308,6 +328,7 @@ ${CSS}
       ${p.cat ? `<div class="cat">${esc(p.cat)}</div>` : ''}
       <h1>${esc(p.name)}</h1>
       <div><span class="price">${price ? '₺' + esc(price) : 'Fiyat için yazın'}</span><span class="badge${status === 'Tükendi' ? ' out' : ''}">${esc(status)}</span></div>
+      ${shipLine && status !== 'Tükendi' ? `<p class="ship">${shipLine}</p>` : ''}
       ${desc ? `<p class="desc">${esc(desc)}</p>` : ''}
       <dl>${specs.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
       <div class="btns">
