@@ -1724,6 +1724,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
               <div class="fg" style="margin:0;"><label>Karartma: <b id="slideOvVal">Varsayılan</b></label><input type="range" id="slideOverlay" min="-1" max="90" step="5" value="-1" oninput="document.getElementById('slideOvVal').textContent=this.value<0?'Varsayılan':'%'+this.value" style="width:100%;"></div>
             </div>
             <div class="fg" style="margin-top:8px;"><label>Slaytın tamamına tıklanınca gidilecek link</label><input type="text" id="slideLink" placeholder="boş = sadece butonlar tıklanır (ör. urunler.html)"></div>
+            <label style="display:flex;gap:8px;align-items:flex-start;font-size:12px;margin-top:8px;cursor:pointer;line-height:1.5;"><input type="checkbox" id="slideFit" style="margin-top:2px;"><span><b>Görselin tamamı görünsün (infografik)</b> — görsel kırpılmaz, arkası bulanık doldurulur, başlık/alt yazı gizlenir, sadece butonlar görünür. Yazılı görseller (Sipariş Süreci gibi) için. Telefonda okunması için dikey bir "telefon görseli" de ekleyin.</span></label>
           </details>
           <div style="display:flex;gap:8px;margin-top:12px;">
             <button class="btn btn-accent" id="slideSaveBtn" onclick="addSlide()"><svg class=ic data-n=save><use href=#i-save></use></svg> <span id="slideSaveTxt">Slayt Ekle</span></button>
@@ -5266,7 +5267,7 @@ function addSlide() {
       btn1Text: btn1Text || btnDef.t, btn1Link: btn1Link || btnDef.l,
       btn2Text: btn2Text || '', btn2Link: btn2Link || ''
     };
-    ['imageMobile', 'startDate', 'endDate', 'productId', 'align', 'overlay', 'link'].forEach(k => { upd[k] = ext[k] === undefined ? FV.delete() : ext[k]; });
+    ['imageMobile', 'startDate', 'endDate', 'productId', 'align', 'overlay', 'link', 'fit'].forEach(k => { upd[k] = ext[k] === undefined ? FV.delete() : ext[k]; });
     if ((allSlides.find(x => x.id === id) || {}).autoKey) upd.autoLocked = true;   // kampanya slaytını elle düzenlediyseniz yazılarınız korunur
     db.collection('slides').doc(id).update(upd).then(() => { toast('Slayt güncellendi ✓', 'ok'); clearSlideForm(); })
       .catch(e => toast('Güncellenemedi: ' + e.message, 'err'));
@@ -5293,7 +5294,8 @@ function addSlide() {
 function slideExtra() {
   const v = id => (document.getElementById(id)?.value || '').trim();
   const o = { imageMobile: v('slideImgM') || undefined, startDate: v('slideStart') || undefined, endDate: v('slideEnd') || undefined,
-    productId: v('slideProduct') || undefined, align: v('slideAlign') || undefined, link: v('slideLink') || undefined };
+    productId: v('slideProduct') || undefined, align: v('slideAlign') || undefined, link: v('slideLink') || undefined,
+    fit: document.getElementById('slideFit')?.checked ? 'contain' : undefined };
   const ov = parseInt(v('slideOverlay'), 10); o.overlay = isNaN(ov) || ov < 0 ? undefined : ov;
   if (o.startDate && o.endDate && o.endDate < o.startDate) { toast('Bitiş tarihi başlangıçtan önce olamaz', 'err'); return null; }
   if (o.link && /^\s*javascript:/i.test(o.link)) { toast('Geçersiz link', 'err'); return null; }
@@ -5330,6 +5332,7 @@ function editSlide(id) {
   set('slideTag', s.tag); set('slideBtn1Text', s.btn1Text); set('slideBtn1Link', s.btn1Link);
   set('slideBtn2Text', s.btn2Text); set('slideBtn2Link', s.btn2Link);
   set('slideImgM', s.imageMobile); set('slideStart', s.startDate); set('slideEnd', s.endDate); set('slideAlign', s.align); set('slideLink', s.link);
+  { const f = document.getElementById('slideFit'); if (f) f.checked = s.fit === 'contain'; }
   slideFillProducts(s.productId);
   const ovEl = document.getElementById('slideOverlay'); if (ovEl) { ovEl.value = typeof s.overlay === 'number' ? s.overlay : -1; ovEl.oninput(); }
   const img = s.image || s.bg || '';
@@ -5351,6 +5354,7 @@ function clearSlideForm() {
   });
   document.getElementById('slideImgPreviewWrap').style.display = 'none';
   document.getElementById('slideUploadStatus').textContent = '';
+  { const f = document.getElementById('slideFit'); if (f) f.checked = false; }
 }
 
 function deleteSlide(id) {
@@ -9024,7 +9028,7 @@ function saveMarquee() {
     <div class="modal-hdr"><h3>&#10024; SÜRÜM NOTLARI</h3><button class="modal-x" onclick="closeModal('changelogModal')">&times;</button></div>
     <div class="modal-body" style="max-height:70vh;overflow:auto;font-size:13px;line-height:1.6;">
       <b style="color:var(--accent)">v8.3 · 21 Aralık 2026</b>
-      <ul style="margin:6px 0 14px 18px"><li><b>📑 Sipariş detayı sekmeli:</b> Detay penceresi artık üstte yan yana menü: Özet · Ürün · Müşteri · Tasarım · Ödeme · Kargo · İşlemler. Boş sekmeler gizlenir; işlem yapınca aynı sekmede kalır. Fiş/üretim kağıdı/WhatsApp-Mail İşlemler'de, DHL kopyala ve Basit Kargo Kargo'da.</li><li><b>📲 Kargo WhatsApp mesajı</b> artık siparişin gerçek kargo firmasını ve takip linkini yazar (önce hep DHL yazıyordu).</li><li><b>📧 Ticari ileti onayı:</b> Üye olurken "Üyelik Sözleşmesi" onayı zorunlu, kampanya e-postası onayı isteğe bağlı (işaretsiz). Sepet hatırlatma ve tekrar-sipariş kuponu e-postaları artık yalnızca onay veren üyelere gider; e-postalarda "almak istemiyorum" bağlantısı var. Hesabım'da sepet hatırlatması varsayılan kapalı.</li><li><b>📄 Yasal sayfa:</b> Üyelik Sözleşmesi ve Ticari İleti Onay Metni sekmeleri eklendi. <b>🏠 Hakkımızda</b> sayfası eklendi (anasayfa alt kısmında link). Ürün sayfalarında "X iş günü içinde kargoda · kargo ₺…'den başlar" satırı ve Google için kargo/iade bilgisi.</li><li><b>✏ Üye düzenleme modu:</b> Üyeler → üye detayında ad soyad ve telefonun yanında <b>✏ Düzenle</b> var (giriş e-postası değiştirilemez). Kayıtlı adreslerde her adreste düzenle ✏, sil 🗑 ve ★ varsayılan yap; altta <b>+ Adres ekle</b>. Değişiklik müşterinin hesabında anında görünür; geçmiş siparişlerdeki adresler değişmez.</li><li><b>🧾 Fiş alt notu:</b> "fatura ve irsaliye düzenlenmemektedir; bu fiş bilgi amaçlıdır" olarak güncellendi (fişin irsaliye sanılmaması için).</li><li><b>👤 Üyeye sipariş ekleme:</b> "WhatsApp siparişi ekle" penceresinin en üstünde <b>Üye</b> arama kutusu var (ad, e-posta veya telefon). Üye seçince ad, e-posta, telefon ve kayıtlı varsayılan adres kendiliğinden dolar; sipariş kaydedilince müşterinin hesabında <b>Siparişlerim</b>'de görünür (durum, kargo takibi, havale bilgisi dahil). Yapıştırılan mesajdaki e-posta/telefon bir üyeyle eşleşirse "Bu müşteri üye — Üyeye bağla" önerisi çıkar. Üyeler sayfasında üye detayında <b>+ Sipariş ekle</b> butonu doğrudan o üyeye sipariş açar. Önceden eklenmiş WhatsApp/misafir siparişleri, sipariş detayındaki <b>👤 Üyeye bağla</b> ile sonradan üye hesabına taşınabilir. WhatsApp siparişleri artık müşteri listesinde yanlışlıkla "üye" sayılmıyor.</li></ul>
+      <ul style="margin:6px 0 14px 18px"><li><b>🖼 İnfografik slayt:</b> Slayt düzenlemede "Görselin tamamı görünsün" seçeneği: görsel kırpılmadan sığar, arkası bulanık dolar, yazılar gizlenir. "Sipariş Sürecimiz" slaytına bu ayar ve telefon için dikey (2 sütun adımlı) görsel eklendi.</li><li><b>📑 Sipariş detayı sekmeli:</b> Detay penceresi artık üstte yan yana menü: Özet · Ürün · Müşteri · Tasarım · Ödeme · Kargo · İşlemler. Boş sekmeler gizlenir; işlem yapınca aynı sekmede kalır. Fiş/üretim kağıdı/WhatsApp-Mail İşlemler'de, DHL kopyala ve Basit Kargo Kargo'da.</li><li><b>📲 Kargo WhatsApp mesajı</b> artık siparişin gerçek kargo firmasını ve takip linkini yazar (önce hep DHL yazıyordu).</li><li><b>📧 Ticari ileti onayı:</b> Üye olurken "Üyelik Sözleşmesi" onayı zorunlu, kampanya e-postası onayı isteğe bağlı (işaretsiz). Sepet hatırlatma ve tekrar-sipariş kuponu e-postaları artık yalnızca onay veren üyelere gider; e-postalarda "almak istemiyorum" bağlantısı var. Hesabım'da sepet hatırlatması varsayılan kapalı.</li><li><b>📄 Yasal sayfa:</b> Üyelik Sözleşmesi ve Ticari İleti Onay Metni sekmeleri eklendi. <b>🏠 Hakkımızda</b> sayfası eklendi (anasayfa alt kısmında link). Ürün sayfalarında "X iş günü içinde kargoda · kargo ₺…'den başlar" satırı ve Google için kargo/iade bilgisi.</li><li><b>✏ Üye düzenleme modu:</b> Üyeler → üye detayında ad soyad ve telefonun yanında <b>✏ Düzenle</b> var (giriş e-postası değiştirilemez). Kayıtlı adreslerde her adreste düzenle ✏, sil 🗑 ve ★ varsayılan yap; altta <b>+ Adres ekle</b>. Değişiklik müşterinin hesabında anında görünür; geçmiş siparişlerdeki adresler değişmez.</li><li><b>🧾 Fiş alt notu:</b> "fatura ve irsaliye düzenlenmemektedir; bu fiş bilgi amaçlıdır" olarak güncellendi (fişin irsaliye sanılmaması için).</li><li><b>👤 Üyeye sipariş ekleme:</b> "WhatsApp siparişi ekle" penceresinin en üstünde <b>Üye</b> arama kutusu var (ad, e-posta veya telefon). Üye seçince ad, e-posta, telefon ve kayıtlı varsayılan adres kendiliğinden dolar; sipariş kaydedilince müşterinin hesabında <b>Siparişlerim</b>'de görünür (durum, kargo takibi, havale bilgisi dahil). Yapıştırılan mesajdaki e-posta/telefon bir üyeyle eşleşirse "Bu müşteri üye — Üyeye bağla" önerisi çıkar. Üyeler sayfasında üye detayında <b>+ Sipariş ekle</b> butonu doğrudan o üyeye sipariş açar. Önceden eklenmiş WhatsApp/misafir siparişleri, sipariş detayındaki <b>👤 Üyeye bağla</b> ile sonradan üye hesabına taşınabilir. WhatsApp siparişleri artık müşteri listesinde yanlışlıkla "üye" sayılmıyor.</li></ul>
       <b style="color:var(--accent)">v8.2 · 14 Aralık 2026</b>
       <ul style="margin:6px 0 14px 18px"><li><b>💾 Ürün dijital dosyaları artık gerçek kayıt:</b> Dijital Dosyalar sayfası açılınca her mağaza ürünü için bir dosya kaydı oluşur; Fight Club, Warbanger gibi dosyalarla aynı listede görünür, anasayfa vitrininde de çıkar. <b>Fiyat ürün fiyatının 3 katı</b> ve ürün fiyatı değişince kendiliğinden güncellenir (Düzenle'den elle fiyat girilen dosyaya dokunmaz). Link Düzenle'den önceden girilebilir, girilmezse sipariş onayında sorulur. Silinen ürün dosyası bir daha eklenmez.</li><li><b>📐 Ölçü, dikiş, renk:</b> Tüm dijital dosyalara (Fight Club gibi elle eklenenler dahil, boş olanlara) ölçü, eşleşen ürünün ürünün Boyut alanından (ör. 8x10 cm) yazılır. Üründe nakış dosyası olarak <b>.DST</b> yüklüyse ya da dijital dosyanın indirme linki doğrudan bir .dst dosyasıysa dikiş sayısı ve renk sayısı oradan okunur. Elle girdiğiniz değerlerin üzerine yazılmaz. Bunlar yoksa Düzenle'den elle girebilirsiniz.</li></ul>
       <b style="color:var(--accent)">v8.1 · 13 Aralık 2026</b>

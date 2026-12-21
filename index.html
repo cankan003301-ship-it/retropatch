@@ -286,6 +286,13 @@
     /* Slayt ekleri: telefon görseli, hizalama, tüm slayt bağlantısı, ilerleme çubuğu */
     .slide-bg{background-image:var(--bgd);}
     @media(max-width:768px){.slide-bg{background-image:var(--bgm,var(--bgd));}}
+    /* İnfografik slayt (Admin → Slayt → "Görselin tamamı görünsün"): görsel kırpılmaz, arka planda bulanık kopyası, yazılar gizli */
+    .slide-blur{display:none}
+    .slide.fit-contain .slide-blur{display:block;position:absolute;inset:0;background-image:var(--bgd);background-size:cover;background-position:center;filter:blur(26px) brightness(.45);transform:scale(1.15);}
+    .slide.fit-contain .slide-bg{background-size:contain;background-repeat:no-repeat;background-origin:content-box;background-clip:content-box;padding:92px 24px 96px;box-sizing:border-box;transform:none!important;transition:none;background-color:transparent!important;}
+    .slide.fit-contain .slide-overlay,.slide.fit-contain .slide-tag,.slide.fit-contain .slide-title,.slide.fit-contain .slide-name,.slide.fit-contain .slide-price{display:none}
+    .slide.fit-contain .slide-content{justify-content:flex-end;align-items:center;text-align:center;padding:0 16px 34px}
+    @media(max-width:768px){.slide.fit-contain .slide-blur{background-image:var(--bgm,var(--bgd));}.slide.fit-contain .slide-bg{padding:72px 8px 92px}.slide.fit-contain .slide-content{padding-bottom:44px}}
     .slide-link{position:absolute;inset:0;z-index:1;}
     .slide-content.al-center{align-items:center;text-align:center;}
     .slide-content.al-center .slide-name{margin-left:auto;margin-right:auto;}
@@ -2567,7 +2574,8 @@ function renderSlides(slides) {
       ? '<a href="' + (s.btn2Link || '#hesaplayici') + '" class="btn-secondary">' + s.btn2Text + '</a>'
       : '';
 
-    return '<div class="slide' + (i === 0 ? ' active' : '') + '" id="sl' + i + '">'
+    return '<div class="slide' + (i === 0 ? ' active' : '') + (s.fit === 'contain' ? ' fit-contain' : '') + '" id="sl' + i + '">'
+      + (s.fit === 'contain' ? '<div class="slide-blur"></div>' : '')
       + '<div class="slide-bg" style="' + bgStyle + '" data-bgd="' + bgD.replace(/"/g, '%22') + '" data-bgm="' + bgM.replace(/"/g, '%22') + '"></div>'
       + '<div class="slide-overlay"' + ovStyle + '></div>'
       + (s.link ? '<a class="slide-link" href="' + safeLink(s.link) + '" aria-label="' + String(title).replace(/"/g, '&quot;') + '"></a>' : '')
@@ -2595,8 +2603,9 @@ function slLoad(i) {
   const el = document.querySelector('#sl' + (((i % slideList.length) + slideList.length) % slideList.length) + ' .slide-bg');
   if (!el || el.dataset.ok) return;
   const d = el.dataset.bgd, m = el.dataset.bgm;
-  if (d) el.style.setProperty('--bgd', slCss(d));
-  if (m) el.style.setProperty('--bgm', slCss(m));
+  const host = el.parentElement || el;   // değişkenler slayta konur: bulanık arka plan katmanı da kullanır
+  if (d) host.style.setProperty('--bgd', slCss(d));
+  if (m) host.style.setProperty('--bgm', slCss(m));
   el.dataset.ok = 1;
 }
 // Telefonda parmakla kaydırma, üzerine gelince durma, sekme gizlenince durma
