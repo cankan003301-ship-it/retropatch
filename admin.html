@@ -1542,6 +1542,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         <div class="modal-hdr"><h3>📲 WHATSAPP SİPARİŞİNİ PANELE EKLE</h3><button class="modal-x" onclick="closeModal('waOrderModal')"><svg class=ic data-n=close><use href=#i-close></use></svg></button></div>
         <div class="modal-body">
           <div style="font-size:12px;color:var(--muted2);margin-bottom:10px;line-height:1.6;">Müşterinin WhatsApp mesajını kopyalayıp aşağıya yapıştırın: ürünler, adetler, ad, telefon ve adres kendiliğinden dolar. Kaydedince sipariş panelde normal sipariş gibi görünür; kargo, Basit Kargo taslağı, takip ve e-postalar aynen çalışır.</div>
+          <div id="waDraft"></div>
           <div class="fg" style="position:relative;"><label>Üye (isteğe bağlı — seçerseniz sipariş müşterinin hesabında "Siparişlerim"de görünür)</label>
             <div id="waMemSel" style="display:none;align-items:center;justify-content:space-between;gap:8px;border:1px solid var(--accent);padding:8px 10px;font-size:13px;"></div>
             <input type="text" id="waMemQ" placeholder="Üye ara: ad, e-posta veya telefon" oninput="waMemSearch(this.value)" autocomplete="off">
@@ -1551,9 +1552,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
           <div class="fg"><label>WhatsApp mesajı (yapıştırın)</label><textarea id="waPaste" rows="5" placeholder="Merhaba, RetroPatch sitesinden şu ürünleri sipariş etmek istiyorum: ..." oninput="waParse()"></textarea></div>
           <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;">
             <div class="fg"><label>Ad Soyad *</label><input type="text" id="waName"></div>
-            <div class="fg"><label>Telefon *</label><input type="tel" id="waPhone" onchange="waMemAuto()"></div>
+            <div class="fg"><label>Telefon *</label><input type="tel" id="waPhone" onchange="waMemAuto();waHistCheck()"></div>
             <div class="fg"><label>E-posta (varsa, bilgilendirme gider)</label><input type="email" id="waEmail" onchange="waMemAuto()"></div>
           </div>
+          <div id="waHist" style="font-size:12px;margin:-4px 0 8px;"></div>
           <div style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px;">
             <div class="fg"><label>Açık adres *</label><input type="text" id="waAddr"></div>
             <div class="fg"><label>İlçe *</label><input type="text" id="waDistrict"></div>
@@ -1561,13 +1563,19 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
           </div>
           <div style="font-family:'Barlow Condensed',sans-serif;font-size:11px;letter-spacing:2px;color:var(--accent);margin:6px 0;">ÜRÜNLER</div>
           <div id="waItems" style="display:flex;flex-direction:column;gap:6px;"></div>
-          <button type="button" class="btn btn-outline btn-sm" style="margin-top:6px;" onclick="waAddItem()">+ Ürün ekle</button>
+          <datalist id="waBackList"><option value="Düz"><option value="Ütüyle Yapışan"><option value="Cırt Cırt"></datalist>
+          <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;"><button type="button" class="btn btn-outline btn-sm" onclick="waAddItem()">+ Ürün ekle</button><button type="button" class="btn btn-outline btn-sm" onclick="waAddItem({ id: '__free', name: '', qty: 1, price: 0, back: '' })">+ Listede olmayan / özel ürün</button></div>
           <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px;margin-top:12px;">
             <div class="fg"><label>Kargo firması</label><select id="waCargo" onchange="waCargoPrice()"></select></div>
-            <div class="fg"><label>Kargo ücreti ₺</label><input type="number" id="waCargoPrice" min="0" step="0.01" oninput="waSum()"></div>
+            <div class="fg"><label>Kargo ücreti ₺</label><input type="number" id="waCargoPrice" min="0" step="0.01" oninput="_waCargoManual=true;waSum()"></div>
             <div class="fg"><label>İndirim ₺</label><input type="number" id="waDisc" min="0" step="0.01" value="0" oninput="waSum()"></div>
             <div class="fg"><label>Ödeme</label><select id="waPay" onchange="waSum()"><option value="havale_paid">Havale — ödendi</option><option value="havale_wait">Havale — bekleniyor</option><option value="kapida_cash">Kapıda — nakit</option><option value="kapida_card">Kapıda — kart</option></select></div>
           </div>
+          <div style="display:grid;grid-template-columns:1fr 2fr;gap:10px;align-items:end;">
+            <div class="fg" style="margin:0"><label>Kupon / davet kodu</label><div style="display:flex;gap:6px;"><input type="text" id="waCoupon" placeholder="ör. DOLAP10" style="text-transform:uppercase" onkeydown="if(event.key==='Enter'){event.preventDefault();waCouponApply()}"><button type="button" class="btn btn-outline btn-sm" onclick="waCouponApply()">Uygula</button></div></div>
+            <div id="waCouponMsg" style="font-size:12px;padding-bottom:10px;"></div>
+          </div>
+          <div id="waAuto" style="font-size:12px;color:var(--muted2);margin:6px 0;line-height:1.6;"></div>
           <div class="fg"><label>Not (iç not, müşteri görmez)</label><input type="text" id="waNote" placeholder="ör: WhatsApp'tan 13 Aralık"></div>
           <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;"><b id="waTotal" style="font-size:18px;">Toplam: ₺0</b><button class="btn btn-accent" onclick="waOrderSave(this)">SİPARİŞİ KAYDET</button></div>
           <div id="waDone"></div>
@@ -3596,6 +3604,8 @@ function waOrderOpen() {
   ['waPaste', 'waName', 'waPhone', 'waEmail', 'waAddr', 'waDistrict', 'waCity', 'waNote'].forEach(id => { document.getElementById(id).value = ''; });
   document.getElementById('waDone').innerHTML = ''; const sb = document.querySelector('#waOrderModal .btn-accent'); if (sb) { sb.style.display = ''; sb.textContent = 'SİPARİŞİ KAYDET'; }
   document.getElementById('waDisc').value = 0; document.getElementById('waPay').value = 'havale_paid';
+  _waCoupon = null; _waCargoManual = false; document.getElementById('waCoupon').value = ''; ['waCouponMsg', 'waAuto', 'waHist', 'waDraft'].forEach(id => { document.getElementById(id).innerHTML = ''; });
+  waCfgLoad().then(() => waSum()); setTimeout(waDraftOffer, 50);
   const sel = document.getElementById('waCargo');
   const cos = (typeof cargoCompanies !== 'undefined' ? cargoCompanies : []).filter(c => c.active !== false);
   sel.innerHTML = cos.map(c => `<option value="${pEsc(c.key)}" data-p="${Number(c.price) || 0}">${pEsc(c.name)} — ₺${Number(c.price) || 0}</option>`).join('') + '<option value="elden" data-p="0">Elden teslim / kargo yok</option>';
@@ -3612,6 +3622,8 @@ async function waConfirmOpen(id) {
   const a = o.address || {}, set = (k, v) => { const el = document.getElementById(k); if (el) el.value = v || ''; };
   set('waName', a.name || (o.userName !== 'WhatsApp müşterisi' ? o.userName : '')); set('waPhone', a.phone); set('waEmail', o.userEmail); set('waAddr', a.address); set('waDistrict', a.district); set('waCity', a.city);
   set('waNote', 'Siteden WhatsApp siparişi' + (o.coupon ? ' · Kod: ' + o.coupon : ''));
+  if (o.coupon) { set('waCoupon', String(o.coupon).split(',')[0].trim()); setTimeout(waCouponApply, 300); }
+  setTimeout(waHistCheck, 100);
   document.getElementById('waPay').value = 'havale_wait';
   _waItems = (o.items || []).map(i => ({ id: i.id || '__free', name: i.name || '', qty: Number(i.qty) || 1, price: Number(i.price) || 0, back: [i.size, i.backType].filter(Boolean).join(' · ') }));
   if (!_waItems.length) waAddItem(); else waRenderItems();
@@ -3625,7 +3637,7 @@ function waOrderOpenCargoOnly() {
   sel.innerHTML = cos.map(c => `<option value="${pEsc(c.key)}" data-p="${Number(c.price) || 0}">${pEsc(c.name)} — ₺${Number(c.price) || 0}</option>`).join('') + '<option value="elden" data-p="0">Elden teslim / kargo yok</option>';
   waCargoPrice();
 }
-function waCargoPrice() { const o = document.getElementById('waCargo').selectedOptions[0]; document.getElementById('waCargoPrice').value = o ? o.dataset.p : 0; waSum(); }
+function waCargoPrice() { _waCargoManual = false; const o = document.getElementById('waCargo').selectedOptions[0]; document.getElementById('waCargoPrice').value = o ? o.dataset.p : 0; waSum(); }
 function waProdOptions(sel) {
   const list = (allProducts || []).filter(p => p.name).slice().sort((a, b) => String(a.name).localeCompare(String(b.name), 'tr'));
   return '<option value="">— ürün seçin —</option>' + list.map(p => `<option value="${p.id}"${p.id === sel ? ' selected' : ''}>${pEsc(p.name)}${p.price ? ' — ₺' + p.price : ''}</option>`).join('') + '<option value="__free"' + (sel === '__free' ? ' selected' : '') + '>Listede olmayan ürün (adını yazın)</option>';
@@ -3636,26 +3648,148 @@ function waAddItem(it) {
 }
 function waRenderItems() {
   const box = document.getElementById('waItems');
-  box.innerHTML = _waItems.map((it, i) => `<div style="display:grid;grid-template-columns:3fr 1.2fr .7fr 1fr auto;gap:6px;align-items:center;">
-    <div>${it.id === '__free' || (!it.id && it.name) ? `<input type="text" value="${pEsc(it.name)}" placeholder="Ürün adı" oninput="_waItems[${i}].name=this.value">` : `<select onchange="waPick(${i},this.value)">${waProdOptions(it.id)}</select>`}</div>
-    <input type="text" value="${pEsc(it.back || '')}" placeholder="Arka / boyut" oninput="_waItems[${i}].back=this.value">
+  box.innerHTML = _waItems.map((it, i) => {
+    const p = it.id && it.id !== '__free' ? (allProducts || []).find(x => x.id === it.id) : null;
+    let cell;
+    if (p) cell = `<div style="display:flex;align-items:center;gap:8px;min-width:0;border:1px solid var(--border);padding:4px 6px;background:var(--bg3)">${p.image ? `<img src="${pEsc(rpIk(p.image, 80))}" alt="" style="width:34px;height:34px;object-fit:cover;flex:0 0 auto">` : ''}<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px" title="${pEsc(p.name)}">${pEsc(p.name)}${p.size ? ' <span style="color:var(--muted2)">· ' + pEsc(p.size) + '</span>' : ''}</span><button type="button" class="btn btn-outline btn-sm" style="padding:2px 7px" onclick="_waItems[${i}].id='';_waItems[${i}].name='';waRenderItems()" title="Ürünü değiştir">↺</button></div>`;
+    else if (it.id === '__free' || (!it.id && it.name)) cell = `<input type="text" value="${pEsc(it.name)}" placeholder="Ürün adı (özel / listede yok)" oninput="_waItems[${i}].name=this.value;waDraftSave()">`;
+    else cell = `<div style="position:relative"><input type="text" placeholder="🔍 Ürün ara (ad yazın)…" oninput="waProdSearch(${i},this.value)" onfocus="waProdSearch(${i},this.value)" autocomplete="off"><div id="waPS${i}" style="display:none;position:absolute;left:0;right:0;top:100%;z-index:30;background:var(--bg2,#111);border:1px solid var(--border);max-height:260px;overflow:auto"></div></div>`;
+    return `<div style="display:grid;grid-template-columns:3fr 1.2fr .7fr 1fr auto;gap:6px;align-items:center;">
+    <div>${cell}</div>
+    <input type="text" list="waBackList" value="${pEsc(it.back || '')}" placeholder="Arka / boyut" oninput="_waItems[${i}].back=this.value;waDraftSave()" onchange="waBackApply(${i})">
     <input type="number" min="1" value="${it.qty}" oninput="_waItems[${i}].qty=Math.max(1,parseInt(this.value)||1);waSum()" title="Adet">
     <input type="number" min="0" step="0.01" value="${it.price}" oninput="_waItems[${i}].price=parseFloat(this.value)||0;waSum()" title="Birim fiyat ₺">
-    <button type="button" class="btn btn-danger btn-sm" onclick="_waItems.splice(${i},1);waRenderItems()">✕</button></div>`).join('') || '<div style="font-size:12px;color:var(--muted2)">Ürün yok</div>';
+    <button type="button" class="btn btn-danger btn-sm" onclick="_waItems.splice(${i},1);waRenderItems()">✕</button></div>`;
+  }).join('') || '<div style="font-size:12px;color:var(--muted2)">Ürün yok</div>';
   waSum();
+}
+function waProdSearch(i, q) {
+  const box = document.getElementById('waPS' + i); if (!box) return;
+  const n = x => String(x || '').toLocaleLowerCase('tr');
+  q = n(q).trim();
+  const list = (allProducts || []).filter(p => p.name && p.hidden !== true && (!q || n(p.name).includes(q) || n(p.cat).includes(q))).slice(0, 12);
+  box.innerHTML = list.map(p => `<div onmousedown="event.preventDefault();waPick(${i},'${p.id}')" style="display:flex;gap:8px;align-items:center;padding:6px 8px;cursor:pointer;border-bottom:1px solid var(--border);font-size:13px" onmouseover="this.style.background='rgba(200,169,110,.12)'" onmouseout="this.style.background=''">${p.image ? `<img src="${pEsc(rpIk(p.image, 80))}" alt="" style="width:32px;height:32px;object-fit:cover">` : ''}<span style="flex:1">${pEsc(p.name)}${p.size ? ' <span style="color:var(--muted2)">· ' + pEsc(p.size) + '</span>' : ''}</span><b style="color:var(--accent)">₺${Number(p.price) || 0}</b></div>`).join('')
+    + `<div onmousedown="event.preventDefault();waPick(${i},'__free')" style="padding:7px 8px;cursor:pointer;font-size:12px;color:var(--muted2)">✏ Listede yok — elle yaz</div>`;
+  box.style.display = 'block';
+  const inp = box.previousElementSibling; if (inp && !inp._bl) { inp._bl = 1; inp.addEventListener('blur', () => setTimeout(() => { box.style.display = 'none'; }, 150)); }
 }
 function waPick(i, id) {
   const it = _waItems[i];
   if (id === '__free') { it.id = '__free'; it.name = ''; }
-  else { const p = (allProducts || []).find(x => x.id === id); it.id = id; it.name = p ? p.name : ''; if (p && !it.price) it.price = Number(p.price) || 0; }
+  else { const p = (allProducts || []).find(x => x.id === id); it.id = id; it.name = p ? p.name : ''; if (p) it.price = Math.round(((Number(p.price) || 0) + waBackExtra(it.back)) * 100) / 100; }
   waRenderItems();
 }
-function waSum() {
-  const sub = _waItems.reduce((a, x) => a + (Number(x.price) || 0) * (Number(x.qty) || 1), 0);
-  const tot = Math.max(0, sub + (parseFloat(document.getElementById('waCargoPrice').value) || 0) - (parseFloat(document.getElementById('waDisc').value) || 0));
-  document.getElementById('waTotal').textContent = 'Toplam: ₺' + tot.toLocaleString('tr-TR', { maximumFractionDigits: 2 }) + '  (ürünler ₺' + sub.toLocaleString('tr-TR', { maximumFractionDigits: 2 }) + ')';
-  return { sub, tot };
+// Arka yüzey fiyat farkı (Ayarlar → Arka yüzey fiyatları)
+function waBackExtra(b) { const c = _waCfg.back || {}; b = String(b || '').toLocaleLowerCase('tr'); return /ütü/.test(b) ? Number(c.utu) || 0 : /cırt|cirt/.test(b) ? Number(c.cirt) || 0 : /düz|duz/.test(b) ? Number(c.duz) || 0 : 0; }
+function waBackApply(i) {
+  const it = _waItems[i]; if (!it) return;
+  const p = it.id && it.id !== '__free' ? (allProducts || []).find(x => x.id === it.id) : null;
+  if (p) { it.price = Math.round(((Number(p.price) || 0) + waBackExtra(it.back)) * 100) / 100; waRenderItems(); }
+  else waDraftSave();
 }
+
+let _waCfg = { back: {}, limit: 0, kap: 0, kapKart: 0 }, _waCoupon = null, _waCargoManual = false;
+async function waCfgLoad() {
+  try {
+    const [b, k, sp] = await Promise.all(['backPrices', 'kargo', 'siparis'].map(d => db.collection('settings').doc(d).get()));
+    _waCfg = { back: b.exists ? b.data() : {}, limit: Number(k.exists && k.data().limit) || 0, kap: Number(sp.exists && sp.data().kapidaFiyat) || 0, kapKart: Number(sp.exists && sp.data().kapidaKartFiyat) || 0 };
+  } catch (e) {}
+}
+function waCalc() {
+  const sub = Math.round(_waItems.reduce((a, x) => a + (Number(x.price) || 0) * (Number(x.qty) || 1), 0) * 100) / 100;
+  const cEl = document.getElementById('waCargoPrice'), pay = document.getElementById('waPay').value, cSel = document.getElementById('waCargo'), elden = cSel.value === 'elden';
+  const opt = cSel.selectedOptions[0], listPrice = Number(opt && opt.dataset.p) || 0;
+  const notes = [];
+  // Ücretsiz kargo: limit aşıldıysa veya ücretsiz kargo kuponu varsa (kargo ücretini elle değiştirmediyseniz)
+  const freeCoupon = !!(_waCoupon && _waCoupon.type === 'freeship');
+  const free = !elden && ((_waCfg.limit && sub >= _waCfg.limit) || freeCoupon);
+  if (!_waCargoManual) cEl.value = free || elden ? 0 : listPrice;
+  if (free) notes.push(freeCoupon ? '🚚 Ücretsiz kargo kuponu: kargo ₺0' : `🚚 ₺${_waCfg.limit.toLocaleString('tr-TR')} üzeri — kargo ücretsiz`);
+  else if (_waCfg.limit && !elden && sub > 0) notes.push(`🚚 Ücretsiz kargoya ₺${(_waCfg.limit - sub).toLocaleString('tr-TR', { maximumFractionDigits: 2 })} kaldı`);
+  const cargo = parseFloat(cEl.value) || 0;
+  // Kapıda ödeme hizmet bedeli (Ayarlar → Kapıda ödeme ücretleri)
+  const fee = elden ? 0 : pay === 'kapida_cash' ? _waCfg.kap : pay === 'kapida_card' ? _waCfg.kapKart : 0;
+  if (fee) notes.push(`💵 Kapıda ödeme hizmet bedeli +₺${fee.toLocaleString('tr-TR')}`);
+  // Kupon (yüzde ise ara toplama göre yeniden hesaplanır)
+  const dEl = document.getElementById('waDisc');
+  if (_waCoupon) {
+    if (_waCoupon.minCart && sub < _waCoupon.minCart) notes.push(`⚠ Kupon en az ₺${Number(_waCoupon.minCart).toLocaleString('tr-TR')} alışverişte geçerli`);
+    if (_waCoupon.type === 'percent') dEl.value = Math.round(sub * Number(_waCoupon.value) / 100 * 100) / 100;
+    else if (_waCoupon.type === 'fixed' || _waCoupon.type === 'amount') dEl.value = Math.min(sub, Number(_waCoupon.value) || 0);
+  }
+  const disc = parseFloat(dEl.value) || 0;
+  const tot = Math.max(0, Math.round((sub + cargo + fee - disc) * 100) / 100);
+  const a = document.getElementById('waAuto'); if (a) a.innerHTML = notes.join(' &nbsp;·&nbsp; ');
+  return { sub, cargo, fee, disc, tot };
+}
+function waSum() {
+  const { sub, cargo, fee, disc, tot } = waCalc();
+  const tl = n => '₺' + Number(n).toLocaleString('tr-TR', { maximumFractionDigits: 2 });
+  document.getElementById('waTotal').innerHTML = 'Toplam: ' + tl(tot) + ` <span style="font-size:12px;font-weight:400;color:var(--muted2)">(ürünler ${tl(sub)} + kargo ${tl(cargo)}${fee ? ' + kapıda ' + tl(fee) : ''}${disc ? ' − indirim ' + tl(disc) : ''})</span>`;
+  waDraftSave();
+  return { sub, tot, cargo, fee, disc };
+}
+async function waCouponApply() {
+  const code = document.getElementById('waCoupon').value.trim().toUpperCase(), msg = document.getElementById('waCouponMsg');
+  const bad = t => { msg.innerHTML = '<span style="color:#e63946">' + t + '</span>'; _waCoupon = null; waSum(); };
+  if (!code) { _waCoupon = null; msg.innerHTML = ''; document.getElementById('waDisc').value = 0; waSum(); return; }
+  try {
+    const d = await db.collection('coupons').doc(code).get();
+    const c = d.exists ? d.data() : null, today = new Date().toISOString().slice(0, 10);
+    if (!c) return bad('Böyle bir kupon yok');
+    if (c.active === false) return bad('Kupon pasif');
+    if (c.expiry && String(c.expiry).slice(0, 10) < today) return bad('Kuponun süresi dolmuş');
+    if (c.limit && (c.used || 0) >= c.limit) return bad('Kupon kullanım limiti dolmuş');
+    _waCoupon = { code, type: c.type, value: c.value, minCart: Number(c.minCart) || 0 };
+    const label = c.type === 'percent' ? '%' + c.value + ' indirim' : c.type === 'freeship' ? 'ücretsiz kargo' : (c.type === 'fixed' || c.type === 'amount') ? '₺' + c.value + ' indirim' : 'özel kupon — indirimi elle girin';
+    msg.innerHTML = `<span style="color:#25D366">✓ ${pEsc(code)}: ${label}</span> <a href="#" onclick="document.getElementById('waCoupon').value='';waCouponApply();return false" style="color:var(--muted2);margin-left:6px">kaldır</a>`;
+    if (c.type === 'freeship') _waCargoManual = false;
+    waSum();
+  } catch (e) { msg.innerHTML = '<span style="color:#e63946">Kontrol edilemedi</span>'; }
+}
+// Telefon numarasıyla önceki siparişler
+function waHistCheck() {
+  const box = document.getElementById('waHist'); if (!box) return;
+  const d = String(document.getElementById('waPhone').value || '').replace(/\D/g, '').slice(-10);
+  if (d.length < 10) { box.innerHTML = ''; return; }
+  const os = (allOrders || []).filter(o => o.id !== _waEditId && String((o.address && o.address.phone) || o.phone || '').replace(/\D/g, '').slice(-10) === d)
+    .sort((a, b) => ((b.createdAt && b.createdAt.seconds) || 0) - ((a.createdAt && a.createdAt.seconds) || 0));
+  if (!os.length) { box.innerHTML = '<span style="color:var(--muted2)">Bu numarayla önceki sipariş yok — yeni müşteri</span>'; return; }
+  const last = os[0], spent = os.filter(o => !['iptal', 'iade'].includes(o.status) && !o.waPending).reduce((t, o) => t + (Number(o.total) || 0), 0);
+  window._waHistLast = last;
+  box.innerHTML = `<span style="color:var(--accent)">🔁 Bu numarayla <b>${os.length}</b> sipariş var</span> · son: <a href="#" onclick="showOrderDetail('${last.id}');return false" style="color:var(--accent)">${pEsc(last.orderCode || '')}</a> (${formatDate(last.createdAt)})${spent ? ' · toplam ₺' + spent.toLocaleString('tr-TR') : ''}${last.address && last.address.address ? ` <button type="button" class="btn btn-outline btn-sm" style="padding:2px 8px;margin-left:6px" onclick="waHistFill()">Son adresi doldur</button>` : ''}`;
+}
+function waHistFill() {
+  const a = (window._waHistLast || {}).address || {}, set = (k, v) => { const el = document.getElementById(k); if (el && v && !el.value.trim()) el.value = v; };
+  set('waName', a.name); set('waAddr', a.address); set('waDistrict', a.district); set('waCity', a.city); waDraftSave(); toast('Son adres dolduruldu', 'ok');
+}
+// Taslak: pencere kapansa da yazdıklarınız kaybolmaz
+const WA_DRAFT_IDS = ['waPaste', 'waName', 'waPhone', 'waEmail', 'waAddr', 'waDistrict', 'waCity', 'waNote', 'waCoupon', 'waDisc', 'waPay', 'waCargo', 'waCargoPrice'];
+function waDraftSave() {
+  if (_waEditId || window._waDraftLock) return;
+  try {
+    const f = {}; WA_DRAFT_IDS.forEach(id => { const el = document.getElementById(id); if (el) f[id] = el.value; });
+    const has = _waItems.some(x => x.name || x.id) || ['waName', 'waPhone', 'waPaste'].some(k => (f[k] || '').trim());
+    if (has) localStorage.setItem('rp_wa_draft', JSON.stringify({ t: Date.now(), f, items: _waItems }));
+  } catch (e) {}
+}
+function waDraftOffer() {
+  let d = null; try { d = JSON.parse(localStorage.getItem('rp_wa_draft') || 'null'); } catch (e) {}
+  const box = document.getElementById('waDraft'); if (!box) return;
+  if (!d || Date.now() - d.t > 3 * 864e5 || _waEditId) { box.innerHTML = ''; return; }
+  const who = (d.f && (d.f.waName || d.f.waPhone)) || ((d.items || []).length + ' ürün');
+  box.innerHTML = `<div style="border:1px solid var(--accent);background:rgba(200,169,110,.08);padding:10px 12px;margin-bottom:10px;font-size:13px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">📝 Kaydedilmemiş taslak var: <b>${pEsc(who)}</b> <span style="color:var(--muted2)">(${new Date(d.t).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })})</span><span style="flex:1"></span><button type="button" class="btn btn-accent btn-sm" onclick="waDraftLoad()">Geri yükle</button><button type="button" class="btn btn-outline btn-sm" onclick="waDraftClear();document.getElementById('waDraft').innerHTML=''">Sil</button></div>`;
+}
+function waDraftLoad() {
+  let d = null; try { d = JSON.parse(localStorage.getItem('rp_wa_draft') || 'null'); } catch (e) {} if (!d) return;
+  window._waDraftLock = true;
+  WA_DRAFT_IDS.forEach(id => { const el = document.getElementById(id); if (el && d.f && d.f[id] != null) el.value = d.f[id]; });
+  _waItems = Array.isArray(d.items) && d.items.length ? d.items : [{ id: '', name: '', qty: 1, price: 0, back: '' }];
+  _waCargoManual = true; window._waDraftLock = false;
+  document.getElementById('waDraft').innerHTML = ''; waRenderItems(); waMemAuto(); waHistCheck();
+  if (document.getElementById('waCoupon').value) waCouponApply();
+}
+function waDraftClear() { try { localStorage.removeItem('rp_wa_draft'); } catch (e) {} }
 // Sitenin katalog mesajını çöz: "1) Ad (ek) × 2 = ₺240" + alt satırda ürün linki; "Ad Soyad:", "Telefon:", "Adres: açık, ilçe, il"
 function waParse() {
   const t = document.getElementById('waPaste').value; if (!t.trim()) return;
@@ -3677,7 +3811,7 @@ function waParse() {
   if (ph) document.getElementById('waPhone').value = ph;
   if (em) document.getElementById('waEmail').value = em;
   if (ad) { const parts = ad.split(',').map(x => x.trim()).filter(Boolean); if (parts.length >= 3) { document.getElementById('waCity').value = parts.pop(); document.getElementById('waDistrict').value = parts.pop(); document.getElementById('waAddr').value = parts.join(', '); } else document.getElementById('waAddr').value = ad; }
-  waMemAuto();
+  waMemAuto(); waHistCheck();
 }
 // ── Üyeye sipariş: üye seç / otomatik eşleştir ──
 let _waUid = '';
@@ -3741,7 +3875,7 @@ async function waOrderSave(btn) {
   if (!items.length) { toast('En az bir ürün ekleyin', 'err'); return; }
   const cargoKey = v('waCargo'), elden = cargoKey === 'elden';
   if (!elden && (!v('waAddr') || !v('waDistrict') || !v('waCity'))) { toast('Kargo için adres, ilçe ve il gerekli', 'err'); return; }
-  const { sub, tot } = waSum(), cargoPrice = parseFloat(v('waCargoPrice')) || 0, disc = parseFloat(v('waDisc')) || 0, pay = v('waPay');
+  const { sub, tot, cargo: cargoBase, fee: kapFee, disc } = waSum(), cargoPrice = Math.round((cargoBase + kapFee) * 100) / 100, pay = v('waPay');
   const co = (cargoCompanies || []).find(c => c.key === cargoKey);
   const _ed = _waEditId ? allOrders.find(x => x.id === _waEditId) : null;
   const FV = firebase.firestore.FieldValue, ref = _ed ? db.collection('orders').doc(_ed.id) : db.collection('orders').doc(), orderCode = _ed ? _ed.orderCode : 'RP-' + ref.id.slice(-6).toUpperCase();
@@ -3756,19 +3890,22 @@ async function waOrderSave(btn) {
     address: { name: v('waName'), phone: v('waPhone'), address: v('waAddr'), district: v('waDistrict'), city: v('waCity'), zip: '' },
     cargo: { company: elden ? 'elden' : cargoKey, companyName: elden ? 'Elden teslim' : (co ? co.name : cargoKey), price: cargoPrice, trackingCode: '', status: 'Hazırlanıyor' },
     payment, subtotal: sub, cargoPrice, discount: disc, total: tot,
-    coupon: '', status: 'yeni', orderSource: 'whatsapp', orderCode,
+    priceDetail: { cargoBase, kapidaFee: kapFee, freeLimit: _waCfg.limit || 0, discountName: _waCoupon ? _waCoupon.code : '' },
+    coupon: _waCoupon ? _waCoupon.code : '', status: 'yeni', orderSource: 'whatsapp', orderCode,
     adminNote: v('waNote') || 'WhatsApp siparişi', createdAt: FV.serverTimestamp()
   };
-  if (_ed) { delete d.createdAt; d.coupon = _ed.coupon || ''; d.waPending = false; d.waConfirmedAt = FV.serverTimestamp(); if (_ed.waFromSite) d.waFromSite = true; }
+  if (_ed) { delete d.createdAt; d.coupon = _waCoupon ? _waCoupon.code : (_ed.coupon || ''); d.waPending = false; d.waConfirmedAt = FV.serverTimestamp(); if (_ed.waFromSite) d.waFromSite = true; }
   btn.disabled = true;
   try {
     if (_ed) await ref.update(d); else await ref.set(d);
     _waEditId = '';
     const b = db.batch(); d.items.forEach(it => { if (it.id) b.update(db.collection('products').doc(it.id), { sales: FV.increment(it.qty || 1) }); }); b.commit().catch(() => {});
     toast('WhatsApp siparişi kaydedildi: ' + orderCode, 'ok');
+    waDraftClear();
+    if (_waCoupon && !(_ed && _ed.coupon === _waCoupon.code)) db.collection('coupons').doc(_waCoupon.code).update({ used: FV.increment(1) }).catch(() => {});
     const link = waConfirmLink({ ...d, id: ref.id });
     const box = document.getElementById('waDone');
-    box.innerHTML = `<div style="border:1px solid #25D366;background:rgba(37,211,102,.08);padding:14px;margin-top:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;"><span>✓ <b>${orderCode}</b> kaydedildi.</span><span style="display:flex;gap:8px;">${link ? `<a class="btn btn-sm" style="background:#25D366;color:#fff;border:0;text-decoration:none;" href="${link}" target="_blank" rel="noopener">📲 Müşteriye onay mesajı gönder</a>` : '<span style="font-size:12px;color:var(--muted2)">Telefon geçersiz, mesaj açılamadı</span>'}<button class="btn btn-outline btn-sm" onclick="closeModal('waOrderModal')">Kapat</button></span></div>`;
+    box.innerHTML = `<div style="border:1px solid #25D366;background:rgba(37,211,102,.08);padding:14px;margin-top:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;"><span>✓ <b>${orderCode}</b> kaydedildi.</span><span style="display:flex;gap:8px;">${link ? `<a class="btn btn-sm" style="background:#25D366;color:#fff;border:0;text-decoration:none;" href="${link}" target="_blank" rel="noopener">📲 Müşteriye onay mesajı gönder</a>` : '<span style="font-size:12px;color:var(--muted2)">Telefon geçersiz, mesaj açılamadı</span>'}<button class="btn btn-sm" style="background:#25D366;color:#000;border:0" onclick="waIbanSend('${ref.id}')">🏦 IBAN gönder</button><button class="btn btn-outline btn-sm" onclick="printSlip('${ref.id}','100x100')">🧾 Fiş</button><button class="btn btn-outline btn-sm" onclick="closeModal('waOrderModal');showOrderDetail('${ref.id}')">Detay</button><button class="btn btn-outline btn-sm" onclick="closeModal('waOrderModal')">Kapat</button></span></div>`;
     btn.style.display = 'none';
   } catch (e) { toast('Kaydedilemedi: ' + e.message, 'err'); }
   btn.disabled = false;
@@ -9073,7 +9210,7 @@ function saveMarquee() {
     <div class="modal-hdr"><h3>&#10024; SÜRÜM NOTLARI</h3><button class="modal-x" onclick="closeModal('changelogModal')">&times;</button></div>
     <div class="modal-body" style="max-height:70vh;overflow:auto;font-size:13px;line-height:1.6;">
       <b style="color:var(--accent)">v8.3 · 21 Aralık 2026</b>
-      <ul style="margin:6px 0 14px 18px"><li><b>🏦 IBAN'ı WhatsApp'tan gönder:</b> Sipariş detayı → ⚡ İşlemler'de yeşil buton. Müşterinin WhatsApp sohbeti; banka, alıcı adı, IBAN, tutar, açıklamaya yazılacak hazır ifade ("… nolu sipariş bedeli"), aynı isimli hesaptan ödeme kuralı ve dekont isteği yazılı mesajla açılır — sadece gönder'e basın.</li><li><b>🧵 WhatsApp özel sipariş formu:</b> retropatch.com.tr/ozel.html — üyeliksiz, telefondan 1 dakikada dolan form (ad, telefon, adres, ürün/ölçü/adet/arka, 4 görsele kadar). Gönderilince Özel siparişler'e yeşil "WHATSAPP FORMU" etiketiyle, görselleriyle düşer, size e-posta gelir; müşteriye sipariş numarası gösterilir (IBAN gösterilmez). Hazır cevaplara <b>"Özel sipariş formu"</b> (link) ve <b>"IBAN"</b> (banka bilgileri ayarlardan otomatik) eklendi.</li><li><b>📲 WhatsApp siparişi siteye düşer:</b> Katalog modunda müşteri sepette "WhatsApp'tan sipariş ver"e basınca sipariş Siparişler'e yeşil <b>"WHATSAPP · ONAY BEKLİYOR"</b> etiketiyle kaydedilir, sipariş kodu WhatsApp mesajına eklenir, size e-posta gelir. Müşteriyle anlaşınca detaydaki <b>✅ Onayla / düzenle</b> ile kargo, ödeme ve indirimi girip kaydedin; vazgeçerse <b>Sil</b>. 3 gün onaylanmayan otomatik iptal olur. Onaylanana kadar cirolara sayılmaz, Basit Kargo taslağı açılmaz.</li><li><b>🖼 İnfografik slayt:</b> Slayt düzenlemede "Görselin tamamı görünsün" seçeneği: görsel kırpılmadan sığar, arkası bulanık dolar, yazılar gizlenir. "Sipariş Sürecimiz" slaytına bu ayar ve telefon için dikey (2 sütun adımlı) görsel eklendi.</li><li><b>📑 Sipariş detayı sekmeli:</b> Detay penceresi artık üstte yan yana menü: Özet · Ürün · Müşteri · Tasarım · Ödeme · Kargo · İşlemler. Boş sekmeler gizlenir; işlem yapınca aynı sekmede kalır. Fiş/üretim kağıdı/WhatsApp-Mail İşlemler'de, DHL kopyala ve Basit Kargo Kargo'da.</li><li><b>📲 Kargo WhatsApp mesajı</b> artık siparişin gerçek kargo firmasını ve takip linkini yazar (önce hep DHL yazıyordu).</li><li><b>📧 Ticari ileti onayı:</b> Üye olurken "Üyelik Sözleşmesi" onayı zorunlu, kampanya e-postası onayı isteğe bağlı (işaretsiz). Sepet hatırlatma ve tekrar-sipariş kuponu e-postaları artık yalnızca onay veren üyelere gider; e-postalarda "almak istemiyorum" bağlantısı var. Hesabım'da sepet hatırlatması varsayılan kapalı.</li><li><b>📄 Yasal sayfa:</b> Üyelik Sözleşmesi ve Ticari İleti Onay Metni sekmeleri eklendi. <b>🏠 Hakkımızda</b> sayfası eklendi (anasayfa alt kısmında link). Ürün sayfalarında "X iş günü içinde kargoda · kargo ₺…'den başlar" satırı ve Google için kargo/iade bilgisi.</li><li><b>✏ Üye düzenleme modu:</b> Üyeler → üye detayında ad soyad ve telefonun yanında <b>✏ Düzenle</b> var (giriş e-postası değiştirilemez). Kayıtlı adreslerde her adreste düzenle ✏, sil 🗑 ve ★ varsayılan yap; altta <b>+ Adres ekle</b>. Değişiklik müşterinin hesabında anında görünür; geçmiş siparişlerdeki adresler değişmez.</li><li><b>🧾 Fiş alt notu:</b> "fatura ve irsaliye düzenlenmemektedir; bu fiş bilgi amaçlıdır" olarak güncellendi (fişin irsaliye sanılmaması için).</li><li><b>👤 Üyeye sipariş ekleme:</b> "WhatsApp siparişi ekle" penceresinin en üstünde <b>Üye</b> arama kutusu var (ad, e-posta veya telefon). Üye seçince ad, e-posta, telefon ve kayıtlı varsayılan adres kendiliğinden dolar; sipariş kaydedilince müşterinin hesabında <b>Siparişlerim</b>'de görünür (durum, kargo takibi, havale bilgisi dahil). Yapıştırılan mesajdaki e-posta/telefon bir üyeyle eşleşirse "Bu müşteri üye — Üyeye bağla" önerisi çıkar. Üyeler sayfasında üye detayında <b>+ Sipariş ekle</b> butonu doğrudan o üyeye sipariş açar. Önceden eklenmiş WhatsApp/misafir siparişleri, sipariş detayındaki <b>👤 Üyeye bağla</b> ile sonradan üye hesabına taşınabilir. WhatsApp siparişleri artık müşteri listesinde yanlışlıkla "üye" sayılmıyor.</li></ul>
+      <ul style="margin:6px 0 14px 18px"><li><b>📲 WhatsApp sipariş penceresi geliştirildi:</b> 🔍 resimli ürün arama (ad yazınca çıkar) · arka yüzey seçince fiyat farkı otomatik eklenir · <b>kupon kodu</b> girip Uygula (yüzde / tutar / ücretsiz kargo otomatik hesaplanır, kullanım sayısı artar) · ücretsiz kargo limiti aşılınca kargo ₺0, kalan tutar gösterilir · kapıda ödeme seçilince hizmet bedeli otomatik eklenir · telefon yazınca <b>müşterinin önceki siparişleri</b> ve "Son adresi doldur" · yazdıklarınız <b>taslak</b> olarak saklanır (pencere kapansa da geri yüklenir) · kaydedince IBAN gönder / Fiş / Detay butonları.</li><li><b>🏦 IBAN'ı WhatsApp'tan gönder:</b> Sipariş detayı → ⚡ İşlemler'de yeşil buton. Müşterinin WhatsApp sohbeti; banka, alıcı adı, IBAN, tutar, açıklamaya yazılacak hazır ifade ("… nolu sipariş bedeli"), aynı isimli hesaptan ödeme kuralı ve dekont isteği yazılı mesajla açılır — sadece gönder'e basın.</li><li><b>🧵 WhatsApp özel sipariş formu:</b> retropatch.com.tr/ozel.html — üyeliksiz, telefondan 1 dakikada dolan form (ad, telefon, adres, ürün/ölçü/adet/arka, 4 görsele kadar). Gönderilince Özel siparişler'e yeşil "WHATSAPP FORMU" etiketiyle, görselleriyle düşer, size e-posta gelir; müşteriye sipariş numarası gösterilir (IBAN gösterilmez). Hazır cevaplara <b>"Özel sipariş formu"</b> (link) ve <b>"IBAN"</b> (banka bilgileri ayarlardan otomatik) eklendi.</li><li><b>📲 WhatsApp siparişi siteye düşer:</b> Katalog modunda müşteri sepette "WhatsApp'tan sipariş ver"e basınca sipariş Siparişler'e yeşil <b>"WHATSAPP · ONAY BEKLİYOR"</b> etiketiyle kaydedilir, sipariş kodu WhatsApp mesajına eklenir, size e-posta gelir. Müşteriyle anlaşınca detaydaki <b>✅ Onayla / düzenle</b> ile kargo, ödeme ve indirimi girip kaydedin; vazgeçerse <b>Sil</b>. 3 gün onaylanmayan otomatik iptal olur. Onaylanana kadar cirolara sayılmaz, Basit Kargo taslağı açılmaz.</li><li><b>🖼 İnfografik slayt:</b> Slayt düzenlemede "Görselin tamamı görünsün" seçeneği: görsel kırpılmadan sığar, arkası bulanık dolar, yazılar gizlenir. "Sipariş Sürecimiz" slaytına bu ayar ve telefon için dikey (2 sütun adımlı) görsel eklendi.</li><li><b>📑 Sipariş detayı sekmeli:</b> Detay penceresi artık üstte yan yana menü: Özet · Ürün · Müşteri · Tasarım · Ödeme · Kargo · İşlemler. Boş sekmeler gizlenir; işlem yapınca aynı sekmede kalır. Fiş/üretim kağıdı/WhatsApp-Mail İşlemler'de, DHL kopyala ve Basit Kargo Kargo'da.</li><li><b>📲 Kargo WhatsApp mesajı</b> artık siparişin gerçek kargo firmasını ve takip linkini yazar (önce hep DHL yazıyordu).</li><li><b>📧 Ticari ileti onayı:</b> Üye olurken "Üyelik Sözleşmesi" onayı zorunlu, kampanya e-postası onayı isteğe bağlı (işaretsiz). Sepet hatırlatma ve tekrar-sipariş kuponu e-postaları artık yalnızca onay veren üyelere gider; e-postalarda "almak istemiyorum" bağlantısı var. Hesabım'da sepet hatırlatması varsayılan kapalı.</li><li><b>📄 Yasal sayfa:</b> Üyelik Sözleşmesi ve Ticari İleti Onay Metni sekmeleri eklendi. <b>🏠 Hakkımızda</b> sayfası eklendi (anasayfa alt kısmında link). Ürün sayfalarında "X iş günü içinde kargoda · kargo ₺…'den başlar" satırı ve Google için kargo/iade bilgisi.</li><li><b>✏ Üye düzenleme modu:</b> Üyeler → üye detayında ad soyad ve telefonun yanında <b>✏ Düzenle</b> var (giriş e-postası değiştirilemez). Kayıtlı adreslerde her adreste düzenle ✏, sil 🗑 ve ★ varsayılan yap; altta <b>+ Adres ekle</b>. Değişiklik müşterinin hesabında anında görünür; geçmiş siparişlerdeki adresler değişmez.</li><li><b>🧾 Fiş alt notu:</b> "fatura ve irsaliye düzenlenmemektedir; bu fiş bilgi amaçlıdır" olarak güncellendi (fişin irsaliye sanılmaması için).</li><li><b>👤 Üyeye sipariş ekleme:</b> "WhatsApp siparişi ekle" penceresinin en üstünde <b>Üye</b> arama kutusu var (ad, e-posta veya telefon). Üye seçince ad, e-posta, telefon ve kayıtlı varsayılan adres kendiliğinden dolar; sipariş kaydedilince müşterinin hesabında <b>Siparişlerim</b>'de görünür (durum, kargo takibi, havale bilgisi dahil). Yapıştırılan mesajdaki e-posta/telefon bir üyeyle eşleşirse "Bu müşteri üye — Üyeye bağla" önerisi çıkar. Üyeler sayfasında üye detayında <b>+ Sipariş ekle</b> butonu doğrudan o üyeye sipariş açar. Önceden eklenmiş WhatsApp/misafir siparişleri, sipariş detayındaki <b>👤 Üyeye bağla</b> ile sonradan üye hesabına taşınabilir. WhatsApp siparişleri artık müşteri listesinde yanlışlıkla "üye" sayılmıyor.</li></ul>
       <b style="color:var(--accent)">v8.2 · 14 Aralık 2026</b>
       <ul style="margin:6px 0 14px 18px"><li><b>💾 Ürün dijital dosyaları artık gerçek kayıt:</b> Dijital Dosyalar sayfası açılınca her mağaza ürünü için bir dosya kaydı oluşur; Fight Club, Warbanger gibi dosyalarla aynı listede görünür, anasayfa vitrininde de çıkar. <b>Fiyat ürün fiyatının 3 katı</b> ve ürün fiyatı değişince kendiliğinden güncellenir (Düzenle'den elle fiyat girilen dosyaya dokunmaz). Link Düzenle'den önceden girilebilir, girilmezse sipariş onayında sorulur. Silinen ürün dosyası bir daha eklenmez.</li><li><b>📐 Ölçü, dikiş, renk:</b> Tüm dijital dosyalara (Fight Club gibi elle eklenenler dahil, boş olanlara) ölçü, eşleşen ürünün ürünün Boyut alanından (ör. 8x10 cm) yazılır. Üründe nakış dosyası olarak <b>.DST</b> yüklüyse ya da dijital dosyanın indirme linki doğrudan bir .dst dosyasıysa dikiş sayısı ve renk sayısı oradan okunur. Elle girdiğiniz değerlerin üzerine yazılmaz. Bunlar yoksa Düzenle'den elle girebilirsiniz.</li></ul>
       <b style="color:var(--accent)">v8.1 · 13 Aralık 2026</b>
