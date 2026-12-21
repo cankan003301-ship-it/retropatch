@@ -6357,7 +6357,7 @@ function cargoWa(o) {
   const c = o.cargo || {}, name = ((o.address && o.address.name) || o.userName || '').split(' ')[0], code = o.orderCode || '';
   let m = '';
   if (c.status === 'Teslim Edildi') m = `Merhaba ${name}, ${code} numaralı siparişiniz teslim edildi 🎉 Beğendiyseniz sitemize kısa bir yorum bırakırsanız çok seviniriz: https://www.retropatch.com.tr/hesap.html#orders`;
-  else if (c.trackingCode && ['Kargoya Verildi', 'Dağıtımda'].includes(c.status)) m = `Merhaba ${name}, ${code} numaralı siparişiniz kargoya verildi 📦 DHL takip no: ${c.trackingCode} — https://kargotakip.dhlecommerce.com.tr?takipNo=${c.trackingCode}`;
+  else if (c.trackingCode && ['Kargoya Verildi', 'Dağıtımda'].includes(c.status)) { const cn = c.companyName || ({ mng: 'DHL eCommerce', hepsijet: 'HepsiJET', yurtici: 'Yurtiçi Kargo', aras: 'Aras Kargo', ptt: 'PTT Kargo', surat: 'Sürat Kargo' })[c.company] || 'Kargo', tu = c.trackUrl || cargoTrackUrl(c.company, c.trackingCode) || ''; m = `Merhaba ${name}, ${code} numaralı siparişiniz kargoya verildi 📦 ${cn} takip no: ${c.trackingCode}${tu && tu !== '#' ? ' — ' + tu : ''}`; }
   else return '';
   return `<a href="https://wa.me/${num}?text=${encodeURIComponent(m)}" target="_blank" rel="noopener" class="btn btn-sm" style="background:#25d366;color:#000;margin-left:4px" title="Müşteriye WhatsApp'tan bildir">📲</a>`;
 }

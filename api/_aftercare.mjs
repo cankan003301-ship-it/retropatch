@@ -25,10 +25,11 @@ export function reviewMail(name, code, gUrl) {
 <div style="text-align:center;margin:20px 0">${btn('https://www.retropatch.com.tr/hesap.html#orders', 'SİTEDE YORUM YAP')}${gUrl ? btn(esc(gUrl), 'GOOGLE\'DA DEĞERLENDİR') : ''}</div>
 <p style="font-size:12px;color:#777">Bir sorun varsa yanıtlamanız yeterli; hemen ilgileniriz.</p>`);
 }
-export function delayMail(name, code, track) {
+const TRACK_URL_AC = { mng: 'https://kargotakip.dhlecommerce.com.tr?takipNo={kod}', hepsijet: 'https://www.hepsijet.com/gonderi-takibi/{kod}', aras: 'https://kargotakip.araskargo.com.tr/mainpage.aspx?code={kod}', yurtici: 'https://www.yurticikargo.com/tr/online-islemler/gonderi-sorgula?code={kod}', ptt: 'https://gonderitakip.ptt.gov.tr/Track/Verify?q={kod}', surat: 'https://www.suratkargo.com.tr/KargoTakip/?kargotakipno={kod}' };
+export function delayMail(name, code, track, url) {
   return shell('Kargonuz biraz gecikti, takipteyiz 🚚', `<p style="font-size:14px;line-height:1.7;color:#bbb">Merhaba <b style="color:#e8e8e8">${esc(name)}</b>,<br><b style="color:#c8a96e">#${esc(code)}</b> numaralı siparişiniz kargoda ama teslimat beklediğimizden uzun sürüyor. Kargo firmasıyla takip ediyoruz.</p>
 <p style="font-size:14px;line-height:1.7;color:#bbb">Takip numaranız: <b style="color:#c8a96e;letter-spacing:2px">${esc(track)}</b></p>
-<div style="text-align:center;margin:20px 0">${btn('https://kargotakip.dhlecommerce.com.tr?takipNo=' + encodeURIComponent(track), 'KARGOYU TAKİP ET')}</div>
+<div style="text-align:center;margin:20px 0">${btn(esc(url || ('https://kargotakip.dhlecommerce.com.tr?takipNo=' + encodeURIComponent(track))), 'KARGOYU TAKİP ET')}</div>
 <p style="font-size:12px;color:#777">Sorunuz olursa bu e-postayı yanıtlayabilir ya da WhatsApp'tan yazabilirsiniz.</p>`);
 }
 
@@ -75,7 +76,7 @@ export async function aftercareCron(db, FieldValue) {
     const upd = {};
     if (!c.delayed) upd['cargo.delayed'] = true;
     if (cfg.delayOn && !c.delayMailed && o.userEmail && c.trackingCode) {
-      const ok = await sendMail(o.userEmail, `Kargonuz biraz gecikti — #${o.orderCode || ''}`, delayMail(o.userName || (o.address && o.address.name) || 'Müşterimiz', o.orderCode || d.id, c.trackingCode));
+      const ok = await sendMail(o.userEmail, `Kargonuz biraz gecikti — #${o.orderCode || ''}`, delayMail(o.userName || (o.address && o.address.name) || 'Müşterimiz', o.orderCode || d.id, c.trackingCode, c.trackUrl || (TRACK_URL_AC[c.company] || '').replace('{kod}', encodeURIComponent(c.trackingCode))));
       upd['cargo.delayMailed'] = ok ? FieldValue.serverTimestamp() : 'hata'; if (ok) out.delay++;
     }
     if (Object.keys(upd).length) await d.ref.update(upd);
