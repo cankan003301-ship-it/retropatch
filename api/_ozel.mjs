@@ -33,7 +33,8 @@ export async function ozelApi(req, res) {
     const note = str(b.note, 1500);
     if (!images.length && !note) return res.status(400).json({ error: 'Görsel veya not gerekli' });
     const type = pick(str(b.type, 40), ['Nakış Yama / Arma', 'Şapka', 'Tişört', 'Sweatshirt', 'Çanta', 'Ceket / Mont', 'Diğer'], 'Nakış Yama / Arma');
-    const size = pick(str(b.size, 40), ['Siz önerin', "Küçük (5 cm'e kadar)", 'Orta (5–10 cm)', 'Büyük (10–15 cm)', 'X-Büyük (15 cm üstü)'], 'Siz önerin');
+    const size = str(b.size, 30);
+    if (!/\d/.test(size)) return res.status(400).json({ error: 'Ölçü gerekli (ör. 8 x 10 cm)' });
     const back = pick(str(b.back, 30), ['Siz önerin', 'Ütüyle Yapışan', 'Cırt Cırt', 'Düz'], 'Siz önerin');
     const qty = Math.max(1, Math.min(10000, parseInt(b.qty, 10) || 1));
     let email = str(b.email, 120).toLowerCase(); if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) email = '';

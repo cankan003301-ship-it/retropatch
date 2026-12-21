@@ -50,7 +50,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent)}
   <label for="type">Ürün</label>
   <select id="type"><option>Nakış Yama / Arma</option><option>Şapka</option><option>Tişört</option><option>Sweatshirt</option><option>Çanta</option><option>Ceket / Mont</option><option>Diğer</option></select>
   <div class="row">
-    <div><label for="size">Ölçü</label><select id="size"><option value="Siz önerin">Bilmiyorum, siz önerin</option><option>Küçük (5 cm'e kadar)</option><option>Orta (5–10 cm)</option><option>Büyük (10–15 cm)</option><option>X-Büyük (15 cm üstü)</option></select></div>
+    <div><label for="size">Ölçü (en × boy, cm) *</label><input id="size" maxlength="30" placeholder="ör. 8 x 10 cm" autocomplete="off"></div>
     <div><label for="qty">Adet</label><input id="qty" type="number" min="1" max="10000" value="1" inputmode="numeric"></div>
   </div>
   <label for="back">Arka yüzey</label>
@@ -120,6 +120,7 @@ async function send(e) {
   const v = id => document.getElementById(id).value.trim(), err = document.getElementById('err'), btn = document.getElementById('sendBtn');
   err.textContent = '';
   if (!v('name') || v('phone').replace(/\D/g, '').length < 10 || !v('addr') || !v('dist') || !v('city')) { err.textContent = 'Lütfen ad soyad, telefon ve adres bilgilerini eksiksiz yazın.'; return; }
+  if (!/\d/.test(v('size'))) { err.textContent = 'Lütfen istediğiniz ölçüyü yazın (ör. 8 x 10 cm).'; document.getElementById('size').focus(); return; }
   if (!files.length && !v('note')) { err.textContent = 'Lütfen bir görsel ekleyin ya da ne istediğinizi not olarak yazın.'; return; }
   btn.disabled = true; btn.textContent = files.length ? 'GÖRSELLER YÜKLENİYOR…' : 'GÖNDERİLİYOR…';
   try {
