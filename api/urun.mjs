@@ -139,7 +139,7 @@ ${GA}
 <main>
   <nav class="crumb" aria-label="Sayfa yolu"><a href="/">Ana Sayfa</a> › <a href="/urunler.html">Ürünler</a> › <span>${esc(cat)}</span></nav>
   <h1>${esc(name)} Modelleri</h1>
-  <p class="intro"><b>${list.length} model</b> ${esc(name.toLocaleLowerCase('tr'))}${lo ? (hi > lo ? `, <b>₺${esc(lo)}–₺${esc(hi)}</b> arası fiyatlarla` : `, <b>₺${esc(lo)}</b> fiyatla`) : ''}. Tüm ürünler Mersin'deki atölyemizde endüstriyel makine nakışıyla üretilir; kenarları overlok ile bitirilir. Sepete eklerken arka yüzeyi seçebilirsiniz: <b>düz</b> (dikilerek), <b>ütüyle yapışan</b> veya <b>cırt cırtlı</b>. Hazır ürünler 1–2 iş gününde kargoya verilir. Aradığınız model yoksa kendi tasarımınızla <a href="/#siparis" style="color:var(--accent)">özel sipariş</a> verebilirsiniz.</p>
+  <p class="intro"><b>${list.length} model</b> ${esc(name.toLocaleLowerCase('tr'))}${lo ? (hi > lo ? `, <b>₺${esc(lo)}–₺${esc(hi)}</b> arası fiyatlarla` : `, <b>₺${esc(lo)}</b> fiyatla`) : ''}. Tüm ürünler Mersin'de kendi üretimimizdir, makine nakışıyla işlenir; kenarları overlok ile bitirilir. Sepete eklerken arka yüzeyi seçebilirsiniz: <b>düz</b> (dikilerek), <b>ütüyle yapışan</b> veya <b>cırt cırtlı</b>. Hazır ürünler 1–2 iş gününde kargoya verilir. Aradığınız model yoksa kendi tasarımınızla <a href="/#siparis" style="color:var(--accent)">özel sipariş</a> verebilirsiniz.</p>
   <div class="grid">${list.map(p => `
     <a class="card" href="${esc(productPath(p))}"><img src="${esc(img(p.image, 400))}" alt="${esc(p.name)} nakış patch" loading="lazy" decoding="async" width="400" height="400"><div>${esc(p.name)}${p.price ? `<b>₺${esc(p.price)}${p.status === 'Tükendi' ? ' <span class="out">· Tükendi</span>' : ''}</b>` : ''}</div></a>`).join('')}
   </div>

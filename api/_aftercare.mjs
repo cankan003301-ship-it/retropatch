@@ -21,7 +21,7 @@ const btn = (href, t) => `<a href="${href}" style="display:inline-block;backgrou
 
 export function reviewMail(name, code, gUrl) {
   return shell('Ürününüzü beğendiniz mi? 🧵', `<p style="font-size:14px;line-height:1.7;color:#bbb">Merhaba <b style="color:#e8e8e8">${esc(name)}</b>,<br><b style="color:#c8a96e">#${esc(code)}</b> numaralı siparişiniz birkaç gün önce elinize ulaştı. Umarız yamalarınızı beğenmişsinizdir!</p>
-<p style="font-size:14px;line-height:1.7;color:#bbb">Birkaç kelimelik yorumunuz bizim gibi küçük bir atölye için çok değerli; başka müşterilerin de karar vermesine yardımcı oluyor. Fotoğraf eklerseniz ayrıca seviniriz 📸</p>
+<p style="font-size:14px;line-height:1.7;color:#bbb">Birkaç kelimelik yorumunuz bizim gibi küçük bir işletme için çok değerli; başka müşterilerin de karar vermesine yardımcı oluyor. Fotoğraf eklerseniz ayrıca seviniriz 📸</p>
 <div style="text-align:center;margin:20px 0">${btn('https://www.retropatch.com.tr/hesap.html#orders', 'SİTEDE YORUM YAP')}${gUrl ? btn(esc(gUrl), 'GOOGLE\'DA DEĞERLENDİR') : ''}</div>
 <p style="font-size:12px;color:#777">Bir sorun varsa yanıtlamanız yeterli; hemen ilgileniriz.</p>`);
 }
