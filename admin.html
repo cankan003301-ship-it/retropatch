@@ -148,6 +148,14 @@
     .fg input,.fg select,.fg textarea{width:100%;background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:10px 14px;font-family:'Barlow',sans-serif;font-size:14px;outline:none;transition:border-color .2s;}
     .fg input:focus,.fg select:focus,.fg textarea:focus{border-color:var(--accent);}
     .fg textarea{min-height:80px;resize:vertical;}
+    /* Gruplu sol menü */
+    .nav-grp{cursor:pointer;display:flex;align-items:center;gap:6px;user-select:none}
+    .nav-grp:hover{color:var(--text)}
+    .nav-grp-ar{margin-left:auto;font-style:normal;font-size:13px;transition:transform .2s;opacity:.8}
+    .nav-sec.closed .nav-grp-ar{transform:rotate(-90deg)}
+    .nav-sec.closed .nav-item{display:none}
+    .nav-grp-bd{display:none;background:var(--accent);color:#000;font-size:10px;padding:1px 6px;border-radius:8px;font-style:normal}
+    .nav-sec.closed .nav-grp-bd.on{display:inline-block}
     .fg select option{background:var(--bg3);}
     /* Üst arama + Bugün yapılacaklar + telefon alt menüsü */
     .gs-wrap{position:relative;flex:1;max-width:420px;margin:0 16px}
@@ -449,38 +457,43 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       <small>Admin Panel</small>
     </div>
     <nav>
-      <div class="nav-sec">
-        <div class="nav-lbl">Genel</div>
+      <div class="nav-sec" data-g="genel">
         <div class="nav-item active" onclick="showPage('dashboard')"><span class="ic"><svg class=ic data-n=bars><use href=#i-bars></use></svg></span> Dashboard</div>
+      </div>
+      <div class="nav-sec" data-g="siparis">
+        <div class="nav-lbl nav-grp" onclick="navGrp('siparis')">🧾 Siparişler<b class="nav-grp-bd"></b><i class="nav-grp-ar">▾</i></div>
         <div class="nav-item" onclick="showPage('orders')"><span class="ic"><svg class=ic data-n=cart><use href=#i-cart></use></svg></span> Siparişler <span class="nav-badge" id="badgeOrders" style="display:none">0</span></div>
         <div class="nav-item" onclick="showPage('board')"><span class="ic"><svg class=ic data-n=factory><use href=#i-factory></use></svg></span> Üretim Panosu <span class="nav-badge" id="badgeBoard" style="display:none">0</span></div>
-        <div class="nav-item" onclick="showPage('customers')"><span class="ic"><svg class=ic data-n=users><use href=#i-users></use></svg></span> Müşteriler</div>
         <div class="nav-item" onclick="showPage('cargo')"><span class="ic"><svg class=ic data-n=truck><use href=#i-truck></use></svg></span> Kargo Yönetimi</div>
+        <div class="nav-item" onclick="showPage('digital')"><span class="ic"><svg class=ic data-n=save><use href=#i-save></use></svg></span> Dijital Dosyalar <span class="nav-badge" id="badgeDigital" style="display:none">0</span></div>
+        <div class="nav-item" onclick="showPage('calculator')"><span class="ic"><svg class=ic data-n=calc><use href=#i-calc></use></svg></span> Fiyat Hesaplayıcı</div>
+      </div>
+      <div class="nav-sec" data-g="urun">
+        <div class="nav-lbl nav-grp" onclick="navGrp('urun')">🏷 Ürünler<b class="nav-grp-bd"></b><i class="nav-grp-ar">▾</i></div>
+        <div class="nav-item" onclick="showPage('products')"><span class="ic"><svg class=ic data-n=tag><use href=#i-tag></use></svg></span> Ürünler</div>
+        <div class="nav-item" onclick="showPage('categories')"><span class="ic"><svg class=ic data-n=folder><use href=#i-folder></use></svg></span> Kategoriler</div>
+        <div class="nav-item" onclick="showPage('media')"><span class="ic"><svg class=ic data-n=image><use href=#i-image></use></svg></span> Medya</div>
+      </div>
+      <div class="nav-sec" data-g="musteri">
+        <div class="nav-lbl nav-grp" onclick="navGrp('musteri')">👥 Müşteriler<b class="nav-grp-bd"></b><i class="nav-grp-ar">▾</i></div>
+        <div class="nav-item" onclick="showPage('customers')"><span class="ic"><svg class=ic data-n=users><use href=#i-users></use></svg></span> Müşteriler</div>
+        <div class="nav-item" onclick="showPage('members')"><span class="ic"><svg class=ic data-n=users><use href=#i-users></use></svg></span> Üyeler</div>
         <div class="nav-item" onclick="showPage('messages')"><span class="ic"><svg class=ic data-n=mail><use href=#i-mail></use></svg></span> Mesajlar <span class="nav-badge" id="badgeMsg" style="display:none">0</span></div>
         <div class="nav-item" onclick="showPage('reviews')"><span class="ic"><svg class=ic data-n=chat><use href=#i-chat></use></svg></span> Yorumlar <span class="nav-badge" id="badgeReviews" style="display:none">0</span></div>
-        <div class="nav-item" onclick="showPage('members')"><span class="ic"><svg class=ic data-n=users><use href=#i-users></use></svg></span> Üyeler</div>
         <div class="nav-item" onclick="showPage('coupons')"><span class="ic"><svg class=ic data-n=ticket><use href=#i-ticket></use></svg></span> Kampanya ve Kuponlar</div>
         <div class="nav-item" onclick="showPage('announcements')"><span class="ic"><svg class=ic data-n=megaphone><use href=#i-megaphone></use></svg></span> Duyurular</div>
       </div>
-      <div class="nav-sec">
-        <div class="nav-lbl">Katalog</div>
-        <div class="nav-item" onclick="showPage('products')"><span class="ic"><svg class=ic data-n=tag><use href=#i-tag></use></svg></span> Ürünler</div>
-        <div class="nav-item" onclick="showPage('categories')"><span class="ic"><svg class=ic data-n=folder><use href=#i-folder></use></svg></span> Kategoriler</div>
-      </div>
-      <div class="nav-sec">
-        <div class="nav-lbl">İstatistikler</div>
-        <div class="nav-item" onclick="showPage('stats')"><span class="ic"><svg class=ic data-n=trend><use href=#i-trend></use></svg></span> İstatistikler</div>
-      </div>
-      <div class="nav-sec">
-        <div class="nav-lbl">Sistem</div>
-        <div class="nav-item" onclick="showPage('calculator')"><span class="ic"><svg class=ic data-n=calc><use href=#i-calc></use></svg></span> Fiyat Hesaplayıcı</div>
-        <div class="nav-item" onclick="showPage('digital')"><span class="ic"><svg class=ic data-n=save><use href=#i-save></use></svg></span> Dijital Dosyalar <span class="nav-badge" id="badgeDigital" style="display:none">0</span></div>
-        <div class="nav-item" onclick="showPage('media')"><span class="ic"><svg class=ic data-n=image><use href=#i-image></use></svg></span> Medya</div>
-        <div class="nav-item" onclick="showPage('sitemanage')"><span class="ic"><svg class=ic data-n=monitor><use href=#i-monitor></use></svg></span> Site Yönetimi</div>
-        <div class="nav-item" onclick="showPage('reports')"><span class="ic"><svg class=ic data-n=bars><use href=#i-bars></use></svg></span> Raporlar</div>
-        <div class="nav-item" onclick="showPage('payments')"><span class="ic"><svg class=ic data-n=card><use href=#i-card></use></svg></span> Ödemeler</div>
-        <div class="nav-item" onclick="showPage('errors')"><span class="ic">&#9888;&#65039;</span> Site Hataları <span class="nav-badge" id="badgeErr" style="display:none;"></span></div>
+      <div class="nav-sec" data-g="ayar">
+        <div class="nav-lbl nav-grp" onclick="navGrp('ayar')">⚙ Ayarlar<b class="nav-grp-bd"></b><i class="nav-grp-ar">▾</i></div>
         <div class="nav-item" onclick="showPage('settings')"><span class="ic"><svg class=ic data-n=settings><use href=#i-settings></use></svg></span> Ayarlar</div>
+        <div class="nav-item" onclick="showPage('payments')"><span class="ic"><svg class=ic data-n=card><use href=#i-card></use></svg></span> Ödemeler</div>
+        <div class="nav-item" onclick="showPage('sitemanage')"><span class="ic"><svg class=ic data-n=monitor><use href=#i-monitor></use></svg></span> Site Yönetimi</div>
+      </div>
+      <div class="nav-sec" data-g="gelismis">
+        <div class="nav-lbl nav-grp" onclick="navGrp('gelismis')">🛠 Gelişmiş<b class="nav-grp-bd"></b><i class="nav-grp-ar">▾</i></div>
+        <div class="nav-item" onclick="showPage('stats')"><span class="ic"><svg class=ic data-n=trend><use href=#i-trend></use></svg></span> İstatistikler</div>
+        <div class="nav-item" onclick="showPage('reports')"><span class="ic"><svg class=ic data-n=bars><use href=#i-bars></use></svg></span> Raporlar</div>
+        <div class="nav-item" onclick="showPage('errors')"><span class="ic">&#9888;&#65039;</span> Site Hataları <span class="nav-badge" id="badgeErr" style="display:none;"></span></div>
         <a class="nav-item" href="https://www.retropatch.com.tr" target="_blank" style="text-decoration:none;"><span class="ic"><svg class=ic data-n=globe><use href=#i-globe></use></svg></span> Siteyi Gör</a>
       </div>
     </nav>
@@ -6171,11 +6184,32 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') { const b = document.getElementById('gsBox'); if (b) b.style.display = 'none'; }
 });
 
+// Gruplu sol menü: başlığa tıklayınca açılır/kapanır, açık olanlar hatırlanır; açık sayfanın grubu hep açık
+function navGrpState() { try { return JSON.parse(localStorage.getItem('rp_navgrp') || 'null') || { gelismis: 0 }; } catch (e) { return { gelismis: 0 }; } }
+function navGrpApply() {
+  const st = navGrpState(), cur = (document.querySelector('.page.active') || {}).id || '';
+  document.querySelectorAll('.sidebar .nav-sec[data-g]').forEach(sec => {
+    const g = sec.dataset.g; if (g === 'genel') return;
+    const hasCur = [...sec.querySelectorAll('.nav-item[onclick]')].some(n => (n.getAttribute('onclick') || '').includes("'" + cur.replace('page-', '') + "'"));
+    const open = hasCur || st[g] !== 0;
+    sec.classList.toggle('closed', !open);
+    let sum = 0; sec.querySelectorAll('.nav-badge').forEach(b => { if (b.style.display !== 'none') sum += parseInt(b.textContent, 10) || 1; });
+    const bd = sec.querySelector('.nav-grp-bd'); if (bd) { bd.textContent = sum || ''; bd.classList.toggle('on', sum > 0); }
+  });
+}
+function navGrp(g) {
+  const st = navGrpState(), sec = document.querySelector('.sidebar .nav-sec[data-g="' + g + '"]');
+  const open = sec && sec.classList.contains('closed');
+  st[g] = open ? 1 : 0; try { localStorage.setItem('rp_navgrp', JSON.stringify(st)); } catch (e) {}
+  if (sec) sec.classList.toggle('closed', !open);
+}
+setTimeout(navGrpApply, 0); setInterval(navGrpApply, 5000);
 function showPage(name) {
   if (name === 'gallery' || name === 'slides') name = 'media';
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
   document.getElementById('page-'+name).classList.add('active');
+  try { navGrpApply(); } catch (e) {}
   try { window.event?.currentTarget?.classList?.add('active'); } catch (e) {}
   if (window.innerWidth <= 900) window.scrollTo(0, 0);
   const titles = {board:'ÜRETİM PANOSU',customers:'MÜŞTERİLER',dashboard:'DASHBOARD',orders:'SİPARİŞLER',cargo:'KARGO YÖNETİMİ',messages:'MESAJLAR',products:'ÜRÜNLER',members:'ÜYELER',coupons:'KAMPANYA VE KUPONLAR',gallery:'GALERİ YÖNETİMİ',sitemanage:'SİTE YÖNETİMİ',errors:'SİTE HATALARI',settings:'AYARLAR',stats:'İSTATİSTİKLER',reviews:'YORUM YÖNETİMİ',categories:'KATEGORİLER',media:'MEDYA',digital:'DİJİTAL DOSYALAR',announcements:'DUYURULAR'};
@@ -9412,7 +9446,7 @@ function saveMarquee() {
     <div class="modal-hdr"><h3>&#10024; SÜRÜM NOTLARI</h3><button class="modal-x" onclick="closeModal('changelogModal')">&times;</button></div>
     <div class="modal-body" style="max-height:70vh;overflow:auto;font-size:13px;line-height:1.6;">
       <b style="color:var(--accent)">v8.3 · 21 Aralık 2026</b>
-      <ul style="margin:6px 0 14px 18px"><li><b>✅ Bugün yapılacaklar:</b> Dashboard'un en üstünde: WhatsApp onay bekleyen, yeni, havale bekleyen, özel ödeme, tasarım onayı, kargoya verilecek, kargo sorunu. Başlığa tıklayınca siparişler açılır, siparişe tıklayınca detay; yanında 💬 🏦 📦 butonları.</li><li><b>🔍 Üst arama:</b> Her sayfada en üstte. Sipariş kodu, müşteri adı, telefon, e-posta, ürün, üye — <b>ve bütün ayarlar/sayfalar</b> (ör. "IBAN", "kapıda", "hazır cevap", "kargo firması"): tıklayınca o sayfaya gidip ayarı parlatarak gösterir. Ayarlar sayfasında ayrıca kendi arama kutusu ve sekmeler (Site · Sipariş ve fiyat · WhatsApp · Hesap). Klavyede "/" tuşu arama kutusuna götürür.</li><li><b>📱 Telefonda alt menü:</b> Panel · Siparişler · 📲 WhatsApp siparişi ekle (ortada yeşil) · Kargo · Ürünler · Menü (Üretim panosu Menü'de). Arama kutusu telefonda üst çubuğun altında tam genişlik.</li><li><b>⚡ Sipariş satırında hızlı butonlar:</b> 💬 WhatsApp'tan yaz · 🏦 IBAN gönder (ödeme bekleyenlerde) · 📦 kargo bilgisi gir / 🚚 takip.</li><li><b>📲 WhatsApp sipariş penceresi geliştirildi:</b> 🔍 resimli ürün arama (ad yazınca çıkar) · arka yüzey seçince fiyat farkı otomatik eklenir · <b>kupon kodu</b> girip Uygula (yüzde / tutar / ücretsiz kargo otomatik hesaplanır, kullanım sayısı artar) · ücretsiz kargo limiti aşılınca kargo ₺0, kalan tutar gösterilir · kapıda ödeme seçilince hizmet bedeli otomatik eklenir · telefon yazınca <b>müşterinin önceki siparişleri</b> ve "Son adresi doldur" · yazdıklarınız <b>taslak</b> olarak saklanır (pencere kapansa da geri yüklenir) · kaydedince IBAN gönder / Fiş / Detay butonları.</li><li><b>🏦 IBAN'ı WhatsApp'tan gönder:</b> Sipariş detayı → ⚡ İşlemler'de yeşil buton. Müşterinin WhatsApp sohbeti; banka, alıcı adı, IBAN, tutar, açıklamaya yazılacak hazır ifade ("… nolu sipariş bedeli"), aynı isimli hesaptan ödeme kuralı ve dekont isteği yazılı mesajla açılır — sadece gönder'e basın.</li><li><b>🧵 WhatsApp özel sipariş formu:</b> retropatch.com.tr/ozel.html — üyeliksiz, telefondan 1 dakikada dolan form (ad, telefon, adres, ürün/ölçü/adet/arka, 4 görsele kadar). Gönderilince Özel siparişler'e yeşil "WHATSAPP FORMU" etiketiyle, görselleriyle düşer, size e-posta gelir; müşteriye sipariş numarası gösterilir (IBAN gösterilmez). Hazır cevaplara <b>"Özel sipariş formu"</b> (link) ve <b>"IBAN"</b> (banka bilgileri ayarlardan otomatik) eklendi.</li><li><b>📲 WhatsApp siparişi siteye düşer:</b> Katalog modunda müşteri sepette "WhatsApp'tan sipariş ver"e basınca sipariş Siparişler'e yeşil <b>"WHATSAPP · ONAY BEKLİYOR"</b> etiketiyle kaydedilir, sipariş kodu WhatsApp mesajına eklenir, size e-posta gelir. Müşteriyle anlaşınca detaydaki <b>✅ Onayla / düzenle</b> ile kargo, ödeme ve indirimi girip kaydedin; vazgeçerse <b>Sil</b>. 3 gün onaylanmayan otomatik iptal olur. Onaylanana kadar cirolara sayılmaz, Basit Kargo taslağı açılmaz.</li><li><b>🖼 İnfografik slayt:</b> Slayt düzenlemede "Görselin tamamı görünsün" seçeneği: görsel kırpılmadan sığar, arkası bulanık dolar, yazılar gizlenir. "Sipariş Sürecimiz" slaytına bu ayar ve telefon için dikey (2 sütun adımlı) görsel eklendi.</li><li><b>📑 Sipariş detayı sekmeli:</b> Detay penceresi artık üstte yan yana menü: Özet · Ürün · Müşteri · Tasarım · Ödeme · Kargo · İşlemler. Boş sekmeler gizlenir; işlem yapınca aynı sekmede kalır. Fiş/üretim kağıdı/WhatsApp-Mail İşlemler'de, DHL kopyala ve Basit Kargo Kargo'da.</li><li><b>📲 Kargo WhatsApp mesajı</b> artık siparişin gerçek kargo firmasını ve takip linkini yazar (önce hep DHL yazıyordu).</li><li><b>📧 Ticari ileti onayı:</b> Üye olurken "Üyelik Sözleşmesi" onayı zorunlu, kampanya e-postası onayı isteğe bağlı (işaretsiz). Sepet hatırlatma ve tekrar-sipariş kuponu e-postaları artık yalnızca onay veren üyelere gider; e-postalarda "almak istemiyorum" bağlantısı var. Hesabım'da sepet hatırlatması varsayılan kapalı.</li><li><b>📄 Yasal sayfa:</b> Üyelik Sözleşmesi ve Ticari İleti Onay Metni sekmeleri eklendi. <b>🏠 Hakkımızda</b> sayfası eklendi (anasayfa alt kısmında link). Ürün sayfalarında "X iş günü içinde kargoda · kargo ₺…'den başlar" satırı ve Google için kargo/iade bilgisi.</li><li><b>✏ Üye düzenleme modu:</b> Üyeler → üye detayında ad soyad ve telefonun yanında <b>✏ Düzenle</b> var (giriş e-postası değiştirilemez). Kayıtlı adreslerde her adreste düzenle ✏, sil 🗑 ve ★ varsayılan yap; altta <b>+ Adres ekle</b>. Değişiklik müşterinin hesabında anında görünür; geçmiş siparişlerdeki adresler değişmez.</li><li><b>🧾 Fiş alt notu:</b> "fatura ve irsaliye düzenlenmemektedir; bu fiş bilgi amaçlıdır" olarak güncellendi (fişin irsaliye sanılmaması için).</li><li><b>👤 Üyeye sipariş ekleme:</b> "WhatsApp siparişi ekle" penceresinin en üstünde <b>Üye</b> arama kutusu var (ad, e-posta veya telefon). Üye seçince ad, e-posta, telefon ve kayıtlı varsayılan adres kendiliğinden dolar; sipariş kaydedilince müşterinin hesabında <b>Siparişlerim</b>'de görünür (durum, kargo takibi, havale bilgisi dahil). Yapıştırılan mesajdaki e-posta/telefon bir üyeyle eşleşirse "Bu müşteri üye — Üyeye bağla" önerisi çıkar. Üyeler sayfasında üye detayında <b>+ Sipariş ekle</b> butonu doğrudan o üyeye sipariş açar. Önceden eklenmiş WhatsApp/misafir siparişleri, sipariş detayındaki <b>👤 Üyeye bağla</b> ile sonradan üye hesabına taşınabilir. WhatsApp siparişleri artık müşteri listesinde yanlışlıkla "üye" sayılmıyor.</li></ul>
+      <ul style="margin:6px 0 14px 18px"><li><b>📂 Sol menü gruplandı:</b> Dashboard · 🧾 Siparişler (Siparişler, Üretim, Kargo, Dijital Dosyalar, Fiyat Hesaplayıcı) · 🏷 Ürünler (Ürünler, Kategoriler, Medya) · 👥 Müşteriler (Müşteriler, Üyeler, Mesajlar, Yorumlar, Kampanya ve Kuponlar, Duyurular) · ⚙ Ayarlar (Ayarlar, Ödemeler, Site Yönetimi) · 🛠 Gelişmiş (İstatistikler, Raporlar, Site Hataları, Siteyi Gör — kapalı başlar). Başlığa tıklayınca grup açılır/kapanır, tercih hatırlanır; kapalı grupta bekleyen iş sayısı başlıkta görünür.</li><li><b>✅ Bugün yapılacaklar:</b> Dashboard'un en üstünde: WhatsApp onay bekleyen, yeni, havale bekleyen, özel ödeme, tasarım onayı, kargoya verilecek, kargo sorunu. Başlığa tıklayınca siparişler açılır, siparişe tıklayınca detay; yanında 💬 🏦 📦 butonları.</li><li><b>🔍 Üst arama:</b> Her sayfada en üstte. Sipariş kodu, müşteri adı, telefon, e-posta, ürün, üye — <b>ve bütün ayarlar/sayfalar</b> (ör. "IBAN", "kapıda", "hazır cevap", "kargo firması"): tıklayınca o sayfaya gidip ayarı parlatarak gösterir. Ayarlar sayfasında ayrıca kendi arama kutusu ve sekmeler (Site · Sipariş ve fiyat · WhatsApp · Hesap). Klavyede "/" tuşu arama kutusuna götürür.</li><li><b>📱 Telefonda alt menü:</b> Panel · Siparişler · 📲 WhatsApp siparişi ekle (ortada yeşil) · Kargo · Ürünler · Menü (Üretim panosu Menü'de). Arama kutusu telefonda üst çubuğun altında tam genişlik.</li><li><b>⚡ Sipariş satırında hızlı butonlar:</b> 💬 WhatsApp'tan yaz · 🏦 IBAN gönder (ödeme bekleyenlerde) · 📦 kargo bilgisi gir / 🚚 takip.</li><li><b>📲 WhatsApp sipariş penceresi geliştirildi:</b> 🔍 resimli ürün arama (ad yazınca çıkar) · arka yüzey seçince fiyat farkı otomatik eklenir · <b>kupon kodu</b> girip Uygula (yüzde / tutar / ücretsiz kargo otomatik hesaplanır, kullanım sayısı artar) · ücretsiz kargo limiti aşılınca kargo ₺0, kalan tutar gösterilir · kapıda ödeme seçilince hizmet bedeli otomatik eklenir · telefon yazınca <b>müşterinin önceki siparişleri</b> ve "Son adresi doldur" · yazdıklarınız <b>taslak</b> olarak saklanır (pencere kapansa da geri yüklenir) · kaydedince IBAN gönder / Fiş / Detay butonları.</li><li><b>🏦 IBAN'ı WhatsApp'tan gönder:</b> Sipariş detayı → ⚡ İşlemler'de yeşil buton. Müşterinin WhatsApp sohbeti; banka, alıcı adı, IBAN, tutar, açıklamaya yazılacak hazır ifade ("… nolu sipariş bedeli"), aynı isimli hesaptan ödeme kuralı ve dekont isteği yazılı mesajla açılır — sadece gönder'e basın.</li><li><b>🧵 WhatsApp özel sipariş formu:</b> retropatch.com.tr/ozel.html — üyeliksiz, telefondan 1 dakikada dolan form (ad, telefon, adres, ürün/ölçü/adet/arka, 4 görsele kadar). Gönderilince Özel siparişler'e yeşil "WHATSAPP FORMU" etiketiyle, görselleriyle düşer, size e-posta gelir; müşteriye sipariş numarası gösterilir (IBAN gösterilmez). Hazır cevaplara <b>"Özel sipariş formu"</b> (link) ve <b>"IBAN"</b> (banka bilgileri ayarlardan otomatik) eklendi.</li><li><b>📲 WhatsApp siparişi siteye düşer:</b> Katalog modunda müşteri sepette "WhatsApp'tan sipariş ver"e basınca sipariş Siparişler'e yeşil <b>"WHATSAPP · ONAY BEKLİYOR"</b> etiketiyle kaydedilir, sipariş kodu WhatsApp mesajına eklenir, size e-posta gelir. Müşteriyle anlaşınca detaydaki <b>✅ Onayla / düzenle</b> ile kargo, ödeme ve indirimi girip kaydedin; vazgeçerse <b>Sil</b>. 3 gün onaylanmayan otomatik iptal olur. Onaylanana kadar cirolara sayılmaz, Basit Kargo taslağı açılmaz.</li><li><b>🖼 İnfografik slayt:</b> Slayt düzenlemede "Görselin tamamı görünsün" seçeneği: görsel kırpılmadan sığar, arkası bulanık dolar, yazılar gizlenir. "Sipariş Sürecimiz" slaytına bu ayar ve telefon için dikey (2 sütun adımlı) görsel eklendi.</li><li><b>📑 Sipariş detayı sekmeli:</b> Detay penceresi artık üstte yan yana menü: Özet · Ürün · Müşteri · Tasarım · Ödeme · Kargo · İşlemler. Boş sekmeler gizlenir; işlem yapınca aynı sekmede kalır. Fiş/üretim kağıdı/WhatsApp-Mail İşlemler'de, DHL kopyala ve Basit Kargo Kargo'da.</li><li><b>📲 Kargo WhatsApp mesajı</b> artık siparişin gerçek kargo firmasını ve takip linkini yazar (önce hep DHL yazıyordu).</li><li><b>📧 Ticari ileti onayı:</b> Üye olurken "Üyelik Sözleşmesi" onayı zorunlu, kampanya e-postası onayı isteğe bağlı (işaretsiz). Sepet hatırlatma ve tekrar-sipariş kuponu e-postaları artık yalnızca onay veren üyelere gider; e-postalarda "almak istemiyorum" bağlantısı var. Hesabım'da sepet hatırlatması varsayılan kapalı.</li><li><b>📄 Yasal sayfa:</b> Üyelik Sözleşmesi ve Ticari İleti Onay Metni sekmeleri eklendi. <b>🏠 Hakkımızda</b> sayfası eklendi (anasayfa alt kısmında link). Ürün sayfalarında "X iş günü içinde kargoda · kargo ₺…'den başlar" satırı ve Google için kargo/iade bilgisi.</li><li><b>✏ Üye düzenleme modu:</b> Üyeler → üye detayında ad soyad ve telefonun yanında <b>✏ Düzenle</b> var (giriş e-postası değiştirilemez). Kayıtlı adreslerde her adreste düzenle ✏, sil 🗑 ve ★ varsayılan yap; altta <b>+ Adres ekle</b>. Değişiklik müşterinin hesabında anında görünür; geçmiş siparişlerdeki adresler değişmez.</li><li><b>🧾 Fiş alt notu:</b> "fatura ve irsaliye düzenlenmemektedir; bu fiş bilgi amaçlıdır" olarak güncellendi (fişin irsaliye sanılmaması için).</li><li><b>👤 Üyeye sipariş ekleme:</b> "WhatsApp siparişi ekle" penceresinin en üstünde <b>Üye</b> arama kutusu var (ad, e-posta veya telefon). Üye seçince ad, e-posta, telefon ve kayıtlı varsayılan adres kendiliğinden dolar; sipariş kaydedilince müşterinin hesabında <b>Siparişlerim</b>'de görünür (durum, kargo takibi, havale bilgisi dahil). Yapıştırılan mesajdaki e-posta/telefon bir üyeyle eşleşirse "Bu müşteri üye — Üyeye bağla" önerisi çıkar. Üyeler sayfasında üye detayında <b>+ Sipariş ekle</b> butonu doğrudan o üyeye sipariş açar. Önceden eklenmiş WhatsApp/misafir siparişleri, sipariş detayındaki <b>👤 Üyeye bağla</b> ile sonradan üye hesabına taşınabilir. WhatsApp siparişleri artık müşteri listesinde yanlışlıkla "üye" sayılmıyor.</li></ul>
       <b style="color:var(--accent)">v8.2 · 14 Aralık 2026</b>
       <ul style="margin:6px 0 14px 18px"><li><b>💾 Ürün dijital dosyaları artık gerçek kayıt:</b> Dijital Dosyalar sayfası açılınca her mağaza ürünü için bir dosya kaydı oluşur; Fight Club, Warbanger gibi dosyalarla aynı listede görünür, anasayfa vitrininde de çıkar. <b>Fiyat ürün fiyatının 3 katı</b> ve ürün fiyatı değişince kendiliğinden güncellenir (Düzenle'den elle fiyat girilen dosyaya dokunmaz). Link Düzenle'den önceden girilebilir, girilmezse sipariş onayında sorulur. Silinen ürün dosyası bir daha eklenmez.</li><li><b>📐 Ölçü, dikiş, renk:</b> Tüm dijital dosyalara (Fight Club gibi elle eklenenler dahil, boş olanlara) ölçü, eşleşen ürünün ürünün Boyut alanından (ör. 8x10 cm) yazılır. Üründe nakış dosyası olarak <b>.DST</b> yüklüyse ya da dijital dosyanın indirme linki doğrudan bir .dst dosyasıysa dikiş sayısı ve renk sayısı oradan okunur. Elle girdiğiniz değerlerin üzerine yazılmaz. Bunlar yoksa Düzenle'den elle girebilirsiniz.</li></ul>
       <b style="color:var(--accent)">v8.1 · 13 Aralık 2026</b>
