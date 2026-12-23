@@ -2087,6 +2087,17 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
     <div class="page" id="page-settings">
       <div class="section-hdr"><div class="section-ttl">AYARLAR</div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px">
+        <input type="search" id="setQ" placeholder="🔍 Ayar ara: IBAN, kapıda, çalışma saati…" oninput="setFilter(null,this.value)" style="flex:1 1 240px;background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:10px 12px;font-family:'Barlow',sans-serif;font-size:15px;outline:none">
+        <div id="setTabs" style="display:flex;gap:6px;flex-wrap:wrap">
+          <button type="button" data-t="all" onclick="setFilter('all')" style="border:1px solid var(--accent);background:var(--accent);color:#000;padding:8px 12px;cursor:pointer;font:700 12px 'Barlow',sans-serif">Tümü</button>
+          <button type="button" data-t="site" onclick="setFilter('site')" style="border:1px solid var(--border);background:transparent;color:var(--muted2);padding:8px 12px;cursor:pointer;font:700 12px 'Barlow',sans-serif">🚦 Site</button>
+          <button type="button" data-t="siparis" onclick="setFilter('siparis')" style="border:1px solid var(--border);background:transparent;color:var(--muted2);padding:8px 12px;cursor:pointer;font:700 12px 'Barlow',sans-serif">🛒 Sipariş ve fiyat</button>
+          <button type="button" data-t="wa" onclick="setFilter('wa')" style="border:1px solid var(--border);background:transparent;color:var(--muted2);padding:8px 12px;cursor:pointer;font:700 12px 'Barlow',sans-serif">💬 WhatsApp</button>
+          <button type="button" data-t="hesap" onclick="setFilter('hesap')" style="border:1px solid var(--border);background:transparent;color:var(--muted2);padding:8px 12px;cursor:pointer;font:700 12px 'Barlow',sans-serif">🔐 Hesap</button>
+        </div>
+      </div>
+      <div id="setEmpty" style="display:none;padding:14px;border:1px dashed var(--border);color:var(--muted2);margin-bottom:12px">Bu sayfada bulunamadı. Üstteki büyük arama kutusuna yazın — bütün paneldeki ayarlarda arar (ör. banka bilgileri Ödemeler sayfasında).</div>
       <div class="settings-grid">
         <div class="settings-card" style="grid-column:1/-1;border:1px solid var(--accent);" id="siteStatusCard">
           <h4>🚦 SİTE DURUMU <span id="ssNow" style="margin-left:8px;font-size:12px;"></span></h4>
@@ -6070,11 +6081,90 @@ async function gsRun(q) {
   const row = (oc, html) => `<div onmousedown="event.preventDefault();document.getElementById('gsBox').style.display='none';${oc}" style="display:flex;gap:8px;align-items:center;padding:8px 12px;cursor:pointer;border-bottom:1px solid var(--border);font-size:13px" onmouseover="this.style.background='rgba(200,169,110,.1)'" onmouseout="this.style.background=''">${html}</div>`;
   const head = t => `<div style="padding:6px 12px;font-size:10px;letter-spacing:2px;color:var(--muted2);background:var(--bg3)">${t}</div>`;
   let h = '';
+  const idx = gsIndex(), qn = gsFold(q);
+  const setHits = idx.filter(x => x.t.includes(qn)).concat(idx.filter(x => !x.t.includes(qn) && x.b.includes(qn))).slice(0, 6);
+  if (setHits.length) h += head('AYARLAR VE SAYFALAR') + setHits.map(x => row(`gsGo(${x.i})`, `<span style="font-size:15px">${x.kind === 'page' ? '📄' : '⚙'}</span><span style="flex:1">${pEsc(x.title)}</span><span style="color:var(--muted2);font-size:11px">${pEsc(x.page)}</span>`)).join('');
   if (ords.length) h += head('SİPARİŞLER') + ords.map(o => row(`showOrderDetail('${o.id}')`, `<b style="color:var(--accent);font-family:'Bebas Neue',cursive;font-size:15px;letter-spacing:1px;min-width:80px">${pEsc(o.orderCode || '')}</b><span style="flex:1">${pEsc((o.address && o.address.name) || o.name || o.userName || '—')}</span>${statusBadge(o.status || 'yeni')}`)).join('');
   if (prods.length) h += head('ÜRÜNLER') + prods.map(p => row(`showPage('products');setTimeout(()=>editProd('${p.id}'),200)`, `${p.image ? `<img src="${pEsc(rpIk(p.image, 80))}" alt="" style="width:30px;height:30px;object-fit:cover">` : ''}<span style="flex:1">${pEsc(p.name)}</span><b style="color:var(--accent)">₺${Number(p.price) || 0}</b>`)).join('');
   if (mems.length) h += head('ÜYELER') + mems.map(u => row(`showPage('members');setTimeout(()=>showMemberDetail('${u.id}'),200)`, `👤 <span style="flex:1">${pEsc(u.name || u.displayName || 'Üye')}</span><span style="color:var(--muted2)">${pEsc(u.email || u.phone || '')}</span>`)).join('');
   box.innerHTML = h || '<div style="padding:12px;color:var(--muted2);font-size:13px">Sonuç yok</div>';
   box.style.display = 'block';
+}
+// Türkçe büyük/küçük harf farkı olmadan arama (IBAN = iban = ıban)
+function gsFold(x) { return String(x || '').toLocaleLowerCase('tr').replace(/ı/g, 'i').replace(/\s+/g, ' ').trim(); }
+// Arama dizini: menüdeki sayfalar + bütün ayar kartları (başlık ve içindeki yazılar)
+let _gsIdx = null;
+function gsIndex() {
+  if (_gsIdx) return _gsIdx;
+  const n = gsFold;
+  const out = [];
+  document.querySelectorAll('.sidebar .nav-item[onclick]').forEach(el => {
+    const m = /showPage\('([\w-]+)'\)/.exec(el.getAttribute('onclick') || ''); if (!m) return;
+    const title = el.textContent.replace(/\d+$/, '').trim();
+    out.push({ kind: 'page', title, page: 'Menü', pid: m[1], el: null, t: n(title), b: '' });
+  });
+  document.querySelectorAll('.page').forEach(pg => {
+    const pid = pg.id.replace(/^page-/, '');
+    const nav = [...document.querySelectorAll('.sidebar .nav-item[onclick]')].find(x => (x.getAttribute('onclick') || '').includes("'" + pid + "'"));
+    const pname = nav ? nav.textContent.replace(/\d+$/, '').trim() : pid;
+    const cards = new Set();
+    pg.querySelectorAll('.settings-card, details').forEach(c => cards.add(c));
+    pg.querySelectorAll('h4, .stat-box-hdr').forEach(h => { if (!h.closest('.settings-card, details, .modal-ov')) cards.add(h.parentElement); });
+    cards.forEach(card => {
+      if (card.closest('.modal-ov')) return;
+      const hd = card.querySelector('h4, h3, summary, .card-title, .stat-box-hdr');
+      const title = (hd ? hd.textContent : card.textContent).replace(/\s+/g, ' ').trim().slice(0, 60);
+      if (!title) return;
+      const labels = [...card.querySelectorAll('label, .lbl, small, b, option')].map(x => x.textContent).join(' ');
+      out.push({ kind: 'set', title, page: pname, pid, el: card, t: n(title), b: n(labels + ' ' + card.textContent).slice(0, 2500) });
+    });
+  });
+  // Pencere / sekme içindeki ayarlar (doğrudan açar)
+  [['Kargo firmaları ve fiyatları', 'Kargo', "showPage('cargo');cargoTab('co')", 'kargo firması ücret fiyat hepsijet dhl aras ptt yurtiçi sürat takip linki ücretsiz kargo limiti'],
+   ['Basit Kargo: taslak aç / durumları güncelle', 'Kargo', "showPage('cargo');cargoTab('ship');setTimeout(()=>document.getElementById('bkSyncBtn')?.scrollIntoView({block:'center'}),150)", 'basit kargo barkod taslak senkron teslim'],
+   ['Otomatik e-postalar (yorum isteği, gecikme, hatırlatma)', 'Kargo', "showPage('cargo');cargoTab('ship');setTimeout(()=>{const d=document.querySelector('#page-cargo details');if(d){d.open=true;d.scrollIntoView({block:'start'})}},200)", 'e-posta mail yorum isteği google gecikme hatırlatma aftercare'],
+   ['Fiş ayarları (10×10 / 50×40, otomatik yazdır)', 'Siparişler', "showPage('orders');setTimeout(slipSettings,150)", 'fiş etiket yazıcı yazdır 10x10 50x40 alt not teşekkür'],
+   ['WhatsApp siparişi ekle', 'Siparişler', "waOrderOpen()", 'whatsapp sipariş ekle elle sipariş'],
+   ['IBAN gönder (sipariş detayı → İşlemler)', 'Siparişler', "showPage('orders')", 'iban havale eft gönder banka']
+  ].forEach(([title, page, act, kw]) => out.push({ kind: 'set', title, page, act, el: null, t: n(title), b: n(kw) }));
+  out.forEach((x, i) => { x.i = i; });
+  return (_gsIdx = out);
+}
+function gsGo(i) {
+  const x = (_gsIdx || [])[i]; if (!x) return;
+  const inp = document.getElementById('gsInput'); if (inp) { inp.value = ''; inp.blur(); }
+  const bx = document.getElementById('gsBox'); if (bx) bx.style.display = 'none';
+  if (x.pid === 'settings') setTimeout(() => setFilter('all', ''), 0);
+  if (x.act) { try { new Function(x.act)(); } catch (e) {} return; }
+  showPage(x.pid);
+  if (x.el) setTimeout(() => {
+    x.el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const o = x.el.style.outline, sh = x.el.style.boxShadow;
+    x.el.style.outline = '2px solid var(--accent)'; x.el.style.boxShadow = '0 0 0 6px rgba(200,169,110,.18)';
+    setTimeout(() => { x.el.style.outline = o; x.el.style.boxShadow = sh; }, 2600);
+  }, 120);
+}
+// Ayarlar sayfası: üstte arama + sekmeler (kartları süzer)
+const SET_TABS = [['all', 'Tümü'], ['site', '🚦 Site'], ['siparis', '🛒 Sipariş ve fiyat'], ['wa', '💬 WhatsApp'], ['hesap', '🔐 Hesap']];
+function setTabOf(card) {
+  const t = (card.querySelector('h4') || card).textContent.toLocaleLowerCase('tr');
+  if (/site durumu|site bilgi|çalışma saat|geri sayım|firebase/.test(t)) return 'site';
+  if (/hazır cevap|whatsapp/.test(t)) return 'wa';
+  if (/şifre/.test(t)) return 'hesap';
+  return 'siparis';
+}
+let _setTab = 'all';
+function setFilter(tab, q) {
+  if (tab != null) _setTab = tab;
+  const page = document.getElementById('page-settings'); if (!page) return;
+  q = gsFold(q == null ? (document.getElementById('setQ') || {}).value || '' : q);
+  let shown = 0;
+  page.querySelectorAll('.settings-card').forEach(c => {
+    const ok = (_setTab === 'all' || setTabOf(c) === _setTab) && (!q || gsFold(c.textContent).includes(q));
+    c.style.display = ok ? '' : 'none'; if (ok) shown++;
+  });
+  page.querySelectorAll('#setTabs button').forEach(b => { const on = b.dataset.t === _setTab; b.style.background = on ? 'var(--accent)' : 'transparent'; b.style.color = on ? '#000' : 'var(--muted2)'; b.style.borderColor = on ? 'var(--accent)' : 'var(--border)'; });
+  const e = document.getElementById('setEmpty'); if (e) e.style.display = shown ? 'none' : '';
 }
 document.addEventListener('keydown', e => {
   if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '')) { const i = document.getElementById('gsInput'); if (i) { e.preventDefault(); i.focus(); } }
@@ -9322,7 +9412,7 @@ function saveMarquee() {
     <div class="modal-hdr"><h3>&#10024; SÜRÜM NOTLARI</h3><button class="modal-x" onclick="closeModal('changelogModal')">&times;</button></div>
     <div class="modal-body" style="max-height:70vh;overflow:auto;font-size:13px;line-height:1.6;">
       <b style="color:var(--accent)">v8.3 · 21 Aralık 2026</b>
-      <ul style="margin:6px 0 14px 18px"><li><b>✅ Bugün yapılacaklar:</b> Dashboard'un en üstünde: WhatsApp onay bekleyen, yeni, havale bekleyen, özel ödeme, tasarım onayı, kargoya verilecek, kargo sorunu. Başlığa tıklayınca siparişler açılır, siparişe tıklayınca detay; yanında 💬 🏦 📦 butonları.</li><li><b>🔍 Üst arama:</b> Her sayfada en üstte. Sipariş kodu, müşteri adı, telefon, e-posta, ürün veya üye yazın; tıklayınca açılır. Klavyede "/" tuşu arama kutusuna götürür.</li><li><b>📱 Telefonda alt menü:</b> Panel · Siparişler · 📲 WhatsApp siparişi ekle (ortada yeşil) · Kargo · Ürünler · Menü (Üretim panosu Menü'de). Arama kutusu telefonda üst çubuğun altında tam genişlik.</li><li><b>⚡ Sipariş satırında hızlı butonlar:</b> 💬 WhatsApp'tan yaz · 🏦 IBAN gönder (ödeme bekleyenlerde) · 📦 kargo bilgisi gir / 🚚 takip.</li><li><b>📲 WhatsApp sipariş penceresi geliştirildi:</b> 🔍 resimli ürün arama (ad yazınca çıkar) · arka yüzey seçince fiyat farkı otomatik eklenir · <b>kupon kodu</b> girip Uygula (yüzde / tutar / ücretsiz kargo otomatik hesaplanır, kullanım sayısı artar) · ücretsiz kargo limiti aşılınca kargo ₺0, kalan tutar gösterilir · kapıda ödeme seçilince hizmet bedeli otomatik eklenir · telefon yazınca <b>müşterinin önceki siparişleri</b> ve "Son adresi doldur" · yazdıklarınız <b>taslak</b> olarak saklanır (pencere kapansa da geri yüklenir) · kaydedince IBAN gönder / Fiş / Detay butonları.</li><li><b>🏦 IBAN'ı WhatsApp'tan gönder:</b> Sipariş detayı → ⚡ İşlemler'de yeşil buton. Müşterinin WhatsApp sohbeti; banka, alıcı adı, IBAN, tutar, açıklamaya yazılacak hazır ifade ("… nolu sipariş bedeli"), aynı isimli hesaptan ödeme kuralı ve dekont isteği yazılı mesajla açılır — sadece gönder'e basın.</li><li><b>🧵 WhatsApp özel sipariş formu:</b> retropatch.com.tr/ozel.html — üyeliksiz, telefondan 1 dakikada dolan form (ad, telefon, adres, ürün/ölçü/adet/arka, 4 görsele kadar). Gönderilince Özel siparişler'e yeşil "WHATSAPP FORMU" etiketiyle, görselleriyle düşer, size e-posta gelir; müşteriye sipariş numarası gösterilir (IBAN gösterilmez). Hazır cevaplara <b>"Özel sipariş formu"</b> (link) ve <b>"IBAN"</b> (banka bilgileri ayarlardan otomatik) eklendi.</li><li><b>📲 WhatsApp siparişi siteye düşer:</b> Katalog modunda müşteri sepette "WhatsApp'tan sipariş ver"e basınca sipariş Siparişler'e yeşil <b>"WHATSAPP · ONAY BEKLİYOR"</b> etiketiyle kaydedilir, sipariş kodu WhatsApp mesajına eklenir, size e-posta gelir. Müşteriyle anlaşınca detaydaki <b>✅ Onayla / düzenle</b> ile kargo, ödeme ve indirimi girip kaydedin; vazgeçerse <b>Sil</b>. 3 gün onaylanmayan otomatik iptal olur. Onaylanana kadar cirolara sayılmaz, Basit Kargo taslağı açılmaz.</li><li><b>🖼 İnfografik slayt:</b> Slayt düzenlemede "Görselin tamamı görünsün" seçeneği: görsel kırpılmadan sığar, arkası bulanık dolar, yazılar gizlenir. "Sipariş Sürecimiz" slaytına bu ayar ve telefon için dikey (2 sütun adımlı) görsel eklendi.</li><li><b>📑 Sipariş detayı sekmeli:</b> Detay penceresi artık üstte yan yana menü: Özet · Ürün · Müşteri · Tasarım · Ödeme · Kargo · İşlemler. Boş sekmeler gizlenir; işlem yapınca aynı sekmede kalır. Fiş/üretim kağıdı/WhatsApp-Mail İşlemler'de, DHL kopyala ve Basit Kargo Kargo'da.</li><li><b>📲 Kargo WhatsApp mesajı</b> artık siparişin gerçek kargo firmasını ve takip linkini yazar (önce hep DHL yazıyordu).</li><li><b>📧 Ticari ileti onayı:</b> Üye olurken "Üyelik Sözleşmesi" onayı zorunlu, kampanya e-postası onayı isteğe bağlı (işaretsiz). Sepet hatırlatma ve tekrar-sipariş kuponu e-postaları artık yalnızca onay veren üyelere gider; e-postalarda "almak istemiyorum" bağlantısı var. Hesabım'da sepet hatırlatması varsayılan kapalı.</li><li><b>📄 Yasal sayfa:</b> Üyelik Sözleşmesi ve Ticari İleti Onay Metni sekmeleri eklendi. <b>🏠 Hakkımızda</b> sayfası eklendi (anasayfa alt kısmında link). Ürün sayfalarında "X iş günü içinde kargoda · kargo ₺…'den başlar" satırı ve Google için kargo/iade bilgisi.</li><li><b>✏ Üye düzenleme modu:</b> Üyeler → üye detayında ad soyad ve telefonun yanında <b>✏ Düzenle</b> var (giriş e-postası değiştirilemez). Kayıtlı adreslerde her adreste düzenle ✏, sil 🗑 ve ★ varsayılan yap; altta <b>+ Adres ekle</b>. Değişiklik müşterinin hesabında anında görünür; geçmiş siparişlerdeki adresler değişmez.</li><li><b>🧾 Fiş alt notu:</b> "fatura ve irsaliye düzenlenmemektedir; bu fiş bilgi amaçlıdır" olarak güncellendi (fişin irsaliye sanılmaması için).</li><li><b>👤 Üyeye sipariş ekleme:</b> "WhatsApp siparişi ekle" penceresinin en üstünde <b>Üye</b> arama kutusu var (ad, e-posta veya telefon). Üye seçince ad, e-posta, telefon ve kayıtlı varsayılan adres kendiliğinden dolar; sipariş kaydedilince müşterinin hesabında <b>Siparişlerim</b>'de görünür (durum, kargo takibi, havale bilgisi dahil). Yapıştırılan mesajdaki e-posta/telefon bir üyeyle eşleşirse "Bu müşteri üye — Üyeye bağla" önerisi çıkar. Üyeler sayfasında üye detayında <b>+ Sipariş ekle</b> butonu doğrudan o üyeye sipariş açar. Önceden eklenmiş WhatsApp/misafir siparişleri, sipariş detayındaki <b>👤 Üyeye bağla</b> ile sonradan üye hesabına taşınabilir. WhatsApp siparişleri artık müşteri listesinde yanlışlıkla "üye" sayılmıyor.</li></ul>
+      <ul style="margin:6px 0 14px 18px"><li><b>✅ Bugün yapılacaklar:</b> Dashboard'un en üstünde: WhatsApp onay bekleyen, yeni, havale bekleyen, özel ödeme, tasarım onayı, kargoya verilecek, kargo sorunu. Başlığa tıklayınca siparişler açılır, siparişe tıklayınca detay; yanında 💬 🏦 📦 butonları.</li><li><b>🔍 Üst arama:</b> Her sayfada en üstte. Sipariş kodu, müşteri adı, telefon, e-posta, ürün, üye — <b>ve bütün ayarlar/sayfalar</b> (ör. "IBAN", "kapıda", "hazır cevap", "kargo firması"): tıklayınca o sayfaya gidip ayarı parlatarak gösterir. Ayarlar sayfasında ayrıca kendi arama kutusu ve sekmeler (Site · Sipariş ve fiyat · WhatsApp · Hesap). Klavyede "/" tuşu arama kutusuna götürür.</li><li><b>📱 Telefonda alt menü:</b> Panel · Siparişler · 📲 WhatsApp siparişi ekle (ortada yeşil) · Kargo · Ürünler · Menü (Üretim panosu Menü'de). Arama kutusu telefonda üst çubuğun altında tam genişlik.</li><li><b>⚡ Sipariş satırında hızlı butonlar:</b> 💬 WhatsApp'tan yaz · 🏦 IBAN gönder (ödeme bekleyenlerde) · 📦 kargo bilgisi gir / 🚚 takip.</li><li><b>📲 WhatsApp sipariş penceresi geliştirildi:</b> 🔍 resimli ürün arama (ad yazınca çıkar) · arka yüzey seçince fiyat farkı otomatik eklenir · <b>kupon kodu</b> girip Uygula (yüzde / tutar / ücretsiz kargo otomatik hesaplanır, kullanım sayısı artar) · ücretsiz kargo limiti aşılınca kargo ₺0, kalan tutar gösterilir · kapıda ödeme seçilince hizmet bedeli otomatik eklenir · telefon yazınca <b>müşterinin önceki siparişleri</b> ve "Son adresi doldur" · yazdıklarınız <b>taslak</b> olarak saklanır (pencere kapansa da geri yüklenir) · kaydedince IBAN gönder / Fiş / Detay butonları.</li><li><b>🏦 IBAN'ı WhatsApp'tan gönder:</b> Sipariş detayı → ⚡ İşlemler'de yeşil buton. Müşterinin WhatsApp sohbeti; banka, alıcı adı, IBAN, tutar, açıklamaya yazılacak hazır ifade ("… nolu sipariş bedeli"), aynı isimli hesaptan ödeme kuralı ve dekont isteği yazılı mesajla açılır — sadece gönder'e basın.</li><li><b>🧵 WhatsApp özel sipariş formu:</b> retropatch.com.tr/ozel.html — üyeliksiz, telefondan 1 dakikada dolan form (ad, telefon, adres, ürün/ölçü/adet/arka, 4 görsele kadar). Gönderilince Özel siparişler'e yeşil "WHATSAPP FORMU" etiketiyle, görselleriyle düşer, size e-posta gelir; müşteriye sipariş numarası gösterilir (IBAN gösterilmez). Hazır cevaplara <b>"Özel sipariş formu"</b> (link) ve <b>"IBAN"</b> (banka bilgileri ayarlardan otomatik) eklendi.</li><li><b>📲 WhatsApp siparişi siteye düşer:</b> Katalog modunda müşteri sepette "WhatsApp'tan sipariş ver"e basınca sipariş Siparişler'e yeşil <b>"WHATSAPP · ONAY BEKLİYOR"</b> etiketiyle kaydedilir, sipariş kodu WhatsApp mesajına eklenir, size e-posta gelir. Müşteriyle anlaşınca detaydaki <b>✅ Onayla / düzenle</b> ile kargo, ödeme ve indirimi girip kaydedin; vazgeçerse <b>Sil</b>. 3 gün onaylanmayan otomatik iptal olur. Onaylanana kadar cirolara sayılmaz, Basit Kargo taslağı açılmaz.</li><li><b>🖼 İnfografik slayt:</b> Slayt düzenlemede "Görselin tamamı görünsün" seçeneği: görsel kırpılmadan sığar, arkası bulanık dolar, yazılar gizlenir. "Sipariş Sürecimiz" slaytına bu ayar ve telefon için dikey (2 sütun adımlı) görsel eklendi.</li><li><b>📑 Sipariş detayı sekmeli:</b> Detay penceresi artık üstte yan yana menü: Özet · Ürün · Müşteri · Tasarım · Ödeme · Kargo · İşlemler. Boş sekmeler gizlenir; işlem yapınca aynı sekmede kalır. Fiş/üretim kağıdı/WhatsApp-Mail İşlemler'de, DHL kopyala ve Basit Kargo Kargo'da.</li><li><b>📲 Kargo WhatsApp mesajı</b> artık siparişin gerçek kargo firmasını ve takip linkini yazar (önce hep DHL yazıyordu).</li><li><b>📧 Ticari ileti onayı:</b> Üye olurken "Üyelik Sözleşmesi" onayı zorunlu, kampanya e-postası onayı isteğe bağlı (işaretsiz). Sepet hatırlatma ve tekrar-sipariş kuponu e-postaları artık yalnızca onay veren üyelere gider; e-postalarda "almak istemiyorum" bağlantısı var. Hesabım'da sepet hatırlatması varsayılan kapalı.</li><li><b>📄 Yasal sayfa:</b> Üyelik Sözleşmesi ve Ticari İleti Onay Metni sekmeleri eklendi. <b>🏠 Hakkımızda</b> sayfası eklendi (anasayfa alt kısmında link). Ürün sayfalarında "X iş günü içinde kargoda · kargo ₺…'den başlar" satırı ve Google için kargo/iade bilgisi.</li><li><b>✏ Üye düzenleme modu:</b> Üyeler → üye detayında ad soyad ve telefonun yanında <b>✏ Düzenle</b> var (giriş e-postası değiştirilemez). Kayıtlı adreslerde her adreste düzenle ✏, sil 🗑 ve ★ varsayılan yap; altta <b>+ Adres ekle</b>. Değişiklik müşterinin hesabında anında görünür; geçmiş siparişlerdeki adresler değişmez.</li><li><b>🧾 Fiş alt notu:</b> "fatura ve irsaliye düzenlenmemektedir; bu fiş bilgi amaçlıdır" olarak güncellendi (fişin irsaliye sanılmaması için).</li><li><b>👤 Üyeye sipariş ekleme:</b> "WhatsApp siparişi ekle" penceresinin en üstünde <b>Üye</b> arama kutusu var (ad, e-posta veya telefon). Üye seçince ad, e-posta, telefon ve kayıtlı varsayılan adres kendiliğinden dolar; sipariş kaydedilince müşterinin hesabında <b>Siparişlerim</b>'de görünür (durum, kargo takibi, havale bilgisi dahil). Yapıştırılan mesajdaki e-posta/telefon bir üyeyle eşleşirse "Bu müşteri üye — Üyeye bağla" önerisi çıkar. Üyeler sayfasında üye detayında <b>+ Sipariş ekle</b> butonu doğrudan o üyeye sipariş açar. Önceden eklenmiş WhatsApp/misafir siparişleri, sipariş detayındaki <b>👤 Üyeye bağla</b> ile sonradan üye hesabına taşınabilir. WhatsApp siparişleri artık müşteri listesinde yanlışlıkla "üye" sayılmıyor.</li></ul>
       <b style="color:var(--accent)">v8.2 · 14 Aralık 2026</b>
       <ul style="margin:6px 0 14px 18px"><li><b>💾 Ürün dijital dosyaları artık gerçek kayıt:</b> Dijital Dosyalar sayfası açılınca her mağaza ürünü için bir dosya kaydı oluşur; Fight Club, Warbanger gibi dosyalarla aynı listede görünür, anasayfa vitrininde de çıkar. <b>Fiyat ürün fiyatının 3 katı</b> ve ürün fiyatı değişince kendiliğinden güncellenir (Düzenle'den elle fiyat girilen dosyaya dokunmaz). Link Düzenle'den önceden girilebilir, girilmezse sipariş onayında sorulur. Silinen ürün dosyası bir daha eklenmez.</li><li><b>📐 Ölçü, dikiş, renk:</b> Tüm dijital dosyalara (Fight Club gibi elle eklenenler dahil, boş olanlara) ölçü, eşleşen ürünün ürünün Boyut alanından (ör. 8x10 cm) yazılır. Üründe nakış dosyası olarak <b>.DST</b> yüklüyse ya da dijital dosyanın indirme linki doğrudan bir .dst dosyasıysa dikiş sayısı ve renk sayısı oradan okunur. Elle girdiğiniz değerlerin üzerine yazılmaz. Bunlar yoksa Düzenle'den elle girebilirsiniz.</li></ul>
       <b style="color:var(--accent)">v8.1 · 13 Aralık 2026</b>
