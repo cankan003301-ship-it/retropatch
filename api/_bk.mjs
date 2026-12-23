@@ -18,9 +18,9 @@ const CARRIER = { MNG: ['mng', 'DHL eCommerce'], PTT: ['ptt', 'PTT Kargo'], YURT
   HEPSIJET: ['hepsijet', 'HepsiJET'], KOLAYGELSIN: ['kolaygelsin', 'Kolay Gelsin'], BIRGUNDEKARGO: ['birgundekargo', 'Bir Günde Kargo'] };
 export const TRACK_URL = { mng: 'https://kargotakip.dhlecommerce.com.tr?takipNo={kod}', ptt: 'https://gonderitakip.ptt.gov.tr/Track/Verify?q={kod}', yurtici: 'https://www.yurticikargo.com/tr/online-islemler/gonderi-sorgula?code={kod}',
   aras: 'https://kargotakip.araskargo.com.tr/mainpage.aspx?code={kod}', surat: 'https://www.suratkargo.com.tr/KargoTakip/?kargotakipno={kod}', hepsijet: 'https://www.hepsijet.com/gonderi-takibi/{kod}' };
-const MAP = { SHIPPED: 'Kargoya Verildi', OUT_FOR_DELIVERY: 'Dağıtımda', DELIVERED: 'Teslim Edildi' };
+const MAP = { SHIPPED: 'Kargoya Verildi', OUT_FOR_DELIVERY: 'Dağıtımda', DELIVERED: 'Teslim Edildi', COMPLETED: 'Teslim Edildi' };   // Basit Kargo teslim edileni COMPLETED olarak da döndürüyor
 const ALERT = ['NEEDS_SUPPORT', 'DELAYED', 'RETURNING', 'RETURNED', 'LOST'];
-const TR = { NEW: 'Oluşturuldu', READY_TO_SHIP: 'Kargoya hazır', SHIPPED: 'Kargoya verildi', OUT_FOR_DELIVERY: 'Dağıtımda', DELIVERED: 'Teslim edildi', NEEDS_SUPPORT: 'Destek gerekiyor', DELAYED: 'Gecikti', RETURNING: 'İade yolunda', RETURNED: 'İade edildi', LOST: 'Kayıp' };
+const TR = { NEW: 'Oluşturuldu', READY_TO_SHIP: 'Kargoya hazır', SHIPPED: 'Kargoya verildi', OUT_FOR_DELIVERY: 'Dağıtımda', DELIVERED: 'Teslim edildi', COMPLETED: 'Teslim edildi', NEEDS_SUPPORT: 'Destek gerekiyor', DELAYED: 'Gecikti', RETURNING: 'İade yolunda', RETURNED: 'İade edildi', LOST: 'Kayıp' };
 const RANK = { 'Hazırlanıyor': 0, 'Kargoya Verildi': 1, 'Dağıtımda': 2, 'Teslim Edildi': 3 };
 
 async function bk(path, method = 'GET', body, extraHeaders) {
