@@ -35,7 +35,16 @@ export function img(url, w) {
 let cache = { at: 0, list: null };
 export async function allProducts() {
   if (cache.list && Date.now() - cache.at < 5 * 60 * 1000) return cache.list;
-  const snap = await fb().db.collection('products').get();
+  // Firestore anlık hata verirse: bir kez daha dene, yine olmazsa eldeki eski listeyi ver (Google 5xx görmesin)
+  let snap;
+  for (let i = 0; i < 2; i++) {
+    try { snap = await fb().db.collection('products').get(); break; }
+    catch (e) {
+      console.error('[seo] products', i, e.message);
+      if (i === 1) { if (cache.list) return cache.list; throw e; }
+      await new Promise(r => setTimeout(r, 400));
+    }
+  }
   const list = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(p => p.name);
   cache = { at: Date.now(), list };
   return list;
