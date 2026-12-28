@@ -1463,39 +1463,66 @@ function acceptLegal() {
 
 // ── Katalog modu (Admin → Ayarlar → Site Durumu): sepet bir sipariş listesi olur, sipariş WhatsApp mesajıyla verilir ──
 const RP_WA = '905375295290';
-function rpCatalogOrder() {
+function rpCatalogMsg(code) {
   const v = id => { const e = document.getElementById(id); return e ? String(e.value || '').trim() : ''; };
   const tl = n => { const x = Math.round(Number(n) * 100) / 100; return '₺' + x.toLocaleString('tr-TR', { minimumFractionDigits: x % 1 ? 2 : 0, maximumFractionDigits: 2 }); };
-  let sum = 0;
-  const lines = cart.map((i, k) => {
+  const list = window._rpLastCart || cart; let sum = 0;
+  const lines = list.map((i, k) => {
     const q = Number(i.qty) || 1, pr = Number(i.price) || 0; sum += q * pr;
     const ex = [i.size, i.back && i.back !== 'Düz' ? i.back : ''].filter(Boolean).join(', ');
-    return `${k + 1}) ${i.name}${ex ? ' (' + ex + ')' : ''} × ${q} = ${tl(q * pr)}` + (i.id && /^[A-Za-z0-9]{6,40}$/.test(i.id) ? `\n   retropatch.com.tr/urun/u-${i.id}` : '');
+    return `${k + 1}) ${i.name}${ex ? ' (' + ex + ')' : ''} × ${q} = ${tl(q * pr)}`;
   });
-  const who = [v('adName') && 'Ad Soyad: ' + v('adName'), v('adPhone') && 'Telefon: ' + v('adPhone'),
-    (v('adAddress') || v('adDistrict') || v('adCity')) && 'Adres: ' + [v('adAddress'), v('adDistrict'), v('adCity')].filter(Boolean).join(', ')].filter(Boolean);
-  let codes = [];   // kupon (elle yazılan / QR linkinden gelen) ve davet kodu mesaja eklenir; indirimi siz uygularsınız
+  return 'Merhaba, RetroPatch sitesinden sipariş verdim.' + (code ? '\nSipariş no: ' + code : '') + '\n\n' + lines.join('\n') + '\n\nAra toplam: ' + tl(sum) + ' (kargo hariç)' +
+    (v('adName') ? '\n\nAd Soyad: ' + v('adName') : '') + '\n\nÖdeme ve kargo için bilgi alabilir miyim?';
+}
+function rpCatalogCodes() {
+  const v = id => { const e = document.getElementById(id); return e ? String(e.value || '').trim() : ''; };
+  const codes = [];
   try { [v('couponInput'), appliedCoupon, localStorage.getItem('rp_kupon'), localStorage.getItem('rp_ref')].forEach(c => { c = String(c || '').trim().toUpperCase(); if (c && !codes.includes(c)) codes.push(c); }); } catch (e) {}
-  const mk = code => 'Merhaba, RetroPatch sitesinden şu ürünleri sipariş etmek istiyorum:' + (code ? '\nSipariş no: ' + code : '') + '\n\n' + lines.join('\n') +
-    '\n\nAra toplam: ' + tl(sum) + ' (kargo hariç)' + (codes.length ? '\nKupon / davet kodum: ' + codes.join(', ') : '') + (who.length ? '\n\n' + who.join('\n') : '') + '\n\nÖdeme ve kargo için bilgi alabilir miyim?';
-  try { navigator.sendBeacon('/api/track?wa=cart'); } catch (e) {}
+  return codes;
+}
+// Katalog modu: "SİPARİŞİ GÖNDER" — sipariş WhatsApp'a bağlı kalmadan doğrudan siteye düşer; WhatsApp'tan yazmak isteğe bağlı
+async function rpCatalogOrder() {
+  const v = id => { const e = document.getElementById(id); return e ? String(e.value || '').trim() : ''; };
+  const sec = () => document.getElementById('addrSection').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  const name = v('adName'), phone = v('adPhone');
+  if (name.length < 3) { toast('Ad soyad yazın.', true); sec(); return; }
+  if (phone.replace(/\D/g, '').length < 10) { toast('Telefon numaranızı yazın (WhatsApp\'tan size bu numaradan yazacağız).', true); sec(); return; }
+  let ae = ''; try { ae = adrSep ? adrSep.validate() : ''; } catch (e) {}
+  if (ae) { toast(ae, true); sec(); return; }
+  if (!v('adAddress') || !v('adDistrict') || !v('adCity')) { toast('Teslimat adresini eksiksiz doldurun.', true); sec(); return; }
   if (window._rpWaBusy) return; window._rpWaBusy = true;
-  // Sipariş siteye "onay bekliyor" olarak kaydedilir, kodu mesaja eklenir (kayıt olmazsa mesaj yine kodsuz gider)
-  const w = window.open('', '_blank');
-  try { if (w) w.document.write('<p style="font-family:sans-serif;padding:24px">WhatsApp açılıyor…</p>'); } catch (e) {}
-  const go = code => {
-    window._rpWaBusy = false;
-    const url = 'https://wa.me/' + RP_WA + '?text=' + encodeURIComponent(mk(code));
-    if (w && !w.closed) { try { w.location.href = url; return; } catch (e) {} }
-    location.href = url;
-  };
+  const btn = document.getElementById('checkoutBtn'), txt = btn ? btn.textContent : '';
+  if (btn) { btn.textContent = 'GÖNDERİLİYOR...'; btn.disabled = true; }
+  try { navigator.sendBeacon('/api/track?wa=cart'); } catch (e) {}
   const body = { items: cart.map(i => ({ id: i.id, qty: Number(i.qty) || 1, price: Number(i.price) || 0, size: i.size || '', back: i.back && i.back !== 'Düz' ? i.back : '' })),
-    name: v('adName'), phone: v('adPhone'), address: v('adAddress'), district: v('adDistrict'), city: v('adCity'), codes };
-  const tok = (typeof currentUser !== 'undefined' && currentUser && currentUser.getIdToken) ? currentUser.getIdToken().catch(() => '') : Promise.resolve('');
-  let done = false; const timer = setTimeout(() => { if (!done) { done = true; go(''); } }, 6000);
-  tok.then(t => fetch('/api/track?waorder=1', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(t ? { Authorization: 'Bearer ' + t } : {}) }, body: JSON.stringify(body) }))
-    .then(r => r.ok ? r.json() : {}).catch(() => ({}))
-    .then(d => { if (done) return; done = true; clearTimeout(timer); go(d && d.orderCode || ''); });
+    name, phone, address: v('adAddress'), district: v('adDistrict'), city: v('adCity'), codes: rpCatalogCodes(), form: 1 };
+  let d = {};
+  try {
+    const t = (typeof currentUser !== 'undefined' && currentUser && currentUser.getIdToken) ? await currentUser.getIdToken().catch(() => '') : '';
+    const r = await fetch('/api/track?waorder=1', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(t ? { Authorization: 'Bearer ' + t } : {}) }, body: JSON.stringify(body) });
+    d = await r.json().catch(() => ({})); if (!r.ok) d = { error: d.error || 'Gönderilemedi' };
+  } catch (e) { d = { error: 'Bağlantı hatası' }; }
+  window._rpWaBusy = false;
+  if (!d.orderCode) {
+    if (btn) { btn.textContent = txt; btn.disabled = false; }
+    toast((d.error || 'Sipariş gönderilemedi') + '. Lütfen tekrar deneyin ya da WhatsApp\'tan yazın.', true);
+    return;
+  }
+  window._rpLastCart = cart.slice();
+  localStorage.removeItem('retropatch_cart'); cart = []; if (window.rpCartSync) window.rpCartSync();
+  document.getElementById('cartWrap').style.display = 'none';
+  document.getElementById('successWrap').style.display = 'block';
+  if (btn) btn.style.display = 'none';
+  document.getElementById('successCode').textContent = d.orderCode;
+  document.getElementById('successSub').textContent = 'Siparişiniz bize ulaştı. En kısa sürede WhatsApp\'tan size yazıp ödeme ve kargoyu birlikte netleştireceğiz.';
+  const tb = document.getElementById('trackOrderBtn'); if (tb) { tb.href = 'takip.html?code=' + d.orderCode; tb.style.display = 'inline-block'; }
+  let wa = document.getElementById('rpWaAlso');
+  if (!wa) { wa = document.createElement('a'); wa.id = 'rpWaAlso'; wa.target = '_blank'; wa.rel = 'noopener';
+    wa.style.cssText = 'background:#25D366;color:#fff;padding:13px 32px;font-family:\'Bebas Neue\',cursive;font-size:17px;letter-spacing:2px;text-decoration:none;display:inline-block;margin:8px 4px 0;';
+    wa.textContent = "WHATSAPP'TAN DA YAZ"; tb ? tb.insertAdjacentElement('beforebegin', wa) : document.getElementById('successWrap').appendChild(wa); }
+  wa.href = 'https://wa.me/' + RP_WA + '?text=' + encodeURIComponent(rpCatalogMsg(d.orderCode));
+  window.scrollTo(0, 0);
 }
 // Katalog modu: mesai dışındaysa "mesajınıza ... dönüyoruz" notu (Admin → Ayarlar → Çalışma saatleri)
 function rpCatHours() {
@@ -1525,16 +1552,16 @@ function rpCatalogUi(st) {
     const row = id => { const e = document.getElementById(id); return e ? e.closest('.summary-row') : null; };
     [['sumCargo', 'rpSumCargo'], ['sumDiscount', 'rpSumDisc'], ['sumTotal', 'rpSumTotal']].forEach(([a, z]) => { const r = row(a); if (r) r.id = z; });
     rpCatHours();
-    if (b) { const n = document.createElement('div'); n.id = 'rpCatNote'; n.style.cssText = 'margin-top:10px;font-size:12px;color:var(--muted);line-height:1.6;text-align:center'; n.textContent = 'Siparişiniz WhatsApp yazışmamızda onaylanır; ödeme ve kargo bilgisi orada paylaşılır. Bu sayfa yalnızca listenizi hazırlar.'; b.insertAdjacentElement('afterend', n); }
+    if (b) { const n = document.createElement('div'); n.id = 'rpCatNote'; n.style.cssText = 'margin-top:10px;font-size:12px;color:var(--muted);line-height:1.6;text-align:center'; n.textContent = 'Siparişiniz bize iletilir; ödeme ve kargo için size WhatsApp\'tan yazarız. Ödemeyi şimdi yapmanız gerekmez.'; b.insertAdjacentElement('afterend', n); }
   }
   const T = (sel, on1, off1) => { const e = document.querySelector(sel); if (!e) return; if (!e.dataset.rpOrig) e.dataset.rpOrig = e.innerHTML; e.innerHTML = on ? on1 : e.dataset.rpOrig; };
   T('#cartWrap .page-title', '<svg class=ic data-n=cart><use href=#i-cart></use></svg> SİPARİŞ LİSTEM');
-  T('#addrSection .address-title', '<svg class=ic data-n=box><use href=#i-box></use></svg> TESLİMAT BİLGİSİ <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--muted)">(isteğe bağlı, mesaja eklenir)</span>');
+  T('#addrSection .address-title', '<svg class=ic data-n=box><use href=#i-box></use></svg> TESLİMAT BİLGİSİ');
   const ci = document.getElementById('couponInput');
-  if (ci) { if (!ci.dataset.rpPh) ci.dataset.rpPh = ci.placeholder; ci.placeholder = on ? 'Kupon / davet kodunuz (varsa, mesaja eklenir)' : ci.dataset.rpPh; }
+  if (ci) { if (!ci.dataset.rpPh) ci.dataset.rpPh = ci.placeholder; ci.placeholder = on ? 'Kupon / davet kodunuz (varsa)' : ci.dataset.rpPh; }
   if (!b) return;
-  if (on) { b.textContent = "WHATSAPP'TAN SİPARİŞ VER"; b.style.background = '#25D366'; b.style.color = '#fff'; }
-  else if (b.textContent.indexOf('WHATSAPP') === 0) { b.textContent = 'SİPARİŞİ TAMAMLA'; b.style.background = ''; b.style.color = ''; }
+  if (on) { b.textContent = 'SİPARİŞİ GÖNDER'; b.style.background = '#25D366'; b.style.color = '#fff'; b.dataset.rpCat = '1'; }
+  else if (b.dataset.rpCat) { delete b.dataset.rpCat; b.textContent = 'SİPARİŞİ TAMAMLA'; b.style.background = ''; b.style.color = ''; }
 }
 document.addEventListener('rp-site', e => rpCatalogUi(e.detail));
 async function doCheckout() {

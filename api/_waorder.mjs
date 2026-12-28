@@ -54,7 +54,7 @@ export async function waOrderApi(req, res) {
 
     const sub = Math.round(items.reduce((t, i) => t + i.price * i.qty, 0) * 100) / 100;
     const codes = (Array.isArray(b.codes) ? b.codes : []).map(c => str(c, 30).toUpperCase()).filter(Boolean).slice(0, 3);
-    const name = str(b.name, 80), phone = str(b.phone, 25);
+    const name = str(b.name, 80), phone = str(b.phone, 25), viaForm = !!b.form;
     const ref = db.collection('orders').doc(), orderCode = 'RP-' + ref.id.slice(-6).toUpperCase();
     const order = {
       userId: uid || 'whatsapp', userName: name || 'WhatsApp müşterisi', userEmail: email,
@@ -65,15 +65,15 @@ export async function waOrderApi(req, res) {
       subtotal: sub, cargoPrice: 0, discount: 0, total: sub,
       coupon: codes.join(', '),
       status: 'yeni', orderSource: 'whatsapp', waPending: true, waFromSite: true, orderCode,
-      adminNote: 'Siteden WhatsApp siparişi — onay bekliyor' + (codes.length ? ' · Kod: ' + codes.join(', ') : ''),
+      adminNote: (viaForm ? 'Siteden sipariş formu — müşteriye WhatsApp\'tan yazın, onay bekliyor' : 'Siteden WhatsApp siparişi — onay bekliyor') + (codes.length ? ' · Kod: ' + codes.join(', ') : ''),
       createdAt: FieldValue.serverTimestamp()
     };
     await ref.set(order);
 
     const rows = items.map(i => `<tr><td style="padding:4px 8px">${esc(i.name)}${i.backType ? ' (' + esc(i.backType) + ')' : ''}</td><td style="padding:4px 8px">× ${i.qty}</td><td style="padding:4px 8px;text-align:right">₺${(i.price * i.qty).toLocaleString('tr-TR')}</td></tr>`).join('');
-    adminMail(`📲 Yeni WhatsApp siparişi ${orderCode} — onay bekliyor`,
-      `<div style="font-family:Arial,sans-serif;font-size:14px"><p><b>${esc(orderCode)}</b> siteden WhatsApp'a yönlendirildi ve panele "onay bekliyor" olarak düştü.</p>
-      <p>${esc(name || '—')} · ${esc(phone || '—')}${uid ? ' · üye' : ''}</p><table style="border-collapse:collapse">${rows}</table>
+    adminMail(viaForm ? `🛒 Yeni sipariş ${orderCode} — müşteriye WhatsApp'tan yazın` : `📲 Yeni WhatsApp siparişi ${orderCode} — onay bekliyor`,
+      `<div style="font-family:Arial,sans-serif;font-size:14px"><p><b>${esc(orderCode)}</b> ${viaForm ? 'sipariş formundan geldi ve panele "onay bekliyor" olarak düştü. Müşteriye WhatsApp\'tan yazın.' : 'siteden WhatsApp\'a yönlendirildi ve panele "onay bekliyor" olarak düştü.'}</p>
+      <p>${esc(name || '—')} · ${esc(phone || '—')}${uid ? ' · üye' : ''}</p>${b.address ? '<p>' + esc([b.address, b.district, b.city].filter(Boolean).join(', ')) + '</p>' : ''}<table style="border-collapse:collapse">${rows}</table>
       <p>Ara toplam: <b>₺${sub.toLocaleString('tr-TR')}</b> (kargo hariç)${codes.length ? ' · Kod: ' + esc(codes.join(', ')) : ''}</p>
       <p>Müşteriyle anlaşınca Admin → Siparişler'den <b>Onayla</b>; vazgeçerse <b>Sil</b>. 3 gün onaylanmazsa otomatik iptal olur.</p></div>`);
 
