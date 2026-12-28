@@ -3029,27 +3029,13 @@ firebase.auth().onAuthStateChanged(user => {
 });
 document.addEventListener('rp-site', function (e) {   // Katalog modunda özel sipariş butonu
   const b = document.querySelector('#orderForm button[type=submit]'); if (!b) return;
-  if (e.detail && e.detail.catalog) { b.textContent = "WHATSAPP'TAN SİPARİŞ VER"; b.style.background = '#25D366'; b.style.color = '#fff'; }
-  else if (b.textContent.indexOf('WHATSAPP') === 0) { b.textContent = 'SİPARİŞİ GÖNDER'; b.style.background = ''; b.style.color = ''; }
+  if (e.detail && e.detail.catalog) { b.textContent = 'SİPARİŞİ GÖNDER'; b.style.background = '#25D366'; b.style.color = '#fff'; b.dataset.rpCat = '1'; }
+  else if (b.dataset.rpCat) { delete b.dataset.rpCat; b.textContent = 'SİPARİŞİ GÖNDER'; b.style.background = ''; b.style.color = ''; }
 });
 function submitForm(e) {
   e.preventDefault();
   const f = e.target;
-  if (window.RP_CATALOG) {   // Katalog modu: özel sipariş WhatsApp mesajıyla
-    const ls = (typeof ordAllLines === 'function') ? ordAllLines() : [];
-    if (!ls.length) { showToast('⚠ Lütfen ürün, boyut, arka yüzey, tasarım durumu ve renk sayısını seçin.'); return; }
-    if (document.getElementById('designFile') && document.getElementById('designFile').files[0] && !uploadedFileUrl) { showToast('⏳ Dosyanız yükleniyor, birkaç saniye sonra tekrar deneyin.'); return; }
-    const tx = sel => { const el = f.querySelector(sel); return el ? String(el.value || '').trim() : ''; };
-    const tl = n => { const x = Math.round(Number(n || 0) * 100) / 100; return '₺' + x.toLocaleString('tr-TR', { minimumFractionDigits: x % 1 ? 2 : 0, maximumFractionDigits: 2 }); };
-    const msg = 'Merhaba, özel yama siparişi vermek istiyorum:\n\n' +
-      ls.map((l, k) => `${k + 1}) ${l.product} · ${l.size} · ${l.back} · ${l.design} · ${l.colors} renk · ${l.qty} adet${l.total ? ' · tahmini ' + tl(l.total) : ''}`).join('\n') +
-      (uploadedFileUrl ? '\n\nTasarım dosyam: ' + uploadedFileUrl : '') +
-      (tx('textarea') ? '\n\nNot: ' + tx('textarea') : '') +
-      '\n\nAd Soyad: ' + tx('input[type=text]') + '\nTelefon: ' + tx('input[type=tel]') + (tx('input[type=email]') ? '\nE-posta: ' + tx('input[type=email]') : '');
-    try { navigator.sendBeacon('/api/track?wa=form'); } catch (x) {}
-    window.open('https://wa.me/905375295290?text=' + encodeURIComponent(msg), '_blank', 'noopener');
-    return;
-  }
+  // Katalog modunda da sipariş önce siteye kaydedilir (WhatsApp'tan yazmak isteğe bağlı, başarı kutusunda)
   if (!firebase.auth().currentUser) {
     try { sessionStorage.setItem('rp_return', 'index.html#siparis'); } catch (x) {}
     showToast('Sipariş vermek için giriş yapın / üye olun.'); setTimeout(() => { location.href = 'uye.html'; }, 1200); return;
@@ -3103,6 +3089,7 @@ function submitForm(e) {
   const list = multi ? lines.map((ln, k) => mk(ln, k)) : [mk(null, 0)];
   Promise.all(list.map(od => db.collection('orders').add(od))).then(() => {
     showToast(multi ? '✓ ' + list.length + ' siparişiniz alındı! Her ürünün tasarımı ayrı gönderilir, ödemeyi birleştirebilirsiniz.' : '✓ Siparişiniz alındı!');
+    try { ordDoneBox(list.map(x => x.orderCode)); } catch (e) {}
     list.forEach(od => { try { sendOrderEmail(od); } catch (e) {} });
     f.reset();
     removeFile();
@@ -3110,6 +3097,17 @@ function submitForm(e) {
     try { ordFileRule(); } catch (e) {}
     ordAutofill();
   }).catch(() => showToast('Hata oluştu.'));
+}
+function ordDoneBox(codes) {   // sipariş kaydedildi: kod + isteğe bağlı WhatsApp
+  const f = document.querySelector('#siparis form'); if (!f) return;
+  let box = document.getElementById('ordDone');
+  if (!box) { box = document.createElement('div'); box.id = 'ordDone'; box.setAttribute('role', 'status');
+    box.style.cssText = 'margin:0 0 18px;padding:18px 20px;border:1px solid #25D366;background:rgba(37,211,102,.08);text-align:center;line-height:1.6'; f.parentNode.insertBefore(box, f); }
+  const wa = 'https://wa.me/905375295290?text=' + encodeURIComponent('Merhaba, siteden özel sipariş verdim. Sipariş no: ' + codes.join(', '));
+  box.innerHTML = '<div style="font-family:\'Bebas Neue\',cursive;font-size:24px;letter-spacing:2px;color:#25D366">✓ SİPARİŞİNİZ ALINDI</div>' +
+    '<div style="font-size:14px;margin:6px 0 10px">Sipariş no: <b>' + codes.join(', ') + '</b><br>Siparişiniz bize ulaştı. En kısa sürede WhatsApp\'tan size yazıp tasarım, ödeme ve kargoyu birlikte netleştireceğiz.</div>' +
+    '<a href="' + wa + '" target="_blank" rel="noopener" style="display:inline-block;background:#25D366;color:#fff;padding:11px 24px;font-family:\'Bebas Neue\',cursive;font-size:17px;letter-spacing:2px;text-decoration:none">WHATSAPP\'TAN DA YAZ</a>';
+  box.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 // Hesabım → "Tekrar sipariş ver": form önceki siparişin bilgileriyle dolu açılır
 (function () {
