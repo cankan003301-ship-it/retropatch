@@ -36,6 +36,7 @@ export async function waOrderApi(req, res) {
     const m = /^Bearer (.+)$/.exec(req.headers.authorization || '');
     if (m) { try { const t = await auth.verifyIdToken(m[1]); uid = t.uid; if (!email && t.email) email = t.email; } catch (e) {} }
     if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) email = '';
+    if (b.form && !uid) return res.status(401).json({ error: 'Sipariş için üye girişi gerekir' });
 
     // Ürünleri veritabanından doğrula; fiyat ürün fiyatının altına inemez (arka yüzey farkı için en fazla 2 katı)
     const ids = [...new Set(raw.map(i => String(i && i.id || '')).filter(id => /^[A-Za-z0-9]{6,40}$/.test(id)))];

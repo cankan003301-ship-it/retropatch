@@ -1485,6 +1485,7 @@ function rpCatalogCodes() {
 async function rpCatalogOrder() {
   const v = id => { const e = document.getElementById(id); return e ? String(e.value || '').trim() : ''; };
   const sec = () => document.getElementById('addrSection').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  if (typeof currentUser === 'undefined' || !currentUser) { toast('Sipariş vermek için üye girişi yapın.', true); setTimeout(() => { location.href = 'uye.html?redirect=sepet.html'; }, 900); return; }
   const name = v('adName'), phone = v('adPhone');
   if (name.length < 3) { toast('Ad soyad yazın.', true); sec(); return; }
   if (phone.replace(/\D/g, '').length < 10) { toast('Telefon numaranızı yazın (WhatsApp\'tan size bu numaradan yazacağız).', true); sec(); return; }
@@ -1552,7 +1553,7 @@ function rpCatalogUi(st) {
     const row = id => { const e = document.getElementById(id); return e ? e.closest('.summary-row') : null; };
     [['sumCargo', 'rpSumCargo'], ['sumDiscount', 'rpSumDisc'], ['sumTotal', 'rpSumTotal']].forEach(([a, z]) => { const r = row(a); if (r) r.id = z; });
     rpCatHours();
-    if (b) { const n = document.createElement('div'); n.id = 'rpCatNote'; n.style.cssText = 'margin-top:10px;font-size:12px;color:var(--muted);line-height:1.6;text-align:center'; n.textContent = 'Siparişiniz bize iletilir; ödeme ve kargo için size WhatsApp\'tan yazarız. Ödemeyi şimdi yapmanız gerekmez.'; b.insertAdjacentElement('afterend', n); }
+    if (b) { const n = document.createElement('div'); n.id = 'rpCatNote'; n.style.cssText = 'margin-top:10px;font-size:12px;color:var(--muted);line-height:1.6;text-align:center'; n.textContent = 'Sipariş için üye girişi gerekir. Siparişiniz bize iletilir; ödeme ve kargo için size WhatsApp\'tan yazarız. Ödemeyi şimdi yapmanız gerekmez.'; b.insertAdjacentElement('afterend', n); }
   }
   const T = (sel, on1, off1) => { const e = document.querySelector(sel); if (!e) return; if (!e.dataset.rpOrig) e.dataset.rpOrig = e.innerHTML; e.innerHTML = on ? on1 : e.dataset.rpOrig; };
   T('#cartWrap .page-title', '<svg class=ic data-n=cart><use href=#i-cart></use></svg> SİPARİŞ LİSTEM');
