@@ -49,11 +49,11 @@ export async function ozelApi(req, res) {
       address: { name, phone, address, district, city, zip: '' },
       userId: 'guest', userName: name, userEmail: email,
       items: [{ name: `${type} · ${size} · ${back}`, backType: back, qty, price: 0, backExtra: 0 }],
-      status: 'yeni', orderSource: 'form', viaWaForm: true, ...(key ? { waKey: key } : {}),
+      status: 'yeni', orderSource: 'form', viaWaForm: !b.site, ...(b.site ? { viaSiteGuest: true } : {}), ...(key ? { waKey: key } : {}),
       createdAt: FieldValue.serverTimestamp()
     });
-    adminMail(`🧵 Yeni özel sipariş ${orderCode} (WhatsApp formu)`,
-      `<div style="font-family:Arial,sans-serif;font-size:14px"><p><b>${esc(orderCode)}</b> — WhatsApp'tan gönderdiğiniz özel sipariş formu dolduruldu.</p>
+    adminMail(`🧵 Yeni özel sipariş ${orderCode} (${b.site ? 'siteden, üyeliksiz' : 'WhatsApp formu'})`,
+      `<div style="font-family:Arial,sans-serif;font-size:14px"><p><b>${esc(orderCode)}</b> — ${b.site ? 'siteden (üye olmayan müşteri) özel sipariş geldi. Müşteriye WhatsApp\'tan yazın.' : 'WhatsApp\'tan gönderdiğiniz özel sipariş formu dolduruldu.'}</p>
       <p>${esc(name)} · ${esc(phone)}<br>${esc([address, district, city].join(', '))}</p>
       <p>${esc(type)} · ${esc(size)} · ${esc(back)} · ${qty} adet</p>${note ? `<p>Not: ${esc(note)}</p>` : ''}
       ${images.map(u => `<a href="${esc(u)}"><img src="${esc(u)}?tr=w-240" style="max-width:240px;margin:4px;border:1px solid #ccc"></a>`).join('')}

@@ -3036,9 +3036,25 @@ function submitForm(e) {
   e.preventDefault();
   const f = e.target;
   // Katalog modunda da sipariş önce siteye kaydedilir (WhatsApp'tan yazmak isteğe bağlı, başarı kutusunda)
-  if (!firebase.auth().currentUser) {
-    try { sessionStorage.setItem('rp_return', 'index.html#siparis'); } catch (x) {}
-    showToast('Sipariş vermek için giriş yapın / üye olun.'); setTimeout(() => { location.href = 'uye.html'; }, 1200); return;
+  if (!firebase.auth().currentUser) {   // Üye değilse: seçimleri üyeliksiz özel sipariş formuna (ozel.html) taşı, gerisini orada yazsın
+    const ls = (typeof ordAllLines === 'function') ? ordAllLines() : [];
+    if (!ls.length) { showToast('⚠ Lütfen ürün, boyut, arka yüzey, tasarım durumu ve renk sayısını seçin.'); return; }
+    const fi = document.getElementById('designFile');
+    if (fi && fi.files[0] && !uploadedFileUrl) { showToast('⏳ Dosyanız yükleniyor, birkaç saniye sonra tekrar deneyin.'); return; }
+    const tx = sel => { const el = f.querySelector(sel); return el ? String(el.value || '').trim() : ''; };
+    const tl = n => '₺' + (Math.round(Number(n || 0) * 100) / 100).toLocaleString('tr-TR');
+    const szs = (window.CW && CW.data && CW.data.sizes) || [];
+    const sizeTxt = nm => { const z = szs.find(x => x.name === nm); return z && z.desc ? nm + ' (' + z.desc + ')' : nm; };
+    const typeOf = p => /yama/i.test(p) ? 'Nakış Yama / Arma' : p;
+    const l0 = ls[0];
+    const note = (ls.length > 1 ? 'Seçtiğim ürünler:\n' : 'Seçimim: ') +
+      ls.map((l, k) => (ls.length > 1 ? (k + 1) + ') ' : '') + [l.product, sizeTxt(l.size), l.back, l.design, l.colors + ' renk', l.qty + ' adet', l.total ? 'tahmini ' + tl(l.total) : ''].filter(Boolean).join(' · ')).join('\n') +
+      (tx('textarea') ? '\n\nNot: ' + tx('textarea') : '');
+    const pre = { type: typeOf(l0.product), size: sizeTxt(l0.size), back: l0.back, qty: l0.qty, note: note.slice(0, 1500),
+      img: uploadedFileUrl || '', imgName: (fi && fi.files[0] && fi.files[0].name) || '', name: tx('input[type=text]'), phone: tx('input[type=tel]'), email: tx('input[type=email]') };
+    try { sessionStorage.setItem('rp_ozel_pre', JSON.stringify(pre)); } catch (x) {}
+    location.href = 'ozel.html?from=site';
+    return;
   }
   let pr = (typeof ordCalc === 'function') ? ordCalc() : null;
   const lines = (typeof ordAllLines === 'function') ? ordAllLines() : (pr ? [pr] : []);
