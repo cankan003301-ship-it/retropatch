@@ -3046,6 +3046,7 @@ function submitForm(e) {
   e.preventDefault();
   const f = e.target;
   // Katalog modunda da sipariş önce siteye kaydedilir (WhatsApp'tan yazmak isteğe bağlı, başarı kutusunda)
+  { const _t = f.querySelector('input[type=tel]'); if (_t && _t.value.replace(/\D/g, '').length < 10) { showToast('⚠ Telefon numarası zorunlu (en az 10 hane).'); _t.focus(); return; } }
   if (!firebase.auth().currentUser) {   // Üye değilse: seçimleri üyeliksiz özel sipariş formuna (ozel.html) taşı, gerisini orada yazsın
     const ls = (typeof ordAllLines === 'function') ? ordAllLines() : [];
     if (!ls.length) { showToast('⚠ Lütfen ürün, boyut, arka yüzey, tasarım durumu ve renk sayısını seçin.'); return; }

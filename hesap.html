@@ -767,7 +767,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         <input type="hidden" id="addrEditId">
         <div class="addr-fg"><label>Adres Başlığı *</label><input type="text" id="addrTitle" placeholder="Ev, İş, Diğer..."></div>
         <div class="addr-fg"><label>Ad Soyad *</label><input type="text" id="addrName" placeholder="Ad Soyad"></div>
-        <div class="addr-fg"><label>Telefon</label><input type="tel" id="addrPhone" placeholder="+90 5XX XXX XX XX"></div>
+        <div class="addr-fg"><label>Telefon *</label><input type="tel" id="addrPhone" inputmode="tel" autocomplete="tel" placeholder="+90 5XX XXX XX XX" required></div>
         <div id="addrBoxH"></div>
         <input type="hidden" id="addrLine"><input type="hidden" id="addrDistrict"><input type="hidden" id="addrCity">
         <div class="addr-fg-row">
@@ -1873,6 +1873,7 @@ function saveAddr() {
   const _ae = rpAdrH() ? rpAdrH().validate() : '';
   if (_ae) { toast(_ae, true); return; }
   if (!title || !name || !line || !district || !city) { toast('Zorunlu alanları doldurun!', true); return; }
+  if (phone.replace(/\D/g, '').length < 10) { toast('Telefon numarası zorunlu (en az 10 hane).', true); document.getElementById('addrPhone').focus(); return; }
 
   const _g = rpAdrH() ? rpAdrH().get() : {};
   const data = { title, name, phone, line, district, city, zip, isDefault, neighbourhood: _g.neighbourhood || '', street: _g.street || '', doorNo: _g.doorNo || '', desc: _g.desc || '' };

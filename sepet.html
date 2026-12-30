@@ -543,7 +543,7 @@ button .ic[data-n],.btn .ic[data-n],[class*=btn] .ic[data-n],a .ic[data-n]{color
           <div class="address-title"><svg class=ic data-n=box><use href=#i-box></use></svg> TESLİMAT ADRESİ</div>
           <div class="fg-row">
             <div class="fg"><label>Ad Soyad *</label><input type="text" id="adName" placeholder="Alıcı adı"></div>
-            <div class="fg"><label>Telefon *</label><input type="tel" id="adPhone" placeholder="+90 5XX XXX XX XX"></div>
+            <div class="fg"><label>Telefon *</label><input type="tel" id="adPhone" inputmode="tel" autocomplete="tel" placeholder="+90 5XX XXX XX XX" required></div>
           </div>
           <div id="adrBox"></div>
           <input type="hidden" id="adAddress"><input type="hidden" id="adDistrict"><input type="hidden" id="adCity">
@@ -1587,6 +1587,7 @@ async function doCheckout() {
     if (!adName||!adPhone||!adAddress||!adDistrict||!adCity) {
       toast('Teslimat adresini eksiksiz doldurun!', true); return;
     }
+    if (adPhone.replace(/\D/g, '').length < 10) { toast('Telefon numarası zorunlu (en az 10 hane).', true); document.getElementById('addrSection').scrollIntoView({behavior:'smooth',block:'center'}); return; }
   }
   if (!currentUser) {
     location.href = 'uye.html?redirect=sepet.html';
