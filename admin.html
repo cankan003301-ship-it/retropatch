@@ -1791,7 +1791,13 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
       <div style="background:var(--bg3);border:1px solid var(--border);padding:16px 20px;margin-bottom:20px;font-size:13px;color:var(--muted2);display:flex;align-items:center;gap:10px;">
         <span style="font-size:18px;"><svg class=ic data-n=bulb><use href=#i-bulb></use></svg></span>
-        <span>Fotoğraflar <strong style="color:var(--accent);">index.html</strong>'de "Galeri" bölümünde görünür. Sürükle-bırak ile sırayı değiştirebilirsin.</span>
+        <span>Fotoğraflar ana sayfadaki <strong style="color:var(--accent);">"Müşterilerimizden"</strong> bölümünde görünür. Üyelerin yüklediği fotoğraflar en üstte onay bekler.</span>
+      </div>
+      <div style="background:var(--bg3);border:1px solid var(--border);padding:12px 16px;margin-bottom:20px;display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:13px;">
+        <span>📸 Üye başına en fazla fotoğraf:</span>
+        <input type="number" id="galMaxInp" min="1" max="20" value="5" style="width:70px">
+        <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="galOnInp" checked> Üyeler fotoğraf yükleyebilsin</label>
+        <button class="btn btn-accent btn-sm" onclick="galSettingsSave()">💾 Kaydet</button>
       </div>
 
       <div id="galleryAdminGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;">
@@ -8006,6 +8012,7 @@ function loadGallery() {
 }
 
 function renderGalleryAdmin(snap) {
+  galSettingsLoad();
   galleryItems = snap.docs.map(d => ({ id: d.id, ...d.data() }));
   const grid = document.getElementById('galleryAdminGrid');
   if (!galleryItems.length) {
@@ -8032,6 +8039,15 @@ function renderGalleryAdmin(snap) {
   `).join('');
 }
 
+async function galSettingsLoad() {
+  try { const d = (await db.collection('settings').doc('site').get()).data() || {};
+    document.getElementById('galMaxInp').value = d.galMax || 5; document.getElementById('galOnInp').checked = d.galUpload !== false; } catch (e) {}
+}
+async function galSettingsSave() {
+  const n = Math.max(1, Math.min(20, parseInt(document.getElementById('galMaxInp').value) || 5)), on = document.getElementById('galOnInp').checked;
+  try { await db.collection('settings').doc('site').set({ galMax: n, galUpload: on }, { merge: true }); toast('Kaydedildi: en fazla ' + n + ' fotoğraf' + (on ? '' : ' · yükleme kapalı'), 'ok'); }
+  catch (e) { toast('Kaydedilemedi: ' + e.message, 'err'); }
+}
 async function galApprove(id, ok) {
   try {
     if (ok) await db.collection('gallery').doc(id).update({ pending: false, active: true, approvedAt: firebase.firestore.FieldValue.serverTimestamp() });
