@@ -629,6 +629,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         <button id="modalFavBtn" onclick="toggleFavFromModal()" title="Favorilere ekle" style="flex-shrink:0;width:50px;height:100%;background:transparent;border:1px solid #555;color:#e63946;font-size:24px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;"><svg class=ic data-n=heart-o><use href=#i-heart-o></use></svg></button>
       </div>
       <button class="modal-zoom-btn" onclick="openLB()"><svg class=ic data-n=search><use href=#i-search></use></svg> Tam Ekran Gör</button>
+      <button class="modal-zoom-btn" onclick="rpTryOn()" style="border-color:#c8a96e;color:#c8a96e">👕 Üzerinde Dene</button>
 
       <!-- YORUM BÖLÜMÜ -->
       <div class="reviews-section">
@@ -994,6 +995,13 @@ function renderGrid() {
     </div>`).join('');
 }
 
+// Üzerinde dene: yamayı kıyafet ya da kendi fotoğrafında dener (dene.html)
+function rpTryOn(p) {
+  p = p || (typeof currentProduct !== 'undefined' ? currentProduct : null); if (!p || !p.image) return;
+  const back = (typeof rpProdUrl === 'function') ? rpProdUrl(p) : location.pathname + location.search;
+  try { navigator.sendBeacon('/api/track?wa=tryon'); } catch (e) {}
+  location.href = '/dene.html?' + new URLSearchParams({ img: p.image, ad: p.name || '', olcu: p.size || '', geri: back }).toString();
+}
 function openModal(id) {
   const p = allProducts.find(x=>x.id===id);
   if (!p) return;

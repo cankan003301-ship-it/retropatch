@@ -334,6 +334,7 @@ ${CSS}
       <div class="btns">
         <a class="btn btn-p" href="${esc(shopHref)}">${status === 'Tükendi' ? 'ÜRÜNÜ İNCELE' : 'SEPETE EKLE'}</a>
         <a class="btn btn-s" href="${esc(wa)}" target="_blank" rel="noopener" onclick="try{navigator.sendBeacon('/api/track?wa=product')}catch(e){}">WHATSAPP'TAN SOR</a>
+        ${p.image ? `<a class="btn btn-s" style="border-color:#c8a96e;color:#c8a96e" href="${esc('/dene.html?' + new URLSearchParams({ img: p.image, ad: p.name || '', olcu: p.size || '', geri: productPath(p) }).toString())}" rel="nofollow">👕 ÜZERİNDE DENE</a>` : ''}
       </div>
       <p class="note">Arka yüzey (ütüyle / cırt cırt) ve boyut seçeneklerini sepete eklerken seçebilirsiniz. Kendi tasarımınız için <a href="/#siparis">özel sipariş</a> verebilirsiniz.</p>
     </div>

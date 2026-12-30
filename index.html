@@ -2483,6 +2483,7 @@ async function rpGalSend() {
         <button class="modal-fav-btn" id="modalFavBtn" onclick="toggleFavFromModal(this)" title="Favorilere ekle"><svg class=ic data-n=heart-o><use href=#i-heart-o></use></svg></button>
       </div>
       <button class="modal-zoom-btn" onclick="openLightbox()"><svg class=ic data-n=search><use href=#i-search></use></svg> Resmi Tam Ekran Gör</button>
+      <button class="modal-zoom-btn" onclick="rpTryOn()" style="border-color:#c8a96e;color:#c8a96e">👕 Üzerinde Dene</button>
     </div>
   </div>
 </div>
@@ -2853,6 +2854,13 @@ function featNavUpd() {
 }
 
 // ===== MODAL =====
+// Üzerinde dene: yamayı kıyafet ya da kendi fotoğrafında dener (dene.html)
+function rpTryOn(p) {
+  p = p || (typeof currentProduct !== 'undefined' ? currentProduct : null); if (!p || !p.image) return;
+  const back = (typeof rpProdUrl === 'function') ? rpProdUrl(p) : location.pathname + location.search;
+  try { navigator.sendBeacon('/api/track?wa=tryon'); } catch (e) {}
+  location.href = '/dene.html?' + new URLSearchParams({ img: p.image, ad: p.name || '', olcu: p.size || '', geri: back }).toString();
+}
 function openModal(id) {
   const p = allProducts.find(x=>x.id===id);
   if (!p) return;

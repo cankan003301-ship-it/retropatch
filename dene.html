@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Üzerinde Dene — RetroPatch Nakış Yama</title>
+<meta name="description" content="Nakış yamayı ceket, sweatshirt, tişört, şapka, bere ve çanta üzerinde ya da kendi fotoğrafınızda deneyin; boyutunu ve yerini ayarlayın.">
+<meta name="robots" content="noindex,follow">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1c1a17);--ink:light-dark(#1d1a16,#f6f1e6);--soft:light-dark(#f3f1ec,#2b2823);--line:light-dark(#8b857a,#8d8679);--mute:light-dark(#5d574d,#beb6a7);--sun:light-dark(#f7c62f,#d9a713);--red:#c92a1b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+button,.file{min-height:44px;padding:8px 14px;border:2px solid var(--line);border-radius:10px;background:var(--bg);font-weight:500;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible,.file:focus-within{outline:3px solid #1f5fd0;outline-offset:2px}
+.main{background:var(--red);border-color:var(--red);color:#fff}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
+h2{font-size:18px;margin:0 0 10px;line-height:1.2}
+small{font-size:14px;color:var(--mute);display:block}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+main{display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:100vh}
+#stage{background:var(--sun);color:#1d1a16;padding:20px max(16px,2.5vw);display:flex;flex-direction:column;gap:12px}
+h1{font-weight:900;font-size:clamp(30px,3.6vw,46px);line-height:1.05;margin:0}
+[hidden]{display:none!important}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#stage button,#stage .file{background:#fff;border-color:#1d1a16;color:#1d1a16}
+#stage [aria-pressed=true]{background:#1d1a16;color:#fff}
+#view{flex:1;display:grid;place-items:center}
+canvas#c{display:block;max-width:100%;max-height:min(62vh,820px);touch-action:pan-y;cursor:grab;border-radius:8px}
+#stage .rk{width:36px;min-height:36px;padding:0;border-radius:50%}#stage .rk[aria-pressed=true]{outline:3px solid #1d1a16;outline-offset:3px}#renk{gap:10px;padding:4px}
+#msg{margin:0;min-height:24px;font-weight:500}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}canvas#c{max-height:52vh}}
+</style>
+<main><section id="stage" aria-label="Deneme alanı">
+<div class="row" style="justify-content:space-between"><a href="/" style="font-weight:900;color:#1d1a16;text-decoration:none;letter-spacing:1px">← RETROPATCH</a><a id="back" href="/urunler.html" style="font-weight:700;color:#1d1a16">Ürüne dön</a></div>
+<h1>Yamayı üstünde gör</h1>
+<div class="row" id="tabs"></div>
+<div class="row"><div class="row" id="dots" role="group" aria-label="Ön ya da arka"></div><div class="row" id="renk" role="group" aria-label="Ürün rengi"></div></div>
+<div id="view"><canvas id="c" width="1000" height="1000" tabindex="0" aria-label="Kıyafet önizlemesi. Seçili armayı ok tuşlarıyla oynat, Delete ile sil."></canvas></div>
+<div class="row"><button id="undo">Geri al</button><button id="dup">Çoğalt</button><button id="front">Öne al</button><button id="del">Sil</button></div>
+<p id="msg" role="status">Armayı sürükle. Köşedeki kırmızı noktadan büyüt ve döndür.</p>
+</section>
+<style>
+#panel{padding:20px max(16px,2vw);display:grid;gap:24px;align-content:start}
+#list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#list button{flex-direction:column;padding:8px 4px;font-size:14px;line-height:1.2;gap:6px;justify-content:start;background:var(--soft);border-color:transparent}
+#list button:hover{border-color:var(--red)}
+#list canvas{width:76px;height:76px;object-fit:contain}
+.sl{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin-bottom:8px}.sl input{grid-column:1/-1;width:100%;height:32px;accent-color:var(--red);margin:0}.sl output{font-weight:700}
+.txt{flex:1;min-height:44px;border:2px solid var(--line);border-radius:10px;background:var(--bg);padding:8px 12px;font-size:16px}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px}.chk input{width:22px;height:22px;accent-color:var(--red);flex:none}
+.sw{width:44px;padding:0;border-radius:50%}.sw[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:2px}
+#panel .file{width:100%}#acts{display:grid;gap:8px}
+@media(min-width:560px) and (max-width:860px){#panel{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section id="panel" aria-label="Arma seçimi">
+<div><h2>Yamalar</h2><div id="list"></div><small style="margin-top:8px">Yamaya dokunun, seçili kıyafete eklensin. Kıyafet fotoğrafları: Unsplash.</small>
+<label class="file" style="margin-top:8px">Kendi tasarımını yükle<input type="file" id="patchFile" accept="image/png,image/jpeg,image/webp"></label>
+<label class="chk"><input type="checkbox" id="clean" checked>Yüklerken düz arka planı temizle</label></div>
+<div><h2>Seçili arma</h2><div id="sel">
+<label class="sl">En uzun kenar<output id="cmO"></output><input type="range" id="cm" min="3" max="32" step="0.5"></label>
+<label class="sl">Açı<output id="rotO"></output><input type="range" id="rot" min="-180" max="180" step="1"></label></div>
+<div id="scaleBox" hidden><label class="sl">Fotoğrafın eni gerçekte kaç cm?<output id="wO"></output><input type="range" id="wcm" min="20" max="250" step="1"></label><small>Ölçü doğru olsun diye ayarla. Omuzdan omuza yaklaşık 45 cm'dir.</small></div></div>
+<div><h2>İsim arması dene</h2><div class="row"><input class="txt" id="name" maxlength="14" value="" placeholder="ADINIZ" aria-label="Armada yazacak isim"><button id="addName">Ekle</button></div><div class="row" id="sws" style="margin-top:10px"></div></div>
+<div id="acts"><button class="main" id="save">Görseli indir</button><a id="buy" class="file main" href="/urunler.html" style="text-decoration:none">🛒 Bu yamayı sepete ekle</a><button id="copy">💬 WhatsApp'tan sor</button><small>Fotoğrafın cihazından çıkmaz, hiçbir yere yüklenmez.</small></div>
+</section></main>
+<script>window.FOTO=new Proxy({},{get:(t,k)=>'/img/dene/'+String(k)+'.webp'});</script>
+<script>{
+const $=i=>document.getElementById(i),C=$('c'),X=C.getContext('2d');
+const svg=(s,w=1000,h=1000)=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>ok(i);i.onerror=no;i.src='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${s}</svg>`)});
+const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+/* ürünler: w, fotoğrafın eninin gerçek karşılığı (cm) */
+const U={ceket:'Kot ceket',sweat:'Sweatshirt',tisort:'Tişört',sapka:'Şapka',bere:'Bere',canta:'Bez çanta'},YON={on:'Ön',arka:'Arka'};
+const G={ceket_on:{w:104},ceket_arka:{w:104},tisort_on:{w:114},tisort_arka:{w:114},bere_on:{w:28},bere_arka:{w:28},sweat_on:{w:98},sweat_arka:{w:98},sapka_on:{w:24},sapka_arka:{w:24},canta_on:{w:67},canta_arka:{w:67}};
+/* renkler: ilk sıra fotoğrafın kendi rengi */
+const RENK={siyah:['Siyah','#25262a'],gri:['Gri','#8b8e93'],lacivert:['Lacivert','#25355c'],kirmizi:['Kırmızı','#b8272d'],bordo:['Bordo','#6e1f2c'],yesil:['Haki','#5d6443'],mavi:['Mavi','#3f74b5'],pembe:['Pembe','#e3a3b4'],bej:['Bej','#d3bd98'],koyu:['Koyu mavi','#2c4a78'],ekru:['Ekru','#e9e1d0'],kahve:['Kahverengi','#6d4a33']};
+const PAL={ceket:['Açık mavi','#8fb3d9','koyu','siyah','gri','ekru','yesil','bordo'],sweat:['Beyaz','#f1f0ec','siyah','gri','lacivert','bordo','yesil','pembe','bej'],tisort:['Beyaz','#f7f7f7','siyah','gri','lacivert','kirmizi','yesil','mavi','pembe'],sapka:['Beyaz','#f4f4f4','siyah','gri','lacivert','kirmizi','yesil','bej'],bere:['Antrasit','#3a3936','siyah','gri','lacivert','bordo','yesil','bej','pembe'],canta:['Ham bez','#ddd5c8','siyah','lacivert','kirmizi','yesil','pembe','kahve']};
+const col={ceket:'asil',sweat:'asil',tisort:'asil',sapka:'asil',bere:'asil',canta:'asil'},ham={};
+const pal=u=>[['asil',PAL[u][0],PAL[u][1]],...PAL[u].slice(2).map(k=>[k,...RENK[k]])],secili=u=>pal(u).find(c=>c[0]===col[u])||pal(u)[0],renkAd=u=>secili(u)[1];
+/* kumaşın ışık-gölgesini koruyup rengini değiştirir */
+const boya=(im,hex,u)=>{const c=mk(im.width,im.height),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);const D=x.getImageData(0,0,c.width,c.height),d=D.data,H=new Uint32Array(256),T=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));let n=0;
+const L=i=>d[i]*.3+d[i+1]*.59+d[i+2]*.11;for(let i=0;i<d.length;i+=4)if(d[i+3]>200){H[L(i)|0]++;n++}
+let s=0,ref=0;while(ref<255&&(s+=H[ref])<n*.6)ref++;const g={ceket:1.15,sweat:1.8,tisort:2.2,sapka:.9,bere:.6,canta:1.1}[u],par=(T[0]+T[1]+T[2])/3<90?12:4;
+for(let i=0;i<d.length;i+=4){if(!d[i+3]||(u==='ceket'&&d[i]>d[i+2]+14))continue;const k=Math.pow(L(i)/ref,g),e=(k-1)*(k>1?34:0)+par*k;for(let j=0;j<3;j++)d[i+j]=T[j]*Math.min(k,1.25)+e}
+x.putImageData(D,0,0);return c};
+const urun=()=>surf.split('_')[0],yon=()=>surf.split('_')[1];
+/* örnek armalar, 500x500 */
+const A=[
+['Gün batımı',`<circle cx="250" cy="250" r="225" fill="#233a66" stroke="#f4e7c5" stroke-width="30"/><clipPath id="k"><circle cx="250" cy="250" r="208"/></clipPath><g clip-path="url(#k)"><circle cx="250" cy="235" r="118" fill="#f6a72d"/><path d="M120 250H380M120 282H380M120 312H380" stroke="#e05a32" stroke-width="13"/><path d="M20 380L150 215L225 310L320 190L490 390V500H20Z" fill="#176159"/><path d="M150 215L190 265L160 280L138 262L112 264ZM320 190L364 242L326 262L302 240L280 242Z" fill="#fff3d8"/><path d="M0 390Q130 350 250 390T500 390V500H0Z" fill="#0f403d"/></g>`],
+['Şimşek',`<path d="M290 25L85 285H210L165 475L415 190H275L350 25Z" fill="#ffd02e" stroke="#1d1a16" stroke-width="34" stroke-linejoin="round"/><path d="M290 25L85 285H210L165 475L415 190H275L350 25Z" fill="#ffd02e"/><path d="M300 55L145 258H200" fill="none" stroke="#fff3ae" stroke-width="16"/>`],
+['Kaset',`<rect x="25" y="105" width="450" height="295" rx="34" fill="#e8553f" stroke="#1d1a16" stroke-width="26"/><rect x="70" y="140" width="360" height="160" rx="16" fill="#fff0cf"/><path d="M70 175H430" stroke="#2a9d8f" stroke-width="20"/><rect x="135" y="205" width="230" height="78" rx="39" fill="#1d1a16"/><g fill="#fff0cf"><circle cx="180" cy="244" r="25"/><circle cx="320" cy="244" r="25"/></g><g fill="#1d1a16"><circle cx="180" cy="244" r="10"/><circle cx="320" cy="244" r="10"/><path d="M145 400L170 330H330L355 400Z"/></g>`],
+['Gül',`<g stroke="#1d1a16" stroke-width="16" stroke-linejoin="round"><path d="M250 270Q262 380 240 480" fill="none" stroke="#1d1a16" stroke-width="38"/><path d="M250 270Q262 380 240 480" fill="none" stroke="#2f7d3f" stroke-width="18"/><path d="M256 400Q330 310 420 340Q380 430 256 400ZM248 430Q170 350 85 385Q135 470 248 430Z" fill="#3c9550"/><path d="M250 35Q340 20 375 95Q440 160 390 235Q340 320 250 318T110 235Q60 160 125 95Q160 20 250 35Z" fill="#cf2438"/></g><g fill="none" stroke="#7f1022" stroke-width="15" stroke-linecap="round"><path d="M250 175Q220 150 250 128Q300 120 302 170Q296 230 238 224Q170 212 182 145Q200 80 272 82Q350 96 348 176"/><path d="M130 165Q142 270 250 278Q330 276 365 225"/></g>`],
+['Kaplan',`<g stroke="#1d1a16" stroke-width="20" stroke-linejoin="round"><path d="M90 60L185 95Q250 78 315 95L410 60Q445 120 415 185Q455 290 385 375Q320 455 250 460Q180 455 115 375Q45 290 85 185Q55 120 90 60Z" fill="#f28c28"/></g><path d="M250 290Q360 275 360 355Q320 435 250 440Q180 435 140 355Q140 275 250 290Z" fill="#fff0d6"/><g fill="#1d1a16"><path d="M232 95H268L250 175ZM185 112L215 180L172 135ZM315 112L285 180L328 135ZM80 225L150 240L85 262ZM420 225L350 240L415 262ZM90 300L150 296L108 338ZM410 300L350 296L392 338ZM212 295H288L250 338Z"/></g><path d="M145 215L220 240Q180 272 145 215ZM355 215L280 240Q320 272 355 215Z" fill="#ffe14a" stroke="#1d1a16" stroke-width="9"/><path d="M250 335V365M250 365Q215 395 190 362M250 365Q285 395 310 362" fill="none" stroke="#1d1a16" stroke-width="11" stroke-linecap="round"/><path d="M212 382L224 416L236 385M264 385L276 416L288 382" fill="#fff" stroke="#1d1a16" stroke-width="6"/>`],
+['Çapa',`<path d="M250 20L450 85V250Q440 405 250 480Q60 405 50 250V85Z" fill="#f4ead2" stroke="#1f3f77" stroke-width="30" stroke-linejoin="round"/><g fill="none" stroke="#c42c25" stroke-width="30" stroke-linecap="round"><circle cx="250" cy="130" r="32"/><path d="M250 165V385M180 205H320M130 285Q140 385 250 390Q360 385 370 285"/></g><path d="M95 300L132 245L168 300ZM332 300L368 245L405 300Z" fill="#c42c25"/>`]];
+/* nakış görünümü: iplik çizgileri + hafif ışık */
+const stitch=src=>{const w=src.width,h=src.height,o=mk(w,h),x=o.getContext('2d');x.drawImage(src,0,0);x.globalCompositeOperation='source-atop';
+const g=Math.max(3,Math.max(w,h)/125);x.lineWidth=g*.42;
+for(let i=-h;i<w;i+=g){x.strokeStyle='rgba(0,0,0,.17)';x.beginPath();x.moveTo(i,h);x.lineTo(i+h,0);x.stroke();x.strokeStyle='rgba(255,255,255,.2)';x.beginPath();x.moveTo(i+g*.45,h);x.lineTo(i+g*.45+h,0);x.stroke()}
+const r=x.createLinearGradient(0,0,w,h);r.addColorStop(0,'rgba(255,255,255,.16)');r.addColorStop(1,'rgba(0,0,0,.16)');x.fillStyle=r;x.fillRect(0,0,w,h);return o};
+const SW=[['Kırmızı','#c42c25','#fff3d8'],['Lacivert','#1f3563','#ffd02e'],['Siyah','#24231f','#ffffff'],['Sarı','#f7c62f','#1d1a16'],['Yeşil','#17614f','#fff3d8']];
+const nameArt=(t,k)=>{const f='900 120px Rubik, sans-serif',q=mk(9,9).getContext('2d');q.font=f;const w=Math.ceil(q.measureText(t).width)+130,c=mk(w,200),x=c.getContext('2d'),s=SW[k];
+x.fillStyle=s[1];x.strokeStyle=s[2];x.lineWidth=14;x.beginPath();x.roundRect(8,8,w-16,184,60);x.fill();x.stroke();x.fillStyle=s[2];x.font=f;x.textAlign='center';x.textBaseline='middle';x.fillText(t,w/2,107);return stitch(c)};
+
+let P={},bg={},surf='ceket_on',sel=null,hist=[],n=1,sw=0,photo=null,photoW=90,ready=false;
+let items={ceket_on:[],ceket_arka:[],tisort_on:[],tisort_arka:[],bere_on:[],bere_arka:[],sweat_on:[],sweat_arka:[],sapka_on:[],sapka_arka:[],canta_on:[],canta_arka:[],foto:[]};
+surf='ceket_on';sel=null;
+const cur=()=>items[surf],S=()=>cur().find(i=>i.id===sel),ppc=()=>C.width/(surf==='foto'?photoW:G[surf].w);
+const dim=i=>{const a=P[i.p].img,k=i.cm*ppc()/Math.max(a.width,a.height);return[a.width*k,a.height*k]};
+const say=t=>$('msg').textContent=t;
+const push=()=>{hist.push(JSON.stringify([surf,items]));if(hist.length>60)hist.shift()};
+const paint=(x,ui)=>{x.clearRect(0,0,C.width,C.height);const b=surf==='foto'?photo:bg[surf];if(b){x.save();if(surf!=='foto'){x.shadowColor='rgba(0,0,0,.34)';x.shadowBlur=C.width*.022;x.shadowOffsetY=C.width*.009}x.drawImage(b,0,0,C.width,C.height);x.restore()}
+for(const i of cur()){const[w,h]=dim(i);x.save();x.translate(i.x,i.y);x.rotate(i.r*Math.PI/180);x.shadowColor='rgba(0,0,0,.5)';x.shadowBlur=C.width*.008;x.shadowOffsetX=C.width*.002;x.shadowOffsetY=C.width*.005;x.drawImage(P[i.p].img,-w/2,-h/2,w,h);x.restore()}
+const s=ui&&S();if(s){const[w,h]=dim(s),u=C.width/(C.clientWidth||C.width);x.save();x.translate(s.x,s.y);x.rotate(s.r*Math.PI/180);x.lineWidth=2*u;x.strokeStyle='#fff';x.strokeRect(-w/2,-h/2,w,h);x.setLineDash([7*u,5*u]);x.strokeStyle='#1d1a16';x.strokeRect(-w/2,-h/2,w,h);x.setLineDash([]);x.beginPath();x.arc(w/2,h/2,11*u,0,7);x.fillStyle='#c92a1b';x.fill();x.strokeStyle='#fff';x.lineWidth=3*u;x.stroke();x.restore()}};
+const tr=v=>String(Math.round(v*2)/2).replace('.',',');
+const draw=()=>{if(!ready)return;paint(X,true);const s=S();for(const k of['cm','rot','dup','front','del'])$(k).disabled=!s;$('undo').disabled=!hist.length;
+if(s){$('cm').value=s.cm;$('rot').value=s.r}$('cmO').textContent=s?tr(s.cm)+' cm':'Arma seç';$('rotO').textContent=s?Math.round(s.r)+'°':'';
+$('scaleBox').hidden=surf!=='foto';$('wcm').value=photoW;$('wO').textContent=photoW+' cm'};
+const tabs=()=>{$('tabs').innerHTML=Object.keys(U).map(k=>`<button data-k="${k}" aria-pressed="${urun()===k}">${U[k]}</button>`).join('')+(photo?`<button data-k="foto" aria-pressed="${surf==='foto'}">Fotoğrafım</button>`:'')+`<label class="file">${photo?'Fotoğrafı değiştir':'Kendi fotoğrafını yükle'}<input type="file" id="photoFile" accept="image/*"></label>`;
+$('dots').hidden=$('renk').hidden=surf==='foto';$('renk').innerHTML=surf==='foto'?'':pal(urun()).map(c=>`<button class="rk" data-c="${c[0]}" aria-label="${c[1]}" title="${c[1]}" aria-pressed="${renkAd(urun())===c[1]}" style="background:${c[2]}"></button>`).join('');$('dots').innerHTML=surf==='foto'?'':Object.keys(YON).map(y=>`<button data-y="${y}" aria-pressed="${yon()===y}">${YON[y]}</button>`).join('')};
+const go=async k=>{if(k!=='foto'&&!ham[k]){const i=new Image;i.src=FOTO[k];await i.decode();ham[k]=i}
+if(k!=='foto'){const u=k.split('_')[0],c=secili(u);bg[k]=c[0]==='asil'?ham[k]:boya(ham[k],c[2],u)}
+surf=k;const b=k==='foto'?photo:bg[k];C.width=b.width;C.height=b.height;
+if(!S())sel=cur().at(-1)?.id??null;tabs();draw()};
+const add=p=>{push();const big=surf==='foto'?photoW*.22:surf==='sapka_arka'?4:urun()==='bere'?6:urun()==='sapka'?6:14,id='n'+Date.now()+n++;cur().push({id,p,x:C.width/2,y:C.height*(surf==='sapka_arka'?.36:urun()==='bere'?.8:urun()==='sapka'?.45:.5),cm:Math.min(32,Math.max(3,Math.round(big*2)/2)),r:0});sel=id;draw();say(P[p].ad+' eklendi. Sürükleyip yerine koy.')};
+const thumbs=()=>{$('list').replaceChildren(...Object.keys(P).map(k=>{const a=P[k].img,b=document.createElement('button'),t=mk(152,152),z=152/Math.max(a.width,a.height),s=document.createElement('span');t.getContext('2d').drawImage(a,(152-a.width*z)/2,(152-a.height*z)/2,a.width*z,a.height*z);s.textContent=P[k].ad;b.append(t,s);b.onclick=()=>add(k);return b}))};
+const load=async f=>{const u=URL.createObjectURL(f);try{const i=new Image;i.src=u;await i.decode();return i}finally{setTimeout(()=>URL.revokeObjectURL(u),2000)}};
+const fit=(i,m)=>{const k=Math.min(1,m/Math.max(i.naturalWidth,i.naturalHeight)),c=mk(Math.max(1,Math.round(i.naturalWidth*k)),Math.max(1,Math.round(i.naturalHeight*k)));c.getContext('2d').drawImage(i,0,0,c.width,c.height);return c};
+/* kenardan içeri doğru, köşe rengine benzeyen pikselleri siler */
+const cut=(c,clean)=>{const w=c.width,h=c.height,x=c.getContext('2d',{willReadFrequently:true}),D=x.getImageData(0,0,w,h),d=D.data;
+if(clean&&d[3]>250){const r=d[0],g=d[1],b=d[2],seen=new Uint8Array(w*h),q=[];const t=i=>{if(seen[i])return;seen[i]=1;const j=i*4;if(Math.abs(d[j]-r)+Math.abs(d[j+1]-g)+Math.abs(d[j+2]-b)<60)q.push(i)};
+for(let i=0;i<w;i++){t(i);t((h-1)*w+i)}for(let i=0;i<h;i++){t(i*w);t(i*w+w-1)}
+while(q.length){const i=q.pop(),a=i%w;d[i*4+3]=0;if(a)t(i-1);if(a<w-1)t(i+1);if(i>=w)t(i-w);if(i<w*(h-1))t(i+w)}x.putImageData(D,0,0)}
+let l=w,u=h,R=-1,B=-1;for(let i=0;i<w*h;i++)if(d[i*4+3]>12){const a=i%w,e=(i/w)|0;if(a<l)l=a;if(a>R)R=a;if(e<u)u=e;if(e>B)B=e}
+if(R<0)return null;const o=mk(R-l+1,B-u+1);o.getContext('2d').drawImage(c,-l,-u);return o};
+
+/* sürükleme, köşeden büyütme, iki parmak */
+const pt=e=>{const r=C.getBoundingClientRect();return[(e.clientX-r.left)*C.width/r.width,(e.clientY-r.top)*C.height/r.height]};
+const loc=(i,x,y)=>{const a=-i.r*Math.PI/180,X=x-i.x,Y=y-i.y;return[X*Math.cos(a)-Y*Math.sin(a),X*Math.sin(a)+Y*Math.cos(a)]};
+const onH=(x,y)=>{const s=S();if(!s)return false;const[w,h]=dim(s),[a,b]=loc(s,x,y);return Math.hypot(a-w/2,b-h/2)<24*C.width/C.clientWidth};
+const hit=(x,y)=>[...cur()].reverse().find(i=>{const[w,h]=dim(i),[a,b]=loc(i,x,y);return Math.abs(a)<=w/2&&Math.abs(b)<=h/2});
+const lim=v=>Math.min(32,Math.max(3,Math.round(v*2)/2)),ang=v=>((v+540)%360+360)%360-180;
+const ptr=new Map;let dr=null;
+const two=()=>{const[a,b]=[...ptr.values()];return[Math.hypot(b[0]-a[0],b[1]-a[1]),Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI]};
+C.addEventListener('touchstart',e=>{if(!ready)return;const p=pt(e.touches[0]);if(e.touches.length>1||onH(...p)||hit(...p))e.preventDefault()},{passive:false});
+C.addEventListener('pointerdown',e=>{if(!ready)return;const p=pt(e);ptr.set(e.pointerId,p);try{C.setPointerCapture(e.pointerId)}catch{}
+if(ptr.size===2&&S()){const[a,b]=two();if(!dr)push();dr={m:'pinch',a,b,cm:S().cm,r:S().r};return}
+if(ptr.size>2)return;
+if(onH(...p)){const s=S();push();dr={m:'size',d:Math.hypot(p[0]-s.x,p[1]-s.y),t:Math.atan2(p[1]-s.y,p[0]-s.x)*180/Math.PI,cm:s.cm,r:s.r}}
+else{const i=hit(...p);sel=i?.id??null;if(i){push();dr={m:'move',dx:i.x-p[0],dy:i.y-p[1]}}draw()}});
+C.addEventListener('pointermove',e=>{const p=pt(e);if(!ptr.has(e.pointerId)){C.style.cursor=!ready?'':onH(...p)?'nwse-resize':hit(...p)?'grab':'default';return}
+ptr.set(e.pointerId,p);const s=S();if(!dr||!s)return;dr.did=1;
+if(dr.m==='move'){s.x=Math.min(C.width,Math.max(0,p[0]+dr.dx));s.y=Math.min(C.height,Math.max(0,p[1]+dr.dy))}
+else if(dr.m==='size'){s.cm=lim(dr.cm*Math.hypot(p[0]-s.x,p[1]-s.y)/dr.d);let r=ang(dr.r+Math.atan2(p[1]-s.y,p[0]-s.x)*180/Math.PI-dr.t);if(Math.abs(r)<4)r=0;s.r=r}
+else if(ptr.size>=2){const[a,b]=two();s.cm=lim(dr.cm*a/dr.a);s.r=ang(dr.r+b-dr.b)}draw()});
+const up=e=>{ptr.delete(e.pointerId);if(dr){if(!dr.did)hist.pop();dr=null}draw()};C.addEventListener('pointerup',up);C.addEventListener('pointercancel',up);
+const rm=()=>{if(!S())return;push();items[surf]=cur().filter(i=>i.id!==sel);sel=cur().at(-1)?.id??null;draw();say('Arma silindi. Geri al ile getirebilirsin.')};
+C.addEventListener('keydown',e=>{const s=S(),m={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!s)return;if(m){e.preventDefault();if(!e.repeat)push();const k=ppc()*(e.shiftKey?2:.5);s.x=Math.min(C.width,Math.max(0,s.x+m[0]*k));s.y=Math.min(C.height,Math.max(0,s.y+m[1]*k));draw()}else if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();rm()}});
+$('del').onclick=rm;
+$('undo').onclick=()=>{const h=hist.pop();if(!h)return;const[k,i]=JSON.parse(h);items=i;go(k);say('Geri alındı.')};
+$('dup').onclick=()=>{const s=S();if(!s)return;push();const id='n'+Date.now()+n++;cur().push({...s,id,x:Math.min(C.width,s.x+C.width*.06),y:Math.min(C.height,s.y+C.height*.06)});sel=id;draw()};
+$('front').onclick=()=>{const s=S();if(!s)return;push();items[surf]=[...cur().filter(i=>i!==s),s];draw()};
+for(const[k,f]of[['cm','cm'],['rot','r']]){let on=0;$(k).addEventListener('input',e=>{if(!S())return;if(!on){push();on=1}S()[f]=+e.target.value;draw()});$(k).addEventListener('change',()=>on=0)}
+$('wcm').addEventListener('input',e=>{photoW=+e.target.value;draw()});
+$('tabs').addEventListener('click',e=>{const k=e.target.closest('button')?.dataset.k;if(k)go(k==='foto'?k:k+'_'+(yon()||'arka'))});
+$('renk').addEventListener('click',async e=>{const c=e.target.closest('button')?.dataset.c;if(c){col[urun()]=c;await go(surf);say('Renk: '+renkAd(urun())+'.');$('renk').querySelector('[aria-pressed=true]')?.focus()}});
+$('dots').addEventListener('click',e=>{const y=e.target.closest('button')?.dataset.y;if(y)go(urun()+'_'+y)});
+$('tabs').addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;say('Fotoğraf açılıyor…');try{photo=fit(await load(f),1600);await go('foto');if(!cur().length)add(Object.keys(P)[4]);else{for(const i of cur()){i.x=Math.min(i.x,C.width);i.y=Math.min(i.y,C.height)}draw()}say('Fotoğraf hazır. Ölçü için fotoğrafın enini cm olarak ayarla.')}catch{say('Bu fotoğraf açılamadı. JPG veya PNG dene.')}});
+$('patchFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const c=cut(fit(await load(f),900),$('clean').checked);if(!c)return say('Görselde arma kalmadı. Arka plan temizlemeyi kapatıp yeniden dene.');const k='u'+Date.now();P[k]={ad:f.name.replace(/\.[^.]+$/,'').slice(0,18),img:c};thumbs();add(k)}catch{say('Bu görsel açılamadı. JPG veya PNG dene.')}});
+const sws=()=>$('sws').innerHTML=SW.map((s,i)=>`<button class="sw" data-i="${i}" aria-label="${s[0]}" title="${s[0]}" aria-pressed="${i===sw}" style="background:${s[1]}"></button>`).join('');
+$('sws').onclick=e=>{const i=e.target.closest('button')?.dataset.i;if(i!=null){sw=+i;sws()}};
+const mkName=(t,k,id)=>{P[id]={ad:t,img:nameArt(t,k),t,k}};
+const addN=async()=>{const t=$('name').value.trim();if(!t)return say('Önce bir isim yaz.');try{await document.fonts.load('900 120px Rubik',t)}catch{}const id='t'+Date.now();mkName(t,sw,id);thumbs();add(id)};
+$('addName').onclick=addN;$('name').onkeydown=e=>{if(e.key==='Enter')addN()};
+const satir=k=>items[k].map((i,j)=>`${j+1}. ${P[i.p].ad}, en uzun kenar ${tr(i.cm)} cm, açı ${Math.round(i.r)}°`).join('\n')||'Arma yok';
+const info=()=>'RetroPatch arma denemesi\nÜrün: '+(surf==='foto'?'Kendi fotoğrafım\n'+satir('foto'):U[urun()]+' ('+renkAd(urun())+')'+Object.keys(YON).map(y=>`\n${YON[y]}:\n${satir(urun()+'_'+y)}`).join(''));
+$('copy').onclick=()=>{window.open('https://wa.me/905375295290?text='+encodeURIComponent('Merhaba, sitede üzerinde dene ile baktım:\n'+(Q.ad?'Ürün: '+Q.ad+'\n':'')+info().replace('RetroPatch arma denemesi\n','')),'_blank')};
+let dl=null;
+$('save').onclick=()=>{const o=mk(C.width,C.height),x=o.getContext('2d');paint(x,false);x.globalCompositeOperation='destination-over';x.fillStyle='#f7c62f';x.fillRect(0,0,o.width,o.height);
+o.toBlob(async b=>{try{if(dl)await dl.save({filename:surf.replace('_','-')+'-arma.png',data:b});else{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=surf.replace('_','-')+'-arma.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}say('Görsel hazır.')}catch{say('Görsel indirilmedi.')}},'image/png')};
+/* ürün sayfasından gelen yama: ?id=&img=&ad=&olcu=&geri= */
+const Q=Object.fromEntries(new URLSearchParams(location.search));
+const okImg=u=>/^https:\/\/ik\.imagekit\.io\//.test(u||'');
+const start=async()=>{
+  if(Q.geri&&/^\/[\w\-\/.?=&%]*$/.test(Q.geri)){$('back').href=Q.geri;$('buy').href=Q.geri}else $('back').hidden=true;
+  if(!Q.img)$('buy').hidden=true;
+  if(okImg(Q.img)){say('Yama yükleniyor…');try{const i=new Image;i.crossOrigin='anonymous';i.src=Q.img+(Q.img.includes('?')?'&':'?')+'tr=w-900';await i.decode();
+    const c=cut(fit(i,900),true)||cut(fit(i,900),false);const m=String(Q.olcu||'').match(/(\d+(?:[.,]\d+)?)\s*[x×]\s*(\d+(?:[.,]\d+)?)/i);
+    const cm=m?Math.max(parseFloat(m[1].replace(',','.')),parseFloat(m[2].replace(',','.'))):9;
+    P.p0={ad:(Q.ad||'Yama').slice(0,40),img:c};items.ceket_on.push({id:'p0i',p:'p0',x:402,y:300,cm:Math.min(32,Math.max(3,cm)),r:0});sel='p0i';
+    document.title=(Q.ad||'Yama')+' — Üzerinde Dene | RetroPatch'}catch(e){say('Yama görseli açılamadı; kendi tasarımınızı yükleyebilirsiniz.')}}
+  ready=true;thumbs();sws();await go(surf);if(P.p0)say((Q.ad||'Yama')+' göğüste. Sürükle, köşedeki kırmızı noktadan büyüt ya da döndür. Üstten kıyafeti ve rengi değiştir.')};
+start();
+const ro=new ResizeObserver(()=>draw());ro.observe(C);
+}</script></body></html>
