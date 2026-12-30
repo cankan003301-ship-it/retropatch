@@ -1862,8 +1862,8 @@ document.addEventListener('DOMContentLoaded', function(){
 <div id="rpGalUp" role="dialog" aria-modal="true" aria-label="Fotoğrafını paylaş" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px" onclick="if(event.target===this)this.style.display='none'">
   <div style="background:var(--bg2,#141414);border:1px solid var(--border,#2a2a2a);max-width:440px;width:100%;padding:22px;max-height:92vh;overflow:auto">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><b style="font-family:'Bebas Neue',cursive;font-size:24px;letter-spacing:2px;color:var(--accent,#c8a96e)">📸 FOTOĞRAFINI PAYLAŞ</b><button type="button" onclick="document.getElementById('rpGalUp').style.display='none'" aria-label="Kapat" style="background:none;border:0;color:inherit;font-size:22px;cursor:pointer">✕</button></div>
-    <p style="font-size:13px;line-height:1.6;opacity:.8;margin:0 0 12px">Yamanızı kullandığınız fotoğrafı yükleyin (en fazla 3). Onaylandıktan sonra ana sayfada adınızın baş harfiyle paylaşılır.</p>
-    <label style="display:block;border:1px dashed var(--border,#444);padding:16px;text-align:center;cursor:pointer;font-size:13px;margin-bottom:10px"><input type="file" id="rpGalFiles" accept="image/*" multiple hidden onchange="rpGalPick(this)">📷 Fotoğraf seç <small style="opacity:.7">(en fazla 3)</small></label>
+    <p style="font-size:13px;line-height:1.6;opacity:.8;margin:0 0 12px">Yamanızı kullandığınız fotoğrafı yükleyin (en fazla 5). Onaylandıktan sonra ana sayfada adınızın baş harfiyle paylaşılır.</p>
+    <label style="display:block;border:1px dashed var(--border,#444);padding:16px;text-align:center;cursor:pointer;font-size:13px;margin-bottom:10px"><input type="file" id="rpGalFiles" accept="image/*" multiple hidden onchange="rpGalPick(this)">📷 Fotoğraf seç <small style="opacity:.7">(en fazla 5)</small></label>
     <div id="rpGalPrev" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"></div>
     <input type="text" id="rpGalCap" maxlength="80" placeholder="Hangi yama? (isteğe bağlı, ör. Anarşi Patch)" style="width:100%;padding:10px;margin-bottom:10px;background:var(--bg3,#1c1c1c);border:1px solid var(--border,#333);color:inherit">
     <label style="display:flex;gap:8px;font-size:12px;line-height:1.5;margin-bottom:14px;cursor:pointer"><input type="checkbox" id="rpGalOk" style="margin-top:3px">Fotoğrafımın RetroPatch sitesinde ve sosyal medya hesaplarında, adımın baş harfiyle paylaşılmasına izin veriyorum.</label>
@@ -1871,7 +1871,7 @@ document.addEventListener('DOMContentLoaded', function(){
   </div>
 </div>
 <script>
-// Müşterilerimizden: yalnızca üyeler, en fazla 3 fotoğraf, admin onayından sonra yayında
+// Müşterilerimizden: yalnızca üyeler, en fazla 5 fotoğraf, admin onayından sonra yayında
 let _rpGal = [];
 function rpGalShare() {
   const u = (typeof firebase !== 'undefined' && firebase.auth) ? firebase.auth().currentUser : null;
@@ -1884,8 +1884,8 @@ function rpGalDraw() {
 }
 function rpGalPick(inp) {
   const fs = [...inp.files].filter(f => /^image\//.test(f.type));
-  if (_rpGal.length + fs.length > 3) (window.showToast || alert)('En fazla 3 fotoğraf yükleyebilirsiniz.');
-  fs.slice(0, 3 - _rpGal.length).forEach(f => _rpGal.push({ f, prev: URL.createObjectURL(f) }));
+  if (_rpGal.length + fs.length > 5) (window.showToast || alert)('En fazla 5 fotoğraf yükleyebilirsiniz.');
+  fs.slice(0, 5 - _rpGal.length).forEach(f => _rpGal.push({ f, prev: URL.createObjectURL(f) }));
   inp.value = ''; rpGalDraw();
 }
 function rpGalShrink(file) {

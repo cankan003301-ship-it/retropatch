@@ -100,18 +100,18 @@ export async function accountDelete(req, res) {
   } catch (e) { return sendErr(res, e); }
 }
 
-// POST /api/track?galup=1  { photos[] (≤3, ImageKit), caption }  → üye, "Müşterilerimizden" bölümü için fotoğraf yükler (admin onayı bekler)
+// POST /api/track?galup=1  { photos[] (≤5, ImageKit), caption }  → üye, "Müşterilerimizden" bölümü için fotoğraf yükler (admin onayı bekler)
 export async function galleryUpload(req, res) {
   try {
     const uid = await authUid(req);
     const { db, FieldValue } = fb();
     const b = bodyOf(req);
-    const photos = (Array.isArray(b.photos) ? b.photos : []).map(String).filter(u => /^https:\/\/ik\.imagekit\.io\/[\w\-./%]+$/.test(u)).slice(0, 3);
+    const photos = (Array.isArray(b.photos) ? b.photos : []).map(String).filter(u => /^https:\/\/ik\.imagekit\.io\/[\w\-./%]+$/.test(u)).slice(0, 5);
     if (!photos.length) return res.status(400).json({ error: 'En az bir fotoğraf ekleyin' });
     if (!b.consent) return res.status(400).json({ error: 'Paylaşım iznini onaylayın' });
     const caption = String(b.caption || '').replace(/[<>]/g, '').trim().slice(0, 80);
     const pend = await db.collection('gallery').where('userId', '==', uid).where('pending', '==', true).get();
-    if (pend.size + photos.length > 3) return res.status(429).json({ error: 'Onay bekleyen en fazla 3 fotoğrafınız olabilir' });
+    if (pend.size + photos.length > 5) return res.status(429).json({ error: 'Onay bekleyen en fazla 5 fotoğrafınız olabilir' });
     const u = (await db.collection('users').doc(uid).get()).data() || {};
     const nm = String(u.name || u.displayName || '').trim().split(/\s+/), who = nm[0] ? nm[0] + (nm[1] ? ' ' + nm[1][0] + '.' : '') : 'Müşterimiz';
     const batch = db.batch(), now = Date.now();
