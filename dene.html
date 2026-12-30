@@ -204,6 +204,8 @@ const start=async()=>{
     document.title=(Q.ad||'Yama')+' — Üzerinde Dene | RetroPatch'}catch(e){say('Yama görseli açılamadı; kendi tasarımınızı yükleyebilirsiniz.')}}
   ready=true;thumbs();sws();await go(surf);if(P.p0)say((Q.ad||'Yama')+(window._sirt?' sırtta. ':' göğüste. ')+'Sürükle, köşedeki altın noktadan büyüt ya da döndür. Üstten kıyafeti ve rengi değiştir.')};
 start();
+/* katalog modunda sepet yerine sipariş listesi */
+fetch('/api/track?site=1').then(r=>r.json()).then(t=>{if(t&&t.catalog)$('buy').textContent='📋 Bu yamayı listeye ekle'}).catch(()=>{});
 $('clean').addEventListener('change',()=>{if(!P.p0||!P.p0.raw)return;const r=P.p0.raw,k=document.createElement('canvas');k.width=r.width;k.height=r.height;k.getContext('2d').drawImage(r,0,0);P.p0.img=cut(k,$('clean').checked)||P.p0.img;thumbs();draw();say($('clean').checked?'Arka plan kaldırıldı.':'Yama fotoğrafı arka planıyla gösteriliyor.')});
 const ro=new ResizeObserver(()=>draw());ro.observe(C);
 }</script></body></html>
