@@ -4,38 +4,37 @@
 <meta name="description" content="Nakış yamayı ceket, sweatshirt, tişört, şapka, bere ve çanta üzerinde ya da kendi fotoğrafınızda deneyin; boyutunu ve yerini ayarlayın.">
 <meta name="robots" content="noindex,follow">
 <link rel="icon" href="/favicon.ico" sizes="any">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@400;500;600;700&family=Rubik:wght@900&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#1c1a17);--ink:light-dark(#1d1a16,#f6f1e6);--soft:light-dark(#f3f1ec,#2b2823);--line:light-dark(#8b857a,#8d8679);--mute:light-dark(#5d574d,#beb6a7);--sun:light-dark(#f7c62f,#d9a713);--red:#c92a1b}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:dark;--bg:#0a0a0a;--ink:#e8e8e8;--soft:#1a1a1a;--line:#333;--mute:#9a9a9a;--sun:#141414;--red:#c8a96e;--gold:#c8a96e}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
 button,input{font:inherit;color:inherit}
-button,.file{min-height:44px;padding:8px 14px;border:2px solid var(--line);border-radius:10px;background:var(--bg);font-weight:500;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+button,.file{min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:0;background:var(--soft);letter-spacing:.5px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-align:center}
 button:disabled{opacity:.45;cursor:default}
 :focus-visible,.file:focus-within{outline:3px solid #1f5fd0;outline-offset:2px}
-.main{background:var(--red);border-color:var(--red);color:#fff}
+.main{background:var(--gold);border-color:var(--gold);color:#000;font-weight:700}
 input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
-h2{font-size:18px;margin:0 0 10px;line-height:1.2}
+h2{font:400 22px/1.1 'Bebas Neue',sans-serif;letter-spacing:2px;color:var(--gold);margin:0 0 10px}
 small{font-size:14px;color:var(--mute);display:block}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <style>
 main{display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:100vh}
-#stage{background:var(--sun);color:#1d1a16;padding:20px max(16px,2.5vw);display:flex;flex-direction:column;gap:12px}
-h1{font-weight:900;font-size:clamp(30px,3.6vw,46px);line-height:1.05;margin:0}
+#stage{background:var(--sun);color:var(--ink);border-right:1px solid #222;padding:20px max(16px,2.5vw);display:flex;flex-direction:column;gap:12px}
+h1{font:400 clamp(34px,4vw,56px)/1 'Bebas Neue',sans-serif;letter-spacing:3px;margin:0}
 [hidden]{display:none!important}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-#stage button,#stage .file{background:#fff;border-color:#1d1a16;color:#1d1a16}
-#stage [aria-pressed=true]{background:#1d1a16;color:#fff}
-#view{flex:1;display:grid;place-items:center}
+#stage button,#stage .file{background:#1a1a1a;border-color:#333;color:var(--ink)}
+#stage [aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#000}
+#view{flex:1;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#2a2620,#141414 70%);border:1px solid #222}
 canvas#c{display:block;max-width:100%;max-height:min(62vh,820px);touch-action:pan-y;cursor:grab;border-radius:8px}
-#stage .rk{width:36px;min-height:36px;padding:0;border-radius:50%}#stage .rk[aria-pressed=true]{outline:3px solid #1d1a16;outline-offset:3px}#renk{gap:10px;padding:4px}
+#stage .rk{width:36px;min-height:36px;padding:0;border-radius:50%}#stage .rk[aria-pressed=true]{outline:3px solid var(--gold);outline-offset:3px}#renk{gap:10px;padding:4px}
 #msg{margin:0;min-height:24px;font-weight:500}
 @media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}canvas#c{max-height:52vh}}
 </style>
 <main><section id="stage" aria-label="Deneme alanı">
-<div class="row" style="justify-content:space-between"><a href="/" style="font-weight:900;color:#1d1a16;text-decoration:none;letter-spacing:1px">← RETROPATCH</a><a id="back" href="/urunler.html" style="font-weight:700;color:#1d1a16">Ürüne dön</a></div>
+<div class="row" style="justify-content:space-between"><a href="/" style="text-decoration:none"><img src="/retro_logo.png" alt="RetroPatch" height="28" style="display:block"></a><a id="back" href="/urunler.html" style="font-weight:700;color:var(--gold)">← Ürüne dön</a></div>
 <h1>Yamayı üstünde gör</h1>
 <div class="row" id="tabs"></div>
 <div class="row"><div class="row" id="dots" role="group" aria-label="Ön ya da arka"></div><div class="row" id="renk" role="group" aria-label="Ürün rengi"></div></div>
@@ -46,12 +45,12 @@ canvas#c{display:block;max-width:100%;max-height:min(62vh,820px);touch-action:pa
 <style>
 #panel{padding:20px max(16px,2vw);display:grid;gap:24px;align-content:start}
 #list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-#list button{flex-direction:column;padding:8px 4px;font-size:14px;line-height:1.2;gap:6px;justify-content:start;background:var(--soft);border-color:transparent}
-#list button:hover{border-color:var(--red)}
+#list button{flex-direction:column;padding:8px 4px;font-size:14px;line-height:1.2;gap:6px;justify-content:start;background:var(--soft);border-color:#2a2a2a}
+#list button:hover{border-color:var(--gold)}
 #list canvas{width:76px;height:76px;object-fit:contain}
 .sl{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin-bottom:8px}.sl input{grid-column:1/-1;width:100%;height:32px;accent-color:var(--red);margin:0}.sl output{font-weight:700}
-.txt{flex:1;min-height:44px;border:2px solid var(--line);border-radius:10px;background:var(--bg);padding:8px 12px;font-size:16px}
-.chk{display:flex;gap:10px;align-items:center;min-height:44px}.chk input{width:22px;height:22px;accent-color:var(--red);flex:none}
+.txt{flex:1;min-height:44px;border:1px solid var(--line);border-radius:0;background:var(--bg);padding:8px 12px;font-size:16px}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px}.chk input{width:22px;height:22px;accent-color:var(--gold);flex:none}
 .sw{width:44px;padding:0;border-radius:50%}.sw[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:2px}
 #panel .file{width:100%}#acts{display:grid;gap:8px}
 @media(min-width:560px) and (max-width:860px){#panel{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -59,7 +58,7 @@ canvas#c{display:block;max-width:100%;max-height:min(62vh,820px);touch-action:pa
 <section id="panel" aria-label="Arma seçimi">
 <div><h2>Yamalar</h2><div id="list"></div><small style="margin-top:8px">Yamaya dokunun, seçili kıyafete eklensin. Kıyafet fotoğrafları: Unsplash.</small>
 <label class="file" style="margin-top:8px">Kendi tasarımını yükle<input type="file" id="patchFile" accept="image/png,image/jpeg,image/webp"></label>
-<label class="chk"><input type="checkbox" id="clean" checked>Yüklerken düz arka planı temizle</label></div>
+<label class="chk"><input type="checkbox" id="clean" checked>Arka planı kaldır</label></div>
 <div><h2>Seçili arma</h2><div id="sel">
 <label class="sl">En uzun kenar<output id="cmO"></output><input type="range" id="cm" min="3" max="32" step="0.5"></label>
 <label class="sl">Açı<output id="rotO"></output><input type="range" id="rot" min="-180" max="180" step="1"></label></div>
@@ -87,14 +86,6 @@ let s=0,ref=0;while(ref<255&&(s+=H[ref])<n*.6)ref++;const g={ceket:1.15,sweat:1.
 for(let i=0;i<d.length;i+=4){if(!d[i+3]||(u==='ceket'&&d[i]>d[i+2]+14))continue;const k=Math.pow(L(i)/ref,g),e=(k-1)*(k>1?34:0)+par*k;for(let j=0;j<3;j++)d[i+j]=T[j]*Math.min(k,1.25)+e}
 x.putImageData(D,0,0);return c};
 const urun=()=>surf.split('_')[0],yon=()=>surf.split('_')[1];
-/* örnek armalar, 500x500 */
-const A=[
-['Gün batımı',`<circle cx="250" cy="250" r="225" fill="#233a66" stroke="#f4e7c5" stroke-width="30"/><clipPath id="k"><circle cx="250" cy="250" r="208"/></clipPath><g clip-path="url(#k)"><circle cx="250" cy="235" r="118" fill="#f6a72d"/><path d="M120 250H380M120 282H380M120 312H380" stroke="#e05a32" stroke-width="13"/><path d="M20 380L150 215L225 310L320 190L490 390V500H20Z" fill="#176159"/><path d="M150 215L190 265L160 280L138 262L112 264ZM320 190L364 242L326 262L302 240L280 242Z" fill="#fff3d8"/><path d="M0 390Q130 350 250 390T500 390V500H0Z" fill="#0f403d"/></g>`],
-['Şimşek',`<path d="M290 25L85 285H210L165 475L415 190H275L350 25Z" fill="#ffd02e" stroke="#1d1a16" stroke-width="34" stroke-linejoin="round"/><path d="M290 25L85 285H210L165 475L415 190H275L350 25Z" fill="#ffd02e"/><path d="M300 55L145 258H200" fill="none" stroke="#fff3ae" stroke-width="16"/>`],
-['Kaset',`<rect x="25" y="105" width="450" height="295" rx="34" fill="#e8553f" stroke="#1d1a16" stroke-width="26"/><rect x="70" y="140" width="360" height="160" rx="16" fill="#fff0cf"/><path d="M70 175H430" stroke="#2a9d8f" stroke-width="20"/><rect x="135" y="205" width="230" height="78" rx="39" fill="#1d1a16"/><g fill="#fff0cf"><circle cx="180" cy="244" r="25"/><circle cx="320" cy="244" r="25"/></g><g fill="#1d1a16"><circle cx="180" cy="244" r="10"/><circle cx="320" cy="244" r="10"/><path d="M145 400L170 330H330L355 400Z"/></g>`],
-['Gül',`<g stroke="#1d1a16" stroke-width="16" stroke-linejoin="round"><path d="M250 270Q262 380 240 480" fill="none" stroke="#1d1a16" stroke-width="38"/><path d="M250 270Q262 380 240 480" fill="none" stroke="#2f7d3f" stroke-width="18"/><path d="M256 400Q330 310 420 340Q380 430 256 400ZM248 430Q170 350 85 385Q135 470 248 430Z" fill="#3c9550"/><path d="M250 35Q340 20 375 95Q440 160 390 235Q340 320 250 318T110 235Q60 160 125 95Q160 20 250 35Z" fill="#cf2438"/></g><g fill="none" stroke="#7f1022" stroke-width="15" stroke-linecap="round"><path d="M250 175Q220 150 250 128Q300 120 302 170Q296 230 238 224Q170 212 182 145Q200 80 272 82Q350 96 348 176"/><path d="M130 165Q142 270 250 278Q330 276 365 225"/></g>`],
-['Kaplan',`<g stroke="#1d1a16" stroke-width="20" stroke-linejoin="round"><path d="M90 60L185 95Q250 78 315 95L410 60Q445 120 415 185Q455 290 385 375Q320 455 250 460Q180 455 115 375Q45 290 85 185Q55 120 90 60Z" fill="#f28c28"/></g><path d="M250 290Q360 275 360 355Q320 435 250 440Q180 435 140 355Q140 275 250 290Z" fill="#fff0d6"/><g fill="#1d1a16"><path d="M232 95H268L250 175ZM185 112L215 180L172 135ZM315 112L285 180L328 135ZM80 225L150 240L85 262ZM420 225L350 240L415 262ZM90 300L150 296L108 338ZM410 300L350 296L392 338ZM212 295H288L250 338Z"/></g><path d="M145 215L220 240Q180 272 145 215ZM355 215L280 240Q320 272 355 215Z" fill="#ffe14a" stroke="#1d1a16" stroke-width="9"/><path d="M250 335V365M250 365Q215 395 190 362M250 365Q285 395 310 362" fill="none" stroke="#1d1a16" stroke-width="11" stroke-linecap="round"/><path d="M212 382L224 416L236 385M264 385L276 416L288 382" fill="#fff" stroke="#1d1a16" stroke-width="6"/>`],
-['Çapa',`<path d="M250 20L450 85V250Q440 405 250 480Q60 405 50 250V85Z" fill="#f4ead2" stroke="#1f3f77" stroke-width="30" stroke-linejoin="round"/><g fill="none" stroke="#c42c25" stroke-width="30" stroke-linecap="round"><circle cx="250" cy="130" r="32"/><path d="M250 165V385M180 205H320M130 285Q140 385 250 390Q360 385 370 285"/></g><path d="M95 300L132 245L168 300ZM332 300L368 245L405 300Z" fill="#c42c25"/>`]];
 /* nakış görünümü: iplik çizgileri + hafif ışık */
 const stitch=src=>{const w=src.width,h=src.height,o=mk(w,h),x=o.getContext('2d');x.drawImage(src,0,0);x.globalCompositeOperation='source-atop';
 const g=Math.max(3,Math.max(w,h)/125);x.lineWidth=g*.42;
@@ -113,7 +104,7 @@ const say=t=>$('msg').textContent=t;
 const push=()=>{hist.push(JSON.stringify([surf,items]));if(hist.length>60)hist.shift()};
 const paint=(x,ui)=>{x.clearRect(0,0,C.width,C.height);const b=surf==='foto'?photo:bg[surf];if(b){x.save();if(surf!=='foto'){x.shadowColor='rgba(0,0,0,.34)';x.shadowBlur=C.width*.022;x.shadowOffsetY=C.width*.009}x.drawImage(b,0,0,C.width,C.height);x.restore()}
 for(const i of cur()){const[w,h]=dim(i);x.save();x.translate(i.x,i.y);x.rotate(i.r*Math.PI/180);x.shadowColor='rgba(0,0,0,.5)';x.shadowBlur=C.width*.008;x.shadowOffsetX=C.width*.002;x.shadowOffsetY=C.width*.005;x.drawImage(P[i.p].img,-w/2,-h/2,w,h);x.restore()}
-const s=ui&&S();if(s){const[w,h]=dim(s),u=C.width/(C.clientWidth||C.width);x.save();x.translate(s.x,s.y);x.rotate(s.r*Math.PI/180);x.lineWidth=2*u;x.strokeStyle='#fff';x.strokeRect(-w/2,-h/2,w,h);x.setLineDash([7*u,5*u]);x.strokeStyle='#1d1a16';x.strokeRect(-w/2,-h/2,w,h);x.setLineDash([]);x.beginPath();x.arc(w/2,h/2,11*u,0,7);x.fillStyle='#c92a1b';x.fill();x.strokeStyle='#fff';x.lineWidth=3*u;x.stroke();x.restore()}};
+const s=ui&&S();if(s){const[w,h]=dim(s),u=C.width/(C.clientWidth||C.width);x.save();x.translate(s.x,s.y);x.rotate(s.r*Math.PI/180);x.lineWidth=2*u;x.strokeStyle='#fff';x.strokeRect(-w/2,-h/2,w,h);x.setLineDash([7*u,5*u]);x.strokeStyle='#c8a96e';x.strokeRect(-w/2,-h/2,w,h);x.setLineDash([]);x.beginPath();x.arc(w/2,h/2,11*u,0,7);x.fillStyle='#c8a96e';x.fill();x.strokeStyle='#fff';x.lineWidth=3*u;x.stroke();x.restore()}};
 const tr=v=>String(Math.round(v*2)/2).replace('.',',');
 const draw=()=>{if(!ready)return;paint(X,true);const s=S();for(const k of['cm','rot','dup','front','del'])$(k).disabled=!s;$('undo').disabled=!hist.length;
 if(s){$('cm').value=s.cm;$('rot').value=s.r}$('cmO').textContent=s?tr(s.cm)+' cm':'Arma seç';$('rotO').textContent=s?Math.round(s.r)+'°':'';
@@ -128,11 +119,19 @@ const add=p=>{push();const big=surf==='foto'?photoW*.22:surf==='sapka_arka'?4:ur
 const thumbs=()=>{$('list').replaceChildren(...Object.keys(P).map(k=>{const a=P[k].img,b=document.createElement('button'),t=mk(152,152),z=152/Math.max(a.width,a.height),s=document.createElement('span');t.getContext('2d').drawImage(a,(152-a.width*z)/2,(152-a.height*z)/2,a.width*z,a.height*z);s.textContent=P[k].ad;b.append(t,s);b.onclick=()=>add(k);return b}))};
 const load=async f=>{const u=URL.createObjectURL(f);try{const i=new Image;i.src=u;await i.decode();return i}finally{setTimeout(()=>URL.revokeObjectURL(u),2000)}};
 const fit=(i,m)=>{const k=Math.min(1,m/Math.max(i.naturalWidth,i.naturalHeight)),c=mk(Math.max(1,Math.round(i.naturalWidth*k)),Math.max(1,Math.round(i.naturalHeight*k)));c.getContext('2d').drawImage(i,0,0,c.width,c.height);return c};
-/* kenardan içeri doğru, köşe rengine benzeyen pikselleri siler */
-const cut=(c,clean)=>{const w=c.width,h=c.height,x=c.getContext('2d',{willReadFrequently:true}),D=x.getImageData(0,0,w,h),d=D.data;
-if(clean&&d[3]>250){const r=d[0],g=d[1],b=d[2],seen=new Uint8Array(w*h),q=[];const t=i=>{if(seen[i])return;seen[i]=1;const j=i*4;if(Math.abs(d[j]-r)+Math.abs(d[j+1]-g)+Math.abs(d[j+2]-b)<60)q.push(i)};
-for(let i=0;i<w;i++){t(i);t((h-1)*w+i)}for(let i=0;i<h;i++){t(i*w);t(i*w+w-1)}
-while(q.length){const i=q.pop(),a=i%w;d[i*4+3]=0;if(a)t(i-1);if(a<w-1)t(i+1);if(i>=w)t(i-w);if(i<w*(h-1))t(i+w)}x.putImageData(D,0,0)}
+/* arka plan kaldırma: kenarların ortanca rengi + renk geçişini takip eden dolgu + yumuşak kenar */
+const cut=(c,clean)=>{const w=c.width,h=c.height,x=c.getContext('2d',{willReadFrequently:true}),D=x.getImageData(0,0,w,h),d=D.data,N=w*h;
+if(clean&&d[3]>250){const br=[[],[],[]],ad=i=>{const j=i*4;br[0].push(d[j]);br[1].push(d[j+1]);br[2].push(d[j+2])};
+for(let i=0;i<w;i++){ad(i);ad((h-1)*w+i)}for(let i=0;i<h;i++){ad(i*w);ad(i*w+w-1)}
+const md=a=>{a.sort((p,q)=>p-q);return a[a.length>>1]},r=md(br[0]),g=md(br[1]),b=md(br[2]);
+const ds=(j,R,G,B)=>Math.abs(d[j]-R)+Math.abs(d[j+1]-G)+Math.abs(d[j+2]-B),bg=new Uint8Array(N),q=[];
+const tp=(i,f)=>{if(bg[i])return;const j=i*4,e=ds(j,r,g,b);if(e<75||(f>=0&&e<150&&ds(j,d[f*4],d[f*4+1],d[f*4+2])<24)){bg[i]=1;q.push(i)}};
+for(let i=0;i<w;i++){tp(i,-1);tp((h-1)*w+i,-1)}for(let i=0;i<h;i++){tp(i*w,-1);tp(i*w+w-1,-1)}
+while(q.length){const i=q.pop(),a=i%w;if(a)tp(i-1,i);if(a<w-1)tp(i+1,i);if(i>=w)tp(i-w,i);if(i<N-w)tp(i+w,i)}
+let rm=0;for(let i=0;i<N;i++)if(bg[i]){d[i*4+3]=0;rm++}
+if(rm<N*.04||rm>N*.97){for(let i=0;i<N;i++)d[i*4+3]=255}
+else for(let i=0;i<N;i++){if(bg[i])continue;const a=i%w;let n=0;if(a&&bg[i-1])n++;if(a<w-1&&bg[i+1])n++;if(i>=w&&bg[i-w])n++;if(i<N-w&&bg[i+w])n++;if(n)d[i*4+3]=n>=2?110:180}
+x.putImageData(D,0,0)}
 let l=w,u=h,R=-1,B=-1;for(let i=0;i<w*h;i++)if(d[i*4+3]>12){const a=i%w,e=(i/w)|0;if(a<l)l=a;if(a>R)R=a;if(e<u)u=e;if(e>B)B=e}
 if(R<0)return null;const o=mk(R-l+1,B-u+1);o.getContext('2d').drawImage(c,-l,-u);return o};
 
@@ -178,7 +177,7 @@ const satir=k=>items[k].map((i,j)=>`${j+1}. ${P[i.p].ad}, en uzun kenar ${tr(i.c
 const info=()=>'RetroPatch arma denemesi\nÜrün: '+(surf==='foto'?'Kendi fotoğrafım\n'+satir('foto'):U[urun()]+' ('+renkAd(urun())+')'+Object.keys(YON).map(y=>`\n${YON[y]}:\n${satir(urun()+'_'+y)}`).join(''));
 $('copy').onclick=()=>{window.open('https://wa.me/905375295290?text='+encodeURIComponent('Merhaba, sitede üzerinde dene ile baktım:\n'+(Q.ad?'Ürün: '+Q.ad+'\n':'')+info().replace('RetroPatch arma denemesi\n','')),'_blank')};
 let dl=null;
-$('save').onclick=()=>{const o=mk(C.width,C.height),x=o.getContext('2d');paint(x,false);x.globalCompositeOperation='destination-over';x.fillStyle='#f7c62f';x.fillRect(0,0,o.width,o.height);
+$('save').onclick=()=>{const o=mk(C.width,C.height),x=o.getContext('2d');paint(x,false);x.globalCompositeOperation='destination-over';x.fillStyle='#141414';x.fillRect(0,0,o.width,o.height);
 o.toBlob(async b=>{try{if(dl)await dl.save({filename:surf.replace('_','-')+'-arma.png',data:b});else{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=surf.replace('_','-')+'-arma.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}say('Görsel hazır.')}catch{say('Görsel indirilmedi.')}},'image/png')};
 /* ürün sayfasından gelen yama: ?id=&img=&ad=&olcu=&geri= */
 const Q=Object.fromEntries(new URLSearchParams(location.search));
@@ -187,11 +186,12 @@ const start=async()=>{
   if(Q.geri&&/^\/[\w\-\/.?=&%]*$/.test(Q.geri)){$('back').href=Q.geri;$('buy').href=Q.geri}else $('back').hidden=true;
   if(!Q.img)$('buy').hidden=true;
   if(okImg(Q.img)){say('Yama yükleniyor…');try{const i=new Image;i.crossOrigin='anonymous';i.src=Q.img+(Q.img.includes('?')?'&':'?')+'tr=w-900';await i.decode();
-    const c=cut(fit(i,900),true)||cut(fit(i,900),false);const m=String(Q.olcu||'').match(/(\d+(?:[.,]\d+)?)\s*[x×]\s*(\d+(?:[.,]\d+)?)/i);
+    const raw=fit(i,900),c=cut(fit(i,900),$('clean').checked)||cut(fit(i,900),false);const m=String(Q.olcu||'').match(/(\d+(?:[.,]\d+)?)\s*[x×]\s*(\d+(?:[.,]\d+)?)/i);
     const cm=m?Math.max(parseFloat(m[1].replace(',','.')),parseFloat(m[2].replace(',','.'))):9;
-    P.p0={ad:(Q.ad||'Yama').slice(0,40),img:c};items.ceket_on.push({id:'p0i',p:'p0',x:402,y:300,cm:Math.min(32,Math.max(3,cm)),r:0});sel='p0i';
+    P.p0={ad:(Q.ad||'Yama').slice(0,40),img:c,raw};items.ceket_on.push({id:'p0i',p:'p0',x:402,y:300,cm:Math.min(32,Math.max(3,cm)),r:0});sel='p0i';
     document.title=(Q.ad||'Yama')+' — Üzerinde Dene | RetroPatch'}catch(e){say('Yama görseli açılamadı; kendi tasarımınızı yükleyebilirsiniz.')}}
-  ready=true;thumbs();sws();await go(surf);if(P.p0)say((Q.ad||'Yama')+' göğüste. Sürükle, köşedeki kırmızı noktadan büyüt ya da döndür. Üstten kıyafeti ve rengi değiştir.')};
+  ready=true;thumbs();sws();await go(surf);if(P.p0)say((Q.ad||'Yama')+' göğüste. Sürükle, köşedeki altın noktadan büyüt ya da döndür. Üstten kıyafeti ve rengi değiştir.')};
 start();
+$('clean').addEventListener('change',()=>{if(!P.p0||!P.p0.raw)return;const r=P.p0.raw,k=document.createElement('canvas');k.width=r.width;k.height=r.height;k.getContext('2d').drawImage(r,0,0);P.p0.img=cut(k,$('clean').checked)||P.p0.img;thumbs();draw();say($('clean').checked?'Arka plan kaldırıldı.':'Yama fotoğrafı arka planıyla gösteriliyor.')});
 const ro=new ResizeObserver(()=>draw());ro.observe(C);
 }</script></body></html>
