@@ -4,7 +4,7 @@
 let _c = null, _t = 0;
 export async function siteStatus(db) {
   if (_c && Date.now() - _t < 30000) return eff(_c);
-  try { _c = (await db.collection('settings').doc('status').get()).data() || {}; } catch (e) { _c = _c || {}; }
+  try { _c = (await db.collection('settings').doc('status').get()).data() || {}; } catch (e) { _c = _c || { _unknown: true }; }   // okunamadıysa: bilinmiyor
   _t = Date.now();
   return eff(_c);
 }
@@ -12,7 +12,7 @@ function eff(d) {
   let mode = ['orders', 'closed'].includes(d.mode) ? d.mode : 'open';
   const reopenAt = Number(d.reopenAt) || 0;
   if (mode !== 'open' && reopenAt && Date.now() >= reopenAt) mode = 'open';
-  return { mode, message: String(d.message || '').slice(0, 400), reopenAt, catalog: d.catalog === true };
+  return { mode, message: String(d.message || '').slice(0, 400), reopenAt, catalog: d.catalog === true, ...(d._unknown ? { unknown: true } : {}) };
 }
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export function reopenText(ms) {

@@ -39,7 +39,7 @@ export default async function handler(req, res) {
   if (req.method === 'POST' && req.query && req.query.waorder) return waOrderApi(req, res);
   if (req.method === 'POST' && req.query && req.query.ozel) return ozelApi(req, res);   // WhatsApp özel sipariş formu (ozel.html)   // katalog: WhatsApp siparişi → panele 'onay bekliyor'
   if (req.method === 'GET' && req.query && req.query.site) {   // site açık/kapalı durumu (ürün sayfaları okur)
-    try { const st = await siteStatus(fb().db); return res.json(st.mode === 'closed' ? { ...st, page: closedPage(st) } : st); } catch (e) { return res.json({ mode: 'open' }); }
+    try { const st = await siteStatus(fb().db); return res.json(st.mode === 'closed' ? { ...st, page: closedPage(st) } : st); } catch (e) { return res.json({ mode: 'open', unknown: true }); }
   }
   if (req.method === 'GET' && req.query && req.query.dolap) return dolapFetch(req, res);
   if (req.method === 'GET' && req.query && req.query.havale) return havaleApi(req, res);   // saatlik havale hatırlatma
