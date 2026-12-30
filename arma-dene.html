@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Armayı Üstünde Dene | Sanal Arma Deneme Aynası — RetroPatch</title>
+<meta name="description" content="Nakış armayı sweatshirt, tişört, şapka, bere, bez çanta veya kendi fotoğrafın üzerinde dene. Yerini, boyutunu ve kıyafet rengini seç, beğendiğin armayı sipariş ver.">
+<link rel="canonical" href="https://www.retropatch.com.tr/arma-dene.html">
+<meta property="og:type" content="website"><meta property="og:title" content="Armayı Üstünde Dene | Sanal Arma Deneme Aynası — RetroPatch"><meta property="og:description" content="Nakış armayı sweatshirt, tişört, şapka, bere, bez çanta veya kendi fotoğrafın üzerinde dene. Yerini, boyutunu ve kıyafet rengini seç, beğendiğin armayı sipariş ver.">
+<meta property="og:url" content="https://www.retropatch.com.tr/arma-dene.html"><meta property="og:image" content="https://www.retropatch.com.tr/og-image.jpg"><meta property="og:locale" content="tr_TR"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://ik.imagekit.io"><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0a;--bg2:#111;--bg3:#1a1a1a;--border:#2a2a2a;--accent:#c8a96e;--text:#e8e8e8;--muted:#999;--card:#141414;--zemin:#d8d2c6}
+*{margin:0;padding:0;box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{background:var(--bg);color:var(--text);font-family:'Barlow',sans-serif;font-size:16px;line-height:1.5;overflow-x:hidden}
+nav{position:fixed;top:0;left:0;right:0;z-index:200;display:flex;align-items:center;justify-content:space-between;padding:0 40px;height:64px;background:rgba(10,10,10,.96);backdrop-filter:blur(12px);border-bottom:1px solid var(--border)}
+.logo img{height:34px;width:auto;display:block}nav ul{display:flex;gap:28px;list-style:none}
+nav ul a{font-family:'Barlow Condensed',sans-serif;font-size:12px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:var(--muted);text-decoration:none}nav ul a:hover,nav ul a.on{color:var(--accent)}
+button,input,select{font:inherit;color:inherit}
+:focus-visible,.file:focus-within{outline:3px solid #6ea8ff;outline-offset:2px}
+main{max-width:1320px;margin:0 auto;padding:92px 24px 48px}
+h1{font-family:'Bebas Neue',cursive;font-weight:400;font-size:clamp(38px,5vw,60px);letter-spacing:3px;line-height:1.05}
+.lead{color:#ccc;max-width:62ch;margin:4px 0 20px}
+.duzen{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:20px;align-items:start}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.duzen button,.file{min-height:44px;padding:8px 14px;border:1px solid var(--border);background:var(--bg3);font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+.duzen button:hover:not(:disabled),.file:hover{border-color:var(--accent)}.duzen button:disabled{opacity:.4;cursor:default}
+#stage{background:var(--zemin);color:#1d1a16;padding:16px;display:flex;flex-direction:column;gap:12px;scroll-margin-top:72px}@media(min-width:1001px){#stage{position:sticky;top:80px}}
+#stage button,#stage .file{background:#fff;border-color:#1d1a16;color:#1d1a16}#stage button[aria-pressed=true]{background:#1d1a16;color:#fff}
+#view{display:grid;place-items:center;min-height:300px}canvas#c{display:block;max-width:100%;max-height:min(66vh,760px);touch-action:pan-y;cursor:grab}
+#stage .rk{width:36px;min-height:36px;padding:0;border-radius:50%}#stage .rk[aria-pressed=true]{outline:3px solid #1d1a16;outline-offset:3px}#renk{gap:10px;padding:4px}
+#msg{min-height:24px;font-weight:600}
+.panel{display:grid;gap:14px}.kutu{background:var(--card);border:1px solid var(--border);padding:16px}
+h2{font-family:'Bebas Neue',cursive;font-weight:400;font-size:24px;letter-spacing:2px;color:var(--accent);margin-bottom:10px;line-height:1.1}
+.txt{flex:1;width:100%;min-height:44px;border:1px solid var(--border);background:var(--bg3);padding:8px 12px;font-size:16px}
+#ara{margin-bottom:8px}#kat{margin-bottom:10px}
+#list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-height:430px;overflow-y:auto}
+#list button{flex-direction:column;padding:0 0 6px;gap:6px;justify-content:start;font-size:13px;line-height:1.2;font-weight:500}
+#list img{width:100%;height:auto;aspect-ratio:1;object-fit:cover;background:#222;display:block}#list span{padding:0 6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#daha{width:100%;margin-top:8px}small{font-size:13px;color:var(--muted);display:block}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0}.kutu .file{width:100%;margin-top:12px}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px;font-size:14px}.chk input{width:20px;height:20px;accent-color:var(--accent);flex:none}
+.sl{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin-bottom:8px}.sl input{grid-column:1/-1;width:100%;height:32px;accent-color:var(--accent)}.sl output{font-weight:600}
+.duzen .sw{width:44px;padding:0;border-radius:50%}.sw[aria-pressed=true]{outline:3px solid var(--accent);outline-offset:2px}
+#denenen{list-style:none;display:grid;gap:8px}#denenen li{display:flex;gap:10px;align-items:center}#denenen img{width:48px;height:48px;object-fit:cover;flex:none}#denenen span{flex:1;line-height:1.25}#denenen b{font-weight:600;font-size:14px}
+#denenen a{color:#000;background:var(--accent);padding:11px 12px;font-weight:700;font-size:14px;text-decoration:none;flex:none}
+.islem{display:grid;gap:8px}.wa{display:flex;align-items:center;justify-content:center;min-height:48px;background:#25d366;color:#000;font-weight:700;text-decoration:none}.duzen .islem #save{background:var(--accent);color:#000;border-color:var(--accent)}
+footer{border-top:1px solid var(--border);padding:28px 24px;text-align:center;color:var(--muted);font-size:13px}footer .g{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px;margin-bottom:10px}footer a{color:var(--muted);text-decoration:none}footer a:hover{color:var(--accent)}
+@media(max-width:1000px){.duzen{grid-template-columns:minmax(0,1fr)}canvas#c{max-height:52vh}}
+@media(max-width:768px){nav{padding:0 16px}nav ul{gap:14px}nav ul li:first-child,nav ul li:last-child{display:none}nav ul a{white-space:nowrap}main{padding:80px 16px 40px}#view{min-height:200px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+<!-- Google tag (gtag.js) — izin modu: ziyaretçi çerez bildiriminde "Kabul" demeden analiz çerezi yazılmaz -->
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  (function(){var ok=null;try{ok=localStorage.getItem('rp_consent');}catch(e){}
+    gtag('consent','default',{analytics_storage:ok==='granted'?'granted':'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});})();
+  gtag('js', new Date());
+  gtag('config', 'G-FYYNJKZTVL');
+</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-FYYNJKZTVL"></script>
+</head>
+<body>
+<nav><a href="/" class="logo"><img src="retro_logo.png" alt="RetroPatch"></a><ul><li><a href="/">Ana Sayfa</a></li><li><a href="urunler.html">Ürünler</a></li><li><a href="arma-dene.html" class="on">Arma Dene</a></li><li><a href="/#hesaplayici">Özel Sipariş</a></li></ul></nav>
+<main>
+<h1>Armayı Üstünde Dene</h1>
+<p class="lead">Kıyafeti ve rengini seç, mağazadan bir arma ekle, sürükleyip yerine koy. Kendi ceketinin fotoğrafını da yükleyebilirsin.</p>
+<div class="duzen">
+<section id="stage" aria-label="Deneme alanı">
+<div class="row" id="tabs"></div>
+<div class="row"><div class="row" id="dots" role="group" aria-label="Ön ya da arka"></div><div class="row" id="renk" role="group" aria-label="Ürün rengi"></div></div>
+<div id="view"><canvas id="c" width="980" height="980" tabindex="0" aria-label="Kıyafet önizlemesi. Seçili armayı ok tuşlarıyla oynat, Delete ile sil."></canvas></div>
+<div class="row"><button id="undo">Geri al</button><button id="dup">Çoğalt</button><button id="front">Öne al</button><button id="del">Sil</button></div>
+<p id="msg" role="status">Armayı sürükle. Köşedeki kırmızı noktadan büyüt ve döndür.</p>
+</section>
+<section class="panel" aria-label="Arma seçimi">
+<div class="kutu"><h2>Mağazadan arma ekle</h2><input class="txt" id="ara" type="search" placeholder="Arma ara" aria-label="Arma ara"><select class="txt" id="kat" aria-label="Kategori"><option value="">Tüm kategoriler</option></select>
+<div id="list"></div><p id="bos">Armalar yükleniyor…</p><button id="daha" hidden>Daha fazla göster</button></div>
+<div class="kutu"><h2>Seçili arma</h2><label class="sl">En uzun kenar<output id="cmO"></output><input type="range" id="cm" min="3" max="32" step="0.5"></label><label class="sl">Açı<output id="rotO"></output><input type="range" id="rot" min="-180" max="180" step="1"></label>
+<div id="scaleBox" hidden><label class="sl">Fotoğrafın eni gerçekte kaç cm?<output id="wO"></output><input type="range" id="wcm" min="20" max="250" step="1"></label><small>Omuzdan omuza yaklaşık 45 cm'dir, buna göre ayarla.</small></div></div>
+<div class="kutu" id="denBox" hidden><h2>Denediğin armalar</h2><ul id="denenen"></ul></div>
+<div class="kutu islem"><button id="save">Görseli indir</button><a class="wa" id="wa" href="https://wa.me/905375295290" target="_blank" rel="noopener">WhatsApp’tan sipariş ver</a><button id="copy">Bilgileri kopyala</button><small>Fotoğrafın cihazından çıkmaz, hiçbir yere yüklenmez. Boyut ve renkler ekranda yaklaşıktır.</small></div>
+<div class="kutu"><h2>Kendi tasarımın</h2><div class="row" style="flex-wrap:nowrap"><input class="txt" id="name" maxlength="14" placeholder="İsim yaz" aria-label="Armada yazacak isim"><button id="addName">Ekle</button></div><div class="row" id="sws" style="margin-top:10px"></div>
+<label class="file">Kendi görselini yükle<input type="file" id="patchFile" accept="image/png,image/jpeg,image/webp"></label><label class="chk"><input type="checkbox" id="clean" checked>Arka planı temizle</label><small>Kendi tasarımın için <a href="/#hesaplayici" style="color:var(--accent)">özel sipariş</a> verebilirsin.</small></div>
+</section></div>
+</main>
+<footer><div class="g"><a href="rehber.html"><b>Rehber</b></a> <a href="ozel-nakis-arma.html">Özel Nakış Arma</a> <a href="kisiye-ozel-yama.html">Kişiye Özel Yama</a> <a href="logolu-arma.html">Logolu Arma</a> <a href="cirtli-arma.html">Cırtlı Arma</a> <a href="utuyle-yapisan-arma.html">Ütüyle Yapışan Arma</a> <a href="nakis-arma-fiyatlari.html">Nakış Arma Fiyatları</a> <a href="toplu-arma-uretimi.html">Toplu Arma Üretimi</a> <a href="nakis-yama-nasil-yapilir.html">Nakış Yama Nasıl Yapılır?</a></div><div>© RetroPatch · Profesyonel makine nakışı · Türkiye geneli kargo</div></footer>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+<script src="cart-scope.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+<script src="duyuru.js"></script>
+<!-- Cloudflare Web Analytics (çerezsiz) --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "14c23656d1214fc7905bfca9930cf2ff"}'></script><!-- End Cloudflare Web Analytics -->
+<script>
+/* Ahşap/düz zeminde çekilmiş arma fotoğrafından armayı keser. Zeminin ışığını ikinci derece yüzeyle modeller,
+   kenardan içeri doğru zemini siler. Sonuç şüpheliyse null döner. */
+function armaKes(img) {
+  const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+  const IW = img.naturalWidth || img.width, IH = img.naturalHeight || img.height;
+  const full = mk(IW, IH), fx = full.getContext('2d', { willReadFrequently: true }); fx.drawImage(img, 0, 0);
+  /* yandaki/üstteki düz dolgu şeritlerini at */
+  const F = fx.getImageData(0, 0, IW, IH).data;
+  const flat = (n, at) => { let mn = [255, 255, 255], mx = [0, 0, 0]; for (let i = 0; i < n; i += 3) { const p = at(i) * 4; for (let k = 0; k < 3; k++) { mn[k] = Math.min(mn[k], F[p + k]); mx[k] = Math.max(mx[k], F[p + k]); } } return Math.max(mx[0] - mn[0], mx[1] - mn[1], mx[2] - mn[2]) < 9; };
+  let x0 = 0, x1 = IW - 1, y0 = 0, y1 = IH - 1;
+  while (x0 < IW * .4 && flat(IH, i => i * IW + x0)) x0++; while (x1 > IW * .6 && flat(IH, i => i * IW + x1)) x1--;
+  while (y0 < IH * .4 && flat(IW, i => y0 * IW + i)) y0++; while (y1 > IH * .6 && flat(IW, i => y1 * IW + i)) y1--;
+  if (x0) x0 += 3; if (y0) y0 += 3; if (x1 < IW - 1) x1 -= 3; if (y1 < IH - 1) y1 -= 3;
+  const cw = x1 - x0 + 1, ch = y1 - y0 + 1, s = Math.min(1, 360 / Math.max(cw, ch)), w = Math.round(cw * s), h = Math.round(ch * s), N = w * h;
+  const c = mk(w, h), x = c.getContext('2d', { willReadFrequently: true }); x.filter = 'blur(1.1px)'; x.drawImage(full, x0, y0, cw, ch, 0, 0, w, h);
+  const d = x.getImageData(0, 0, w, h).data;
+  let use = new Uint8Array(N); const b = Math.max(6, Math.round(Math.min(w, h) * .09));
+  for (let i = 0; i < N; i++) { const a = i % w, e = (i / w) | 0; if (a < b || e < b || a >= w - b || e >= h - b) use[i] = 1; }
+  const bas = (a, e) => { const u = a / w * 2 - 1, v = e / h * 2 - 1; return [1, u, v, u * u, u * v, v * v]; };
+  const solve = (A, y) => { const n = 6, M = A.map((r, i) => [...r, y[i]]); for (let i = 0; i < n; i++) { let p = i; for (let r = i; r < n; r++) if (Math.abs(M[r][i]) > Math.abs(M[p][i])) p = r; [M[i], M[p]] = [M[p], M[i]]; const q = M[i][i] || 1e-9; for (let j = i; j <= n; j++) M[i][j] /= q; for (let r = 0; r < n; r++) if (r !== i) { const f = M[r][i]; for (let j = i; j <= n; j++) M[r][j] -= f * M[i][j]; } } return M.map(r => r[n]); };
+  const isBg = new Uint8Array(N); let co;
+  for (let it = 0; it < 4; it++) {
+    const A = Array.from({ length: 6 }, () => new Float64Array(6)), Y = [0, 1, 2].map(() => new Float64Array(6));
+    for (let i = 0; i < N; i += 2) if (use[i]) { const B = bas(i % w, (i / w) | 0); for (let p = 0; p < 6; p++) { for (let q = 0; q < 6; q++) A[p][q] += B[p] * B[q]; for (let k = 0; k < 3; k++) Y[k][p] += B[p] * d[i * 4 + k]; } }
+    for (let p = 0; p < 6; p++) A[p][p] += 1e-3;
+    co = Y.map(y => solve(A.map(r => Array.from(r)), Array.from(y)));
+    for (let i = 0; i < N; i++) { const B = bas(i % w, (i / w) | 0), m = co.map(k => Math.max(8, k.reduce((t, v, j) => t + v * B[j], 0))), p = [d[i * 4], d[i * 4 + 1], d[i * 4 + 2]];
+      const k = (p[0] * m[0] + p[1] * m[1] + p[2] * m[2]) / (m[0] * m[0] + m[1] * m[1] + m[2] * m[2]), g = Math.hypot(p[0] - k * m[0], p[1] - k * m[1], p[2] - k * m[2]) / Math.max(.6, k);
+      isBg[i] = k < 1.24 && ((k > .66 && g < 17) || (k > .42 && g < 26 && p[0] > p[2] * 1.18 && m[0] > m[2] * 1.12)) ? 1 : 0; }
+    use = Uint8Array.from(isBg, (v, i) => { const a = i % w, e = (i / w) | 0, r = Math.min(a, e, w - 1 - a, h - 1 - e); return v && r < Math.min(w, h) * (.1 + it * .05) ? 1 : 0; });
+  }
+  /* kenardan taşır */
+  const flood = (free, seeds) => { const o = new Uint8Array(N), q = []; const t = i => { if (!o[i] && free[i]) { o[i] = 1; q.push(i); } }; seeds(t); while (q.length) { const i = q.pop(), a = i % w; if (a) t(i - 1); if (a < w - 1) t(i + 1); if (i >= w) t(i - w); if (i < N - w) t(i + w); } return o; };
+  const edges = t => { for (let a = 0; a < w; a++) { t(a); t(N - w + a); } for (let e = 0; e < h; e++) { t(e * w); t(e * w + w - 1); } };
+  const morph = (m, r, grow) => { let o = m; for (let k = 0; k < r; k++) { const p = o; o = new Uint8Array(N); for (let i = 0; i < N; i++) { const a = i % w, n = [p[i], a ? p[i - 1] : 0, a < w - 1 ? p[i + 1] : 0, i >= w ? p[i - w] : 0, i < N - w ? p[i + w] : 0]; o[i] = grow ? (n[0] | n[1] | n[2] | n[3] | n[4]) : (n[0] & n[1] & n[2] & n[3] & n[4]); } } return o; };
+  let fg = Uint8Array.from(isBg, v => v ? 0 : 1); fg = morph(morph(fg, 2, 1), 2, 0);            // küçük aralıkları kapat
+  const out = flood(Uint8Array.from(fg, v => v ? 0 : 1), edges); fg = Uint8Array.from(out, v => v ? 0 : 1);
+  fg = morph(morph(fg, 2, 0), 2, 1);                                                           // çapakları at
+  let best = null, bn = 0; const seen = new Uint8Array(N);
+  for (let i = 0; i < N; i++) if (fg[i] && !seen[i]) { const o = flood(fg, t => t(i)); let n = 0, tx = 0; for (let j = 0; j < N; j++) if (o[j]) { seen[j] = 1; n++; const a = j % w, e = (j / w) | 0; if (!a || !e || a === w - 1 || e === h - 1) tx++; } if (tx < (w + h) * .12 && n > bn) { bn = n; best = o; } }
+  if (!best || bn < N * .025 || bn > N * .9) return null;
+  best = morph(best, 1, 0);
+  const m = mk(w, h), mx = m.getContext('2d'), M = mx.createImageData(w, h); let L = w, U = h, R = 0, D = 0;
+  for (let i = 0; i < N; i++) if (best[i]) { M.data[i * 4 + 3] = 255; const a = i % w, e = (i / w) | 0; L = Math.min(L, a); R = Math.max(R, a); U = Math.min(U, e); D = Math.max(D, e); } mx.putImageData(M, 0, 0);
+  L = Math.max(0, L - 2); U = Math.max(0, U - 2); R = Math.min(w - 1, R + 2); D = Math.min(h - 1, D + 2);
+  const o = mk(Math.round((R - L + 1) / s), Math.round((D - U + 1) / s)), ox = o.getContext('2d');
+  ox.imageSmoothingQuality = 'high'; ox.filter = 'blur(' + (.9 / s).toFixed(1) + 'px)'; ox.drawImage(m, L, U, R - L + 1, D - U + 1, 0, 0, o.width, o.height); ox.filter = 'none';
+  const Z = ox.getImageData(0, 0, o.width, o.height); for (let i = 3; i < Z.data.length; i += 4) Z.data[i] = Math.max(0, Math.min(255, (Z.data[i] - 96) * 4)); ox.putImageData(Z, 0, 0);
+  ox.globalCompositeOperation = 'source-in'; ox.drawImage(full, x0 + L / s, y0 + U / s, (R - L + 1) / s, (D - U + 1) / s, 0, 0, o.width, o.height);
+  return o;
+}
+
+{
+const $=i=>document.getElementById(i),C=$('c'),X=C.getContext('2d');
+const svg=(s,w=1000,h=1000)=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>ok(i);i.onerror=no;i.src='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${s}</svg>`)});
+const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+/* ürünler: w, fotoğrafın eninin gerçek karşılığı (cm) */
+/* Kot ceket kapalı: deneme/ceket-on.webp ve ceket-arka.webp eklenince KAPALI listesinden 'ceket' çıkarılır */
+const KAPALI=['ceket'];
+const U={ceket:'Kot ceket',sweat:'Sweatshirt',tisort:'Tişört',sapka:'Şapka',bere:'Bere',canta:'Bez çanta'},YON={on:'Ön',arka:'Arka'};
+const G={ceket_on:{w:104},ceket_arka:{w:104},tisort_on:{w:114},tisort_arka:{w:114},bere_on:{w:28},bere_arka:{w:28},sweat_on:{w:98},sweat_arka:{w:98},sapka_on:{w:24},sapka_arka:{w:24},canta_on:{w:67},canta_arka:{w:67}};
+/* renkler: ilk sıra fotoğrafın kendi rengi */
+const RENK={siyah:['Siyah','#25262a'],gri:['Gri','#8b8e93'],lacivert:['Lacivert','#25355c'],kirmizi:['Kırmızı','#b8272d'],bordo:['Bordo','#6e1f2c'],yesil:['Haki','#5d6443'],mavi:['Mavi','#3f74b5'],pembe:['Pembe','#e3a3b4'],bej:['Bej','#d3bd98'],koyu:['Koyu mavi','#2c4a78'],ekru:['Ekru','#e9e1d0'],kahve:['Kahverengi','#6d4a33']};
+const PAL={ceket:['Açık mavi','#8fb3d9','koyu','siyah','gri','ekru','yesil','bordo'],sweat:['Beyaz','#f1f0ec','siyah','gri','lacivert','bordo','yesil','pembe','bej'],tisort:['Beyaz','#f7f7f7','siyah','gri','lacivert','kirmizi','yesil','mavi','pembe'],sapka:['Beyaz','#f4f4f4','siyah','gri','lacivert','kirmizi','yesil','bej'],bere:['Antrasit','#3a3936','siyah','gri','lacivert','bordo','yesil','bej','pembe'],canta:['Ham bez','#ddd5c8','siyah','lacivert','kirmizi','yesil','pembe','kahve']};
+const col={ceket:'asil',sweat:'asil',tisort:'asil',sapka:'asil',bere:'asil',canta:'asil'},ham={};
+const pal=u=>[['asil',PAL[u][0],PAL[u][1]],...PAL[u].slice(2).map(k=>[k,...RENK[k]])],secili=u=>pal(u).find(c=>c[0]===col[u])||pal(u)[0],renkAd=u=>secili(u)[1];
+/* kumaşın ışık-gölgesini koruyup rengini değiştirir */
+const boya=(im,hex,u)=>{const c=mk(im.width,im.height),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);const D=x.getImageData(0,0,c.width,c.height),d=D.data,H=new Uint32Array(256),T=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));let n=0;
+const L=i=>d[i]*.3+d[i+1]*.59+d[i+2]*.11;for(let i=0;i<d.length;i+=4)if(d[i+3]>200){H[L(i)|0]++;n++}
+let s=0,ref=0;while(ref<255&&(s+=H[ref])<n*.6)ref++;const g={ceket:1.15,sweat:1.8,tisort:2.2,sapka:.9,bere:.6,canta:1.1}[u],par=(T[0]+T[1]+T[2])/3<90?12:4;
+for(let i=0;i<d.length;i+=4){if(!d[i+3]||(u==='ceket'&&d[i]>d[i+2]+14))continue;const k=Math.pow(L(i)/ref,g),e=(k-1)*(k>1?34:0)+par*k;for(let j=0;j<3;j++)d[i+j]=T[j]*Math.min(k,1.25)+e}
+x.putImageData(D,0,0);return c};
+const urun=()=>surf.split('_')[0],yon=()=>surf.split('_')[1];
+/* nakış görünümü: iplik çizgileri + hafif ışık */
+const stitch=src=>{const w=src.width,h=src.height,o=mk(w,h),x=o.getContext('2d');x.drawImage(src,0,0);x.globalCompositeOperation='source-atop';
+const g=Math.max(3,Math.max(w,h)/125);x.lineWidth=g*.42;
+for(let i=-h;i<w;i+=g){x.strokeStyle='rgba(0,0,0,.17)';x.beginPath();x.moveTo(i,h);x.lineTo(i+h,0);x.stroke();x.strokeStyle='rgba(255,255,255,.2)';x.beginPath();x.moveTo(i+g*.45,h);x.lineTo(i+g*.45+h,0);x.stroke()}
+const r=x.createLinearGradient(0,0,w,h);r.addColorStop(0,'rgba(255,255,255,.16)');r.addColorStop(1,'rgba(0,0,0,.16)');x.fillStyle=r;x.fillRect(0,0,w,h);return o};
+const SW=[['Kırmızı','#c42c25','#fff3d8'],['Lacivert','#1f3563','#ffd02e'],['Siyah','#24231f','#ffffff'],['Sarı','#f7c62f','#1d1a16'],['Yeşil','#17614f','#fff3d8']];
+const nameArt=(t,k)=>{const f="700 128px 'Barlow Condensed', sans-serif",q=mk(9,9).getContext('2d');q.font=f;const w=Math.ceil(q.measureText(t).width)+130,c=mk(w,200),x=c.getContext('2d'),s=SW[k];
+x.fillStyle=s[1];x.strokeStyle=s[2];x.lineWidth=14;x.beginPath();x.roundRect(8,8,w-16,184,60);x.fill();x.stroke();x.fillStyle=s[2];x.font=f;x.textAlign='center';x.textBaseline='middle';x.fillText(t,w/2,107);return stitch(c)};
+
+let P={},bg={},surf='sweat_arka',sel=null,hist=[],n=1,sw=0,photo=null,photoW=90,ready=false;
+let items={foto:[]};for(const k in G)items[k]=[];
+const gezildi={};
+const cur=()=>items[surf],S=()=>cur().find(i=>i.id===sel),ppc=()=>C.width/(surf==='foto'?photoW:G[surf].w);
+const dim=i=>{const a=P[i.p].img,k=i.cm*ppc()/Math.max(a.width,a.height);return[a.width*k,a.height*k]};
+const say=t=>$('msg').textContent=t;
+const push=()=>{hist.push(JSON.stringify([surf,items]));if(hist.length>60)hist.shift()};
+const paint=(x,ui)=>{x.clearRect(0,0,C.width,C.height);const b=surf==='foto'?photo:bg[surf];if(b){x.save();if(surf!=='foto'){x.shadowColor='rgba(0,0,0,.34)';x.shadowBlur=C.width*.022;x.shadowOffsetY=C.width*.009}x.drawImage(b,0,0,C.width,C.height);x.restore()}
+for(const i of cur()){const[w,h]=dim(i);x.save();x.translate(i.x,i.y);x.rotate(i.r*Math.PI/180);x.shadowColor='rgba(0,0,0,.5)';x.shadowBlur=C.width*.008;x.shadowOffsetX=C.width*.002;x.shadowOffsetY=C.width*.005;x.drawImage(P[i.p].img,-w/2,-h/2,w,h);x.restore()}
+const s=ui&&S();if(s){const[w,h]=dim(s),u=C.width/(C.clientWidth||C.width);x.save();x.translate(s.x,s.y);x.rotate(s.r*Math.PI/180);x.lineWidth=2*u;x.strokeStyle='#fff';x.strokeRect(-w/2,-h/2,w,h);x.setLineDash([7*u,5*u]);x.strokeStyle='#1d1a16';x.strokeRect(-w/2,-h/2,w,h);x.setLineDash([]);x.beginPath();x.arc(w/2,h/2,11*u,0,7);x.fillStyle='#c92a1b';x.fill();x.strokeStyle='#fff';x.lineWidth=3*u;x.stroke();x.restore()}};
+/* denenen mağaza ürünleri: ad, fiyat, ürün sayfası */
+const denenen=()=>{const g=new Map;for(const k in items)for(const i of items[k])if(P[i.p]?.u)g.set(i.p,P[i.p].u);return[...g.values()]};
+let ozH='';const ozet=()=>{const l=denenen(),h=l.map(u=>`<li><img src="${esc(ik(u.image,120))}" alt=""><span><b>${esc(u.name)}</b><small>${u.size?esc(olcu(u.size))+' · ':''}${tl(u.price)}</small></span><a href="${esc(yol(u))}">Ürüne git</a></li>`).join('');if(h!==ozH){ozH=h;$('denenen').innerHTML=h;$('denBox').hidden=!l.length}};
+const tr=v=>String(Math.round(v*2)/2).replace('.',',');
+const draw=()=>{if(!ready)return;paint(X,true);const s=S();for(const k of['cm','rot','dup','front','del'])$(k).disabled=!s;$('undo').disabled=!hist.length;
+if(s){$('cm').value=s.cm;$('rot').value=s.r}$('cmO').textContent=s?tr(s.cm)+' cm':'Arma seç';$('rotO').textContent=s?Math.round(s.r)+'°':'';
+$('scaleBox').hidden=surf!=='foto';ozet();$('wcm').value=photoW;$('wO').textContent=photoW+' cm'};
+const tabs=()=>{$('tabs').innerHTML=Object.keys(U).filter(k=>!KAPALI.includes(k)).map(k=>`<button data-k="${k}" aria-pressed="${urun()===k}">${U[k]}</button>`).join('')+(photo?`<button data-k="foto" aria-pressed="${surf==='foto'}">Fotoğrafım</button>`:'')+`<label class="file">${photo?'Fotoğrafı değiştir':'Kendi fotoğrafını yükle'}<input type="file" id="photoFile" accept="image/*"></label>`;
+$('dots').hidden=$('renk').hidden=surf==='foto';$('renk').innerHTML=surf==='foto'?'':pal(urun()).map(c=>`<button class="rk" data-c="${c[0]}" aria-label="${c[1]}" title="${c[1]}" aria-pressed="${renkAd(urun())===c[1]}" style="background:${c[2]}"></button>`).join('');$('dots').innerHTML=surf==='foto'?'':Object.keys(YON).map(y=>`<button data-y="${y}" aria-pressed="${yon()===y}">${YON[y]}</button>`).join('')};
+const go=async k=>{if(k!=='foto'&&!ham[k]){const i=new Image;i.src='deneme/'+k.replace('_','-')+'.webp';await i.decode();ham[k]=i}
+if(k!=='foto'){const u=k.split('_')[0],c=secili(u);bg[k]=c[0]==='asil'?ham[k]:boya(ham[k],c[2],u)}
+surf=k;const b=k==='foto'?photo:bg[k];C.width=b.width;C.height=b.height;
+if(k!=='foto'&&!gezildi[k]){gezildi[k]=1;if(son&&ready&&!Object.keys(YON).some(y=>items[urun()+'_'+y].length))koy(son)}
+if(!S())sel=cur().at(-1)?.id??null;tabs();draw()};
+let son=null;
+const BOY={sapka_on:6.5,sapka_arka:4,bere_on:6,bere_arka:6};
+const koy=p=>{const m=BOY[surf],id='n'+Date.now()+n++,g=P[p].cm||10;cur().push({id,p,x:C.width/2,y:C.height*(surf==='sapka_arka'?.36:urun()==='bere'?.8:urun()==='sapka'?.47:urun()==='canta'?.62:.45),cm:lim(P[p].cm?g:Math.min(g,m||g)),r:0});sel=id;son=p};
+const add=p=>{push();koy(p);draw();say(P[p].ad+' eklendi. Sürükleyip yerine koy.')};
+const load=async f=>{const u=URL.createObjectURL(f);try{const i=new Image;i.src=u;await i.decode();return i}finally{setTimeout(()=>URL.revokeObjectURL(u),2000)}};
+const fit=(i,m)=>{const k=Math.min(1,m/Math.max(i.naturalWidth,i.naturalHeight)),c=mk(Math.max(1,Math.round(i.naturalWidth*k)),Math.max(1,Math.round(i.naturalHeight*k)));c.getContext('2d').drawImage(i,0,0,c.width,c.height);return c};
+/* kenardan içeri doğru, köşe rengine benzeyen pikselleri siler */
+const cut=(c,clean)=>{const w=c.width,h=c.height,x=c.getContext('2d',{willReadFrequently:true}),D=x.getImageData(0,0,w,h),d=D.data;
+if(clean&&d[3]>250){const r=d[0],g=d[1],b=d[2],seen=new Uint8Array(w*h),q=[];const t=i=>{if(seen[i])return;seen[i]=1;const j=i*4;if(Math.abs(d[j]-r)+Math.abs(d[j+1]-g)+Math.abs(d[j+2]-b)<60)q.push(i)};
+for(let i=0;i<w;i++){t(i);t((h-1)*w+i)}for(let i=0;i<h;i++){t(i*w);t(i*w+w-1)}
+while(q.length){const i=q.pop(),a=i%w;d[i*4+3]=0;if(a)t(i-1);if(a<w-1)t(i+1);if(i>=w)t(i-w);if(i<w*(h-1))t(i+w)}x.putImageData(D,0,0)}
+let l=w,u=h,R=-1,B=-1;for(let i=0;i<w*h;i++)if(d[i*4+3]>12){const a=i%w,e=(i/w)|0;if(a<l)l=a;if(a>R)R=a;if(e<u)u=e;if(e>B)B=e}
+if(R<0)return null;const o=mk(R-l+1,B-u+1);o.getContext('2d').drawImage(c,-l,-u);return o};
+
+/* sürükleme, köşeden büyütme, iki parmak */
+const pt=e=>{const r=C.getBoundingClientRect();return[(e.clientX-r.left)*C.width/r.width,(e.clientY-r.top)*C.height/r.height]};
+const loc=(i,x,y)=>{const a=-i.r*Math.PI/180,X=x-i.x,Y=y-i.y;return[X*Math.cos(a)-Y*Math.sin(a),X*Math.sin(a)+Y*Math.cos(a)]};
+const onH=(x,y)=>{const s=S();if(!s)return false;const[w,h]=dim(s),[a,b]=loc(s,x,y);return Math.hypot(a-w/2,b-h/2)<24*C.width/C.clientWidth};
+const hit=(x,y)=>[...cur()].reverse().find(i=>{const[w,h]=dim(i),[a,b]=loc(i,x,y);return Math.abs(a)<=w/2&&Math.abs(b)<=h/2});
+const lim=v=>Math.min(32,Math.max(3,Math.round(v*2)/2)),ang=v=>((v+540)%360+360)%360-180;
+const ptr=new Map;let dr=null;
+const two=()=>{const[a,b]=[...ptr.values()];return[Math.hypot(b[0]-a[0],b[1]-a[1]),Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI]};
+C.addEventListener('touchstart',e=>{if(!ready)return;const p=pt(e.touches[0]);if(e.touches.length>1||onH(...p)||hit(...p))e.preventDefault()},{passive:false});
+C.addEventListener('pointerdown',e=>{if(!ready)return;const p=pt(e);ptr.set(e.pointerId,p);try{C.setPointerCapture(e.pointerId)}catch{}
+if(ptr.size===2&&S()){const[a,b]=two();if(!dr)push();dr={m:'pinch',a,b,cm:S().cm,r:S().r};return}
+if(ptr.size>2)return;
+if(onH(...p)){const s=S();push();dr={m:'size',d:Math.hypot(p[0]-s.x,p[1]-s.y),t:Math.atan2(p[1]-s.y,p[0]-s.x)*180/Math.PI,cm:s.cm,r:s.r}}
+else{const i=hit(...p);sel=i?.id??null;if(i){push();dr={m:'move',dx:i.x-p[0],dy:i.y-p[1]}}draw()}});
+C.addEventListener('pointermove',e=>{const p=pt(e);if(!ptr.has(e.pointerId)){C.style.cursor=!ready?'':onH(...p)?'nwse-resize':hit(...p)?'grab':'default';return}
+ptr.set(e.pointerId,p);const s=S();if(!dr||!s)return;dr.did=1;
+if(dr.m==='move'){s.x=Math.min(C.width,Math.max(0,p[0]+dr.dx));s.y=Math.min(C.height,Math.max(0,p[1]+dr.dy))}
+else if(dr.m==='size'){s.cm=lim(dr.cm*Math.hypot(p[0]-s.x,p[1]-s.y)/dr.d);let r=ang(dr.r+Math.atan2(p[1]-s.y,p[0]-s.x)*180/Math.PI-dr.t);if(Math.abs(r)<4)r=0;s.r=r}
+else if(ptr.size>=2){const[a,b]=two();s.cm=lim(dr.cm*a/dr.a);s.r=ang(dr.r+b-dr.b)}draw()});
+const up=e=>{ptr.delete(e.pointerId);if(dr){if(!dr.did)hist.pop();dr=null}draw()};C.addEventListener('pointerup',up);C.addEventListener('pointercancel',up);
+const rm=()=>{if(!S())return;push();items[surf]=cur().filter(i=>i.id!==sel);sel=cur().at(-1)?.id??null;draw();say('Arma silindi. Geri al ile getirebilirsin.')};
+C.addEventListener('keydown',e=>{const s=S(),m={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!s)return;if(m){e.preventDefault();if(!e.repeat)push();const k=ppc()*(e.shiftKey?2:.5);s.x=Math.min(C.width,Math.max(0,s.x+m[0]*k));s.y=Math.min(C.height,Math.max(0,s.y+m[1]*k));draw()}else if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();rm()}});
+$('del').onclick=rm;
+$('undo').onclick=()=>{const h=hist.pop();if(!h)return;const[k,i]=JSON.parse(h);items=i;go(k);say('Geri alındı.')};
+$('dup').onclick=()=>{const s=S();if(!s)return;push();const id='n'+Date.now()+n++;cur().push({...s,id,x:Math.min(C.width,s.x+C.width*.06),y:Math.min(C.height,s.y+C.height*.06)});sel=id;draw()};
+$('front').onclick=()=>{const s=S();if(!s)return;push();items[surf]=[...cur().filter(i=>i!==s),s];draw()};
+for(const[k,f]of[['cm','cm'],['rot','r']]){let on=0;$(k).addEventListener('input',e=>{if(!S())return;if(!on){push();on=1}S()[f]=+e.target.value;draw()});$(k).addEventListener('change',()=>on=0)}
+$('wcm').addEventListener('input',e=>{photoW=+e.target.value;draw()});
+$('tabs').addEventListener('click',e=>{const k=e.target.closest('button')?.dataset.k;if(k)go(k==='foto'?k:k+'_'+(yon()||'arka'))});
+$('renk').addEventListener('click',async e=>{const c=e.target.closest('button')?.dataset.c;if(c){col[urun()]=c;await go(surf);say('Renk: '+renkAd(urun())+'.');$('renk').querySelector('[aria-pressed=true]')?.focus()}});
+$('dots').addEventListener('click',e=>{const y=e.target.closest('button')?.dataset.y;if(y)go(urun()+'_'+y)});
+$('tabs').addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;say('Fotoğraf açılıyor…');try{photo=fit(await load(f),1600);await go('foto');if(!cur().length){if(son)add(son);else draw()}else{for(const i of cur()){i.x=Math.min(i.x,C.width);i.y=Math.min(i.y,C.height)}draw()}say('Fotoğraf hazır. Ölçü için fotoğrafın enini cm olarak ayarla.')}catch{say('Bu fotoğraf açılamadı. JPG veya PNG dene.')}});
+$('patchFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const ham0=fit(await load(f),900);let c=null;if($('clean').checked&&ham0.getContext('2d').getImageData(0,0,1,1).data[3]>250){try{c=armaKes(ham0)}catch{}}c=c||cut(ham0,$('clean').checked);if(!c)return say('Görselde arma kalmadı. Arka plan temizlemeyi kapatıp yeniden dene.');const k='u'+Date.now();P[k]={ad:f.name.replace(/\.[^.]+$/,'').slice(0,18),img:c};add(k)}catch{say('Bu görsel açılamadı. JPG veya PNG dene.')}});
+const sws=()=>$('sws').innerHTML=SW.map((s,i)=>`<button class="sw" data-i="${i}" aria-label="${s[0]}" title="${s[0]}" aria-pressed="${i===sw}" style="background:${s[1]}"></button>`).join('');
+$('sws').onclick=e=>{const i=e.target.closest('button')?.dataset.i;if(i!=null){sw=+i;sws()}};
+const mkName=(t,k,id)=>{P[id]={ad:t,img:nameArt(t,k),t,k}};
+const addN=async()=>{const t=$('name').value.trim();if(!t)return say('Önce bir isim yaz.');try{await document.fonts.load("700 128px 'Barlow Condensed'",t)}catch{}const id='t'+Date.now();mkName(t,sw,id);add(id)};
+$('addName').onclick=addN;$('name').onkeydown=e=>{if(e.key==='Enter')addN()};
+const satir=k=>items[k].map((i,j)=>`${j+1}. ${P[i.p].ad}, en uzun kenar ${tr(i.cm)} cm, açı ${Math.round(i.r)}°`).join('\n')||'Arma yok';
+const info=()=>'RetroPatch arma denemesi\nÜrün: '+(surf==='foto'?'Kendi fotoğrafım\n'+satir('foto'):U[urun()]+' ('+renkAd(urun())+')'+Object.keys(YON).filter(y=>items[urun()+'_'+y].length).map(y=>`\n${YON[y]}:\n${satir(urun()+'_'+y)}`).join(''))+denenen().map(u=>'\n'+u.name+': https://www.retropatch.com.tr'+yol(u)).join('');
+$('wa').onclick=()=>{$('wa').href='https://wa.me/905375295290?text='+encodeURIComponent('Merhaba, bu denemeyi sipariş etmek istiyorum.\n'+info());try{navigator.sendBeacon('/api/track?wa=deneme')}catch{}};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(info());say('Sipariş bilgisi kopyalandı.')}catch{say('Kopyalanamadı. Tarayıcı izin vermedi.')}};
+$('save').onclick=()=>{const o=mk(C.width,C.height),x=o.getContext('2d');paint(x,false);x.globalCompositeOperation='destination-over';x.fillStyle='#d8d2c6';x.fillRect(0,0,o.width,o.height);
+o.toBlob(async b=>{try{{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=surf.replace('_','-')+'-arma.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}say('Görsel hazır.')}catch{say('Görsel indirilmedi.')}},'image/png')};
+/* mağaza ürünleri */
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),tl=v=>'₺'+(Number(v)||0).toLocaleString('tr-TR');
+const ik=(u,w,x='')=>{u=String(u||'');return /ik\.imagekit\.io/.test(u)&&!/\.svg(\?|#|$)/i.test(u)&&!/[?&]tr=/.test(u)?u+(u.includes('?')?'&':'?')+'tr=w-'+w+',q-85'+x:u};
+/* adres kuralı api/_seo.mjs içindeki slugify ile aynı kalmalı */
+const slug=s=>{const m={'ç':'c','ğ':'g','ı':'i','i':'i','ö':'o','ş':'s','ü':'u','â':'a','î':'i','û':'u'};return String(s||'').toLocaleLowerCase('tr').replace(/[çğıiöşüâîû]/g,c=>m[c]||c).normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')};
+const yol=u=>'/urun/'+slug(u.name)+'-'+u.id,olcu=s=>String(s).replace(/(\s*cm)+\s*$/i,'').trim()+' cm';
+const uzun=s=>{const a=(String(s||'').match(/\d+(?:[.,]\d+)?/g)||[]).slice(0,2).map(v=>+v.replace(',','.')).filter(v=>v>=2&&v<=45);return a.length?Math.max(...a):0};
+let urunler=[],goster=12,kat='';
+const liste=()=>{const q=$('ara').value.trim().toLocaleLowerCase('tr'),l=urunler.filter(u=>(!kat||u.cat===kat)&&(!q||(u.name+' '+(u.cat||'')).toLocaleLowerCase('tr').includes(q)));
+$('list').innerHTML=l.slice(0,goster).map(u=>`<button data-id="${esc(u.id)}"><img src="${esc(ik(u.image,220))}" alt="" loading="lazy" width="110" height="110"><span>${esc(u.name)}</span></button>`).join('');
+$('bos').hidden=l.length>0;$('bos').textContent=urunler.length?'Bu aramada arma bulunamadı.':'Armalar yükleniyor…';$('daha').hidden=l.length<=goster};
+const getir=u=>new Promise((ok,no)=>{const i=new Image;i.crossOrigin='anonymous';i.onload=()=>ok(i);i.onerror=no;i.src=ik(u.image,800,',f-jpg')});
+const hazirla=async u=>{const k='p'+u.id;if(P[k])return k;const im=await getir(u);let c=null;try{c=armaKes(im)}catch{}
+P[k]={ad:u.name,img:c||fit(im,700),u,cm:uzun(u.size),tam:!c};return k};
+const dene=async u=>{say('Arma hazırlanıyor…');try{const k=await hazirla(u);add(k);if(P[k].tam)say('Bu armanın zemini temizlenemedi, fotoğraf olduğu gibi eklendi.')}catch{say('Bu armanın fotoğrafı açılamadı. Başka bir arma dene.')}};
+$('list').onclick=e=>{const u=urunler.find(u=>u.id===e.target.closest('button')?.dataset.id);if(u){dene(u);if(innerWidth<900)$('stage').scrollIntoView({behavior:'smooth'})}};
+$('ara').oninput=()=>{goster=12;liste()};$('kat').onchange=e=>{kat=e.target.value;goster=12;liste()};$('daha').onclick=()=>{goster+=24;liste()};
+const urunYukle=async()=>{const s=await firebase.firestore().collection('products').get();
+urunler=s.docs.map(x=>({id:x.id,...x.data()})).filter(u=>u.hidden!==true&&u.active!==false&&u.image&&u.status!=='Tükendi').sort((a,b)=>(+b.sales||0)-(+a.sales||0));
+$('kat').innerHTML='<option value="">Tüm kategoriler</option>'+[...new Set(urunler.map(u=>u.cat).filter(Boolean))].map(c=>`<option>${esc(c)}</option>`).join('');liste();
+const id=new URLSearchParams(location.search).get('urun'),u=urunler.find(u=>u.id===id)||urunler[0];
+if(u&&!cur().length){const k=await hazirla(u);koy(k);draw();say(u.name+' yerleştirildi. Sürükle, köşesinden büyüt.')}};
+(async()=>{ready=true;sws();await go(surf);liste();try{await urunYukle()}catch(e){$('bos').hidden=false;$('bos').textContent='Mağaza armaları yüklenemedi. Sayfayı yenile ya da kendi görselini yükle.'}})();
+const ro=new ResizeObserver(()=>draw());ro.observe(C);
+}</script>
+</body>
+</html>
