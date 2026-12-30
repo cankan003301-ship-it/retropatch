@@ -3308,10 +3308,30 @@ function cpaySection(o) {
     </div>
     <input type="text" id="cpNote" maxlength="300" placeholder="Müşteriye not (isteğe bağlı), ör. ölçü/renk onaylı hâliyle" value="${pEsc(c ? c.note : '')}" style="width:100%;margin-bottom:6px;">
     <button class="btn btn-accent" style="width:100%;justify-content:center;" id="cpBtn" ${approved && member ? '' : 'disabled'} onclick="cpaySet('${o.id}')">${c ? '💳 FİYATI GÜNCELLE' : '💳 ÖDEME İSTE'} (müşteriye e-posta gider)</button>
-    ${c ? `<button class="btn btn-outline btn-sm" style="width:100%;justify-content:center;margin-top:6px;border-color:#e63946;color:#e63946;" onclick="cpayClear('${o.id}')">↩ Ödeme isteğini kaldır</button>` : ''}`;
+    ${c ? `<button class="btn btn-outline btn-sm" style="width:100%;justify-content:center;margin-top:6px;border-color:#e63946;color:#e63946;" onclick="cpayClear('${o.id}')">↩ Ödeme isteğini kaldır</button>` : ''}
+    <button class="btn btn-sm" style="width:100%;justify-content:center;margin-top:8px;background:#2ecc71;color:#000;border-color:#2ecc71;font-weight:800;" onclick="cpayManualPaid('${o.id}')">✅ ÖDEME ALINDI (WhatsApp / havale ile, elle gir)</button>
+    <div style="font-size:10px;color:var(--muted2);margin-top:4px;">Tutarı yukarıya yazıp bu butona basın; müşteriye e-posta gitmez.</div>`;
   return `<div style="margin-top:6px;padding:14px;border:1px solid rgba(46,204,113,.35);background:rgba(46,204,113,.04);">
     <div style="font-family:'Bebas Neue',cursive;font-size:17px;letter-spacing:2px;color:#2ecc71;margin-bottom:6px;">💳 ÖDEME</div>
     <div style="font-size:12px;line-height:1.6;">${st}${c ? `<br><span style="color:var(--muted2)">Ürün ${tl(c.product)} + kargo ${tl(c.cargo)} = <b style="color:var(--text)">${tl(c.total)}</b></span>` : ''}</div>${form}</div>`;
+}
+// Özel sipariş: ödeme WhatsApp/havale ile elle alındıysa sisteme işle
+async function cpayManualPaid(id) {
+  const o = allOrders.find(x => x.id === id); if (!o) return;
+  const product = parseFloat((document.getElementById('cpProd') || {}).value), cargo = parseFloat((document.getElementById('cpCargo') || {}).value || '0');
+  if (!(product > 0) || !(cargo >= 0)) { toast('Önce ürün tutarını (ve varsa kargoyu) yazın', 'err'); document.getElementById('cpProd')?.focus(); return; }
+  const total = Math.round((product + cargo) * 100) / 100, owner = (o.address && o.address.name) || o.name || o.userName || '';
+  const sender = prompt((o.orderCode || '') + ' · ₺' + total + ' ödeme alındı olarak işaretlenecek.\n\nDekontta yazan GÖNDEREN ADI:', owner);
+  if (!sender) return;
+  const ok = havNameMatch(sender, [owner, o.userName]);
+  if (!ok && !confirm('⚠️ Gönderen (' + sender + ') ile sipariş sahibi (' + owner + ') farklı.\nMüşteriyle teyit ettiniz mi? Yine de ödendi olarak kaydedilsin mi?')) return;
+  const FV = firebase.firestore.FieldValue, late = ['kargoda', 'tamamlandı'].includes(o.status);
+  const upd = { payment: { method: 'havale', status: 'paid', paidAt: FV.serverTimestamp(), sender, nameCheck: ok ? 'uyumlu' : 'uyusmuyor', verified: true, manual: true },
+    cpay: { ...(o.cpay || {}), product, cargo, total, status: 'paid', manual: true }, subtotal: product, cargoPrice: cargo, total,
+    production: late ? 'kargo' : 'uretim', productionAt: FV.serverTimestamp() };
+  if (!late && ['yeni', 'hazırlanıyor', '', undefined].includes(o.status)) upd.status = 'üretimde';
+  try { await db.collection('orders').doc(id).update(upd); toast('Ödeme kaydedildi: ₺' + total + (late ? '' : ' — üretime alındı'), 'ok'); closeModal('ordModal'); }
+  catch (e) { toast('Kaydedilemedi: ' + e.message, 'err'); }
 }
 async function cpayCall(act, body) {
   const u = firebase.auth().currentUser; if (!u) throw new Error('Giriş gerekli');
