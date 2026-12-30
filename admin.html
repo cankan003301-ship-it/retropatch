@@ -8016,30 +8016,75 @@ function renderGalleryAdmin(snap) {
   galSettingsLoad();
   galleryItems = snap.docs.map(d => ({ id: d.id, ...d.data() }));
   const grid = document.getElementById('galleryAdminGrid');
+  grid.style.gridTemplateColumns = 'repeat(auto-fill,minmax(280px,1fr))'; grid.style.gap = '16px'; grid.style.alignItems = 'start';
   if (!galleryItems.length) {
-    grid.innerHTML = '<div style="text-align:center;padding:60px;color:var(--muted2);font-family:\'Barlow Condensed\',sans-serif;font-size:13px;letter-spacing:2px;grid-column:1/-1;">HENÜz FOTOĞRAF EKLENMEDİ<br><span style=\"font-size:11px;opacity:.5;margin-top:8px;display:block;\">"+ Fotoğraf Ekle" butonunu kullanın</span></div>';
+    grid.innerHTML = '<div style="text-align:center;padding:60px;color:var(--muted2);font-size:13px;letter-spacing:2px;grid-column:1/-1;">HENÜZ FOTOĞRAF YOK<br><span style="font-size:11px;opacity:.6;margin-top:8px;display:block;">"📸 Toplu fotoğraf yükle" ile ekleyin</span></div>';
     return;
   }
-  galleryItems.sort((a, b) => (b.pending ? 1 : 0) - (a.pending ? 1 : 0));
-  grid.innerHTML = galleryItems.map((item, i) => `
-    <div style="position:relative;background:var(--bg3);border:1px solid ${item.pending?'#f39c12':item.active===false?'var(--border)':'rgba(200,169,110,.2)'};overflow:hidden;">
-      <div style="aspect-ratio:1;overflow:hidden;position:relative;">
-        <img src="${item.url}" style="width:100%;height:100%;object-fit:cover;" loading="lazy"
-          onerror="this.style.opacity='.2'">
-        ${item.pending ? '<div style="position:absolute;top:0;left:0;right:0;background:#f39c12;color:#000;font-size:10px;font-weight:800;letter-spacing:1px;padding:3px 6px;text-align:center">📸 MÜŞTERİ · ONAY BEKLİYOR</div>' : item.active===false ? '<div style="position:absolute;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;font-size:11px;letter-spacing:2px;color:#888;font-family:\'Barlow Condensed\',sans-serif;">GİZLİ</div>' : ''}
+  // Ana sayfadakiyle aynı gruplama: kişi / yorum / açıklama / aynı dakikadaki yükleme
+  const map = new Map();
+  galleryItems.forEach(it => {
+    const k = it.userId ? 'u:' + it.userId : it.reviewId ? 'r:' + it.reviewId : it.caption ? 'c:' + it.caption.trim().toLowerCase() : 'b:' + Math.floor((it.order || 0) / 60000);
+    if (!map.has(k)) map.set(k, []); map.get(k).push(it);
+  });
+  const groups = [...map.values()].sort((x, y) => (y.some(i => i.pending) ? 1 : 0) - (x.some(i => i.pending) ? 1 : 0));
+  const E = pEsc, ik = (u, w) => /ik\.imagekit\.io/.test(u || '') ? u + (u.includes('?') ? '&' : '?') + 'tr=w-' + w : u;
+  const ib = 'background:rgba(0,0,0,.65);border:0;color:#fff;width:24px;height:24px;cursor:pointer;font-size:11px;display:flex;align-items:center;justify-content:center;';
+  grid.innerHTML = groups.map(g => {
+    const cap = String(g.find(x => x.caption)?.caption || ''), cut = cap.indexOf(' · ');
+    const name = (cut > 0 ? cap.slice(0, cut) : (g[0].source === 'admin' && cap ? '' : cap)) || 'Müşterimiz';
+    const prod = cut > 0 ? cap.slice(cut + 3) : (g[0].source === 'admin' && cap ? cap : '');
+    const pend = g.filter(i => i.pending), hidden = g.filter(i => !i.pending && i.active === false);
+    const src = g[0].userId ? '📸 Üye yükledi' : g[0].reviewId ? '⭐ Yorumdan' : '🛠 Sen yükledin';
+    const ids = g.map(i => i.id).join(',');
+    return `<div style="background:var(--bg3);border:1px solid ${pend.length ? '#f39c12' : 'var(--border)'};display:flex;flex-direction:column;overflow:hidden;">
+      ${pend.length ? `<div style="background:#f39c12;color:#000;font-size:10px;font-weight:800;letter-spacing:1px;padding:4px 8px;">ONAY BEKLİYOR · ${pend.length} fotoğraf</div>` : ''}
+      <div style="display:grid;grid-template-columns:repeat(${Math.min(3, g.length)},1fr);gap:3px;background:#000;">
+        ${g.map(it => `<div style="position:relative;aspect-ratio:1;overflow:hidden;">
+          <img src="${E(ik(it.url, 300))}" style="width:100%;height:100%;object-fit:cover;${it.active === false && !it.pending ? 'opacity:.3' : ''}" loading="lazy" onerror="this.style.opacity='.15'">
+          ${it.active === false && !it.pending ? '<span style="position:absolute;left:4px;bottom:4px;font-size:9px;background:#000;color:#aaa;padding:1px 4px;">GİZLİ</span>' : ''}
+          <div style="position:absolute;top:4px;right:4px;display:flex;gap:3px;">
+            <button title="Düzenle" style="${ib}" onclick="editGalleryItem('${it.id}')">✏</button>
+            <button title="Sil" style="${ib}color:#ff6b6b" onclick="deleteGalleryItem('${it.id}')">✕</button>
+          </div></div>`).join('')}
       </div>
-      ${item.pending ? `<div style="display:flex;gap:4px;padding:6px 8px 0"><button onclick="galApprove('${item.id}',true)" style="flex:1;background:#2ecc71;color:#000;border:0;font-weight:800;font-size:11px;padding:6px;cursor:pointer">✓ YAYINLA</button><button onclick="galApprove('${item.id}',false)" style="flex:1;background:transparent;color:var(--accent2);border:1px solid var(--accent2);font-weight:700;font-size:11px;padding:6px;cursor:pointer">✕ REDDET</button></div>` : ''}
-      <div style="padding:8px 10px;display:flex;align-items:center;justify-content:space-between;gap:6px;">
-        <span style="font-size:11px;color:var(--muted2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;">${item.caption || '—'}</span>
-        <div style="display:flex;gap:4px;flex-shrink:0;">
-          <button onclick="editGalleryItem('${item.id}')" style="background:var(--bg4);border:1px solid var(--border);color:var(--muted2);width:28px;height:28px;cursor:pointer;font-size:12px;"><svg class=ic data-n=edit><use href=#i-edit></use></svg></button>
-          <button onclick="deleteGalleryItem('${item.id}')" style="background:var(--bg4);border:1px solid var(--border);color:var(--accent2);width:28px;height:28px;cursor:pointer;font-size:12px;"><svg class=ic data-n=trash><use href=#i-trash></use></svg></button>
-        </div>
+      <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-top:2px dashed rgba(200,169,110,.35);">
+        <span style="flex:0 0 auto;width:34px;height:34px;border-radius:50%;background:var(--accent);color:#000;display:flex;align-items:center;justify-content:center;font-family:'Bebas Neue',cursive;font-size:19px;">${E((name.trim()[0] || '★').toUpperCase())}</span>
+        <div style="flex:1;min-width:0;line-height:1.3;"><b style="font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${E(name)}</b><small style="font-size:11px;color:var(--muted2);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${E(prod || '—')}</small></div>
+        <span style="font-size:10px;color:var(--muted2);text-align:right;">${src}<br>${g.length} foto</span>
       </div>
-    </div>
-  `).join('');
+      <div style="display:flex;gap:6px;padding:0 12px 12px;">
+        ${pend.length ? `<button onclick="galGroup('${ids}','approve')" style="flex:1;background:#2ecc71;color:#000;border:0;font-weight:800;font-size:11px;padding:7px;cursor:pointer;">✓ YAYINLA</button><button onclick="galGroup('${ids}','reject')" style="flex:1;background:transparent;color:var(--accent2);border:1px solid var(--accent2);font-weight:700;font-size:11px;padding:7px;cursor:pointer;">✕ REDDET</button>`
+          : hidden.length === g.length ? `<button onclick="galGroup('${ids}','show')" style="flex:1;background:transparent;color:#2ecc71;border:1px solid #2ecc71;font-weight:700;font-size:11px;padding:7px;cursor:pointer;">👁 GÖSTER</button>`
+          : `<button onclick="galGroup('${ids}','hide')" style="flex:1;background:transparent;color:var(--muted2);border:1px solid var(--border);font-size:11px;padding:7px;cursor:pointer;">🙈 GİZLE</button>`}
+        <button onclick="galGroupCaption('${ids}')" style="flex:1;background:transparent;color:var(--muted2);border:1px solid var(--border);font-size:11px;padding:7px;cursor:pointer;">✏ AD / YAMA</button>
+        <button onclick="galGroup('${ids}','delete')" title="Kartı tümüyle sil" style="background:transparent;color:var(--accent2);border:1px solid var(--border);font-size:11px;padding:7px 10px;cursor:pointer;">🗑</button>
+      </div></div>`;
+  }).join('');
 }
-
+// Kart (müşteri) bazında toplu işlem
+async function galGroup(ids, act) {
+  const list = ids.split(',').filter(Boolean);
+  if (act === 'reject' && !confirm(list.length + ' fotoğraf reddedilip silinsin mi?')) return;
+  if (act === 'delete' && !confirm('Bu karttaki ' + list.length + ' fotoğrafın hepsi silinsin mi?')) return;
+  const b = db.batch(), FV = firebase.firestore.FieldValue;
+  list.forEach(id => { const r = db.collection('gallery').doc(id);
+    if (act === 'approve') b.update(r, { pending: false, active: true, approvedAt: FV.serverTimestamp() });
+    else if (act === 'show') b.update(r, { active: true });
+    else if (act === 'hide') b.update(r, { active: false });
+    else b.delete(r); });
+  try { await b.commit(); toast({ approve: 'Ana sayfada yayında', reject: 'Reddedildi', show: 'Gösteriliyor', hide: 'Gizlendi', delete: 'Silindi' }[act], 'ok'); loadGallery(); }
+  catch (e) { toast('Hata: ' + e.message, 'err'); }
+}
+async function galGroupCaption(ids) {
+  const list = ids.split(',').filter(Boolean), it = galleryItems.find(x => x.id === list[0]) || {};
+  const cap = String(it.caption || ''), cut = cap.indexOf(' · ');
+  const name = prompt('Müşterinin adı (ör. Ahmet K.):', cut > 0 ? cap.slice(0, cut) : cap); if (name === null) return;
+  const prod = prompt('Yama adı (ör. Anarşi Patch, boş bırakabilirsiniz):', cut > 0 ? cap.slice(cut + 3) : ''); if (prod === null) return;
+  const c = [name.trim(), prod.trim()].filter(Boolean).join(' · ');
+  const b = db.batch(); list.forEach(id => b.update(db.collection('gallery').doc(id), { caption: c }));
+  try { await b.commit(); toast('Kaydedildi', 'ok'); loadGallery(); } catch (e) { toast('Hata: ' + e.message, 'err'); }
+}
 // Admin: birden fazla fotoğrafı tek seferde yükle (sınır yok), hemen yayında
 async function galBulkUpload(inp) {
   const files = [...inp.files].filter(f => /^image\//.test(f.type)); inp.value = '';
