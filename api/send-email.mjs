@@ -450,7 +450,7 @@ export default async function handler(req, res) {
     ${data.proofUrl ? `<img src="${data.proofUrl}" alt="Tasarım önizlemesi" style="max-width:100%;max-height:360px;border:1px solid #2a2a2a;margin-bottom:20px;">` : ''}
     ${data.proofNote ? `<div style="background:#1a1a1a;border:1px solid #2a2a2a;padding:14px 18px;margin-bottom:24px;font-size:13px;color:#ccc;text-align:left;line-height:1.6;">${data.proofNote}</div>` : ''}
     <a href="https://www.retropatch.com.tr/hesap.html#onay" style="display:inline-block;background:#c8a96e;color:#000;padding:13px 32px;font-weight:700;font-size:13px;letter-spacing:2px;text-decoration:none;">TASARIMI İNCELE VE ONAYLA</a>
-    <div style="font-size:12px;color:#666;margin-top:16px;">Değişiklik isterseniz aynı sayfadan notunuzu yazabilirsiniz.</div>
+    <div style="font-size:12px;color:#666;margin-top:16px;">Değişiklik isterseniz aynı sayfadan notunuzu yazabilirsiniz.<br><b style="color:#c8a96e;">3 gün içinde cevap vermezseniz tasarım onaylanmış sayılır.</b></div>
   </div>
 </div></body></html>`
       });

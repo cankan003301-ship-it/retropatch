@@ -1319,8 +1319,8 @@ function renderOnay() {
         ${p.customerNote ? `<div class="pf-note" style="border-left-color:var(--muted)"><b style="font-size:11px;letter-spacing:1px;color:var(--muted)">NOTUNUZ:</b> ${hEsc(p.customerNote)}</div>` : ''}
         ${pend ? `<textarea id="pfn-${o.id}" maxlength="1000" placeholder="Değişiklik istiyorsanız yazın (ör. yazıyı büyütün, kenar rengi kırmızı olsun). Onaylarken not zorunlu değil."></textarea>
         <div class="pf-btns"><button class="pf-ok" onclick="answerProof('${o.id}','approve',this)">✓ TASARIMI ONAYLIYORUM</button><button class="pf-rev" onclick="answerProof('${o.id}','revise',this)">✏ DEĞİŞİKLİK İSTİYORUM</button></div>
-        <div class="pf-sub">Onayladıktan sonra üretime başlanır ve tasarım değiştirilemez. Görsele tıklayarak büyütebilirsiniz.</div>`
-        : p.status === 'approved' ? '<div class="pf-sub">Siparişiniz üretime alındı. Durumunu Siparişlerim sayfasından takip edebilirsiniz.</div>'
+        <div class="pf-sub">Onayladıktan sonra üretime başlanır ve tasarım değiştirilemez. <b>3 gün içinde cevap vermezseniz tasarım onaylanmış sayılır.</b> Görsele tıklayarak büyütebilirsiniz.</div>`
+        : p.status === 'approved' ? '<div class="pf-sub">' + (p.auto ? '3 gün içinde cevap gelmediği için tasarım onaylanmış sayıldı. ' : '') + 'Siparişiniz üretime alındı. Durumunu Siparişlerim sayfasından takip edebilirsiniz.</div>'
         : '<div class="pf-sub">Notunuza göre düzenleyip yeni önizleme göndereceğiz.</div>'}
       </div></div>`;
   }).join('');

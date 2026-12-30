@@ -8,6 +8,7 @@ import { aftercareCron } from './_aftercare.mjs';
 import { refCron } from './_ref.mjs';
 import { bkSyncCron, bkAutoDraft } from './_bk.mjs';
 import { waOrderCron } from './_waorder.mjs';
+import { proofAutoApprove } from './_proof.mjs';
 
 export function cronAuthorized(req) {
   const sec = process.env.CRON_SECRET;
@@ -41,6 +42,7 @@ export default async function handler(req, res) {
     let referral = null; try { referral = await refCron(db, fb().FieldValue); } catch (e) { referral = { error: e.message }; }
     let bksync = null; try { bksync = { sync: await bkSyncCron(db, fb().FieldValue), drafts: await bkAutoDraft(db, fb().FieldValue) }; } catch (e) { bksync = { error: e.message }; }
     let waCancelled = null; try { waCancelled = await waOrderCron(db); } catch (e) { waCancelled = { error: e.message }; }
-    res.status(200).json({ cancelled: n, waCancelled, campaign, havale, stock, aftercare, bksync, referral });
+    let proofAuto = null; try { proofAuto = await proofAutoApprove(db, 3); } catch (e) { proofAuto = { error: e.message }; }
+    res.status(200).json({ cancelled: n, waCancelled, campaign, havale, stock, aftercare, bksync, referral, proofAuto });
   } catch (e) { console.error('[cron-cleanup]', e); res.status(500).json({ error: 'Sunucu hatası' }); }
 }

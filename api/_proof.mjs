@@ -66,3 +66,30 @@ export async function proofAnswer(req, res) {
     res.status(200).json({ ok: true, status: action === 'approve' ? 'approved' : 'revision', needsPay: !!result.needsPay });
   } catch (e) { console.error('[proof]', e); res.status(500).json({ error: 'Sunucu hatası' }); }
 }
+
+// Günlük cron: 3 gün içinde cevap verilmeyen tasarım önizlemesi otomatik onaylanır (özel siparişte ödeme bekleniyor'a, diğerlerinde üretime geçer)
+export async function proofAutoApprove(db, days = 3) {
+  const cut = Date.now() - days * 864e5, done = [];
+  const q = await db.collection('orders').where('proof.status', '==', 'pending').get();
+  for (const d of q.docs) {
+    const o = d.data(), p = o.proof || {}, t = p.sentAt && p.sentAt.toMillis ? p.sentAt.toMillis() : 0;
+    if (!t || t > cut || ['iptal', 'iade'].includes(o.status)) continue;
+    const now = new Date(), note = days + ' gün içinde cevap verilmediği için otomatik onaylandı';
+    const needsPay = o.orderSource === 'form' && !(o.payment && o.payment.status === 'paid');
+    const upd = { 'proof.status': 'approved', 'proof.auto': true, 'proof.customerNote': '', 'proof.answeredAt': now,
+      proofHistory: [...(Array.isArray(o.proofHistory) ? o.proofHistory : []).slice(-19), { round: p.round || 1, url: p.url || '', adminNote: p.note || '', status: 'approved', customerNote: note, auto: true, at: now }],
+      production: needsPay ? 'odeme' : 'uretim', productionAt: now };
+    // Sipariş zaten ilerlemişse (üretim/kargo) aşamayı geri alma; sadece onayı işle
+    if (['kargoda', 'tamamlandı'].includes(o.status) || ['uretim', 'nakis', 'kalite', 'kargo'].includes(o.production)) { delete upd.production; delete upd.productionAt; }
+    else if (!needsPay && ['yeni', 'hazırlanıyor', '', undefined].includes(o.status)) upd.status = 'üretimde';
+    try { await d.ref.update(upd); done.push({ code: o.orderCode || d.id, needsPay }); } catch (e) { console.warn('[proof auto]', d.id, e.message); }
+  }
+  if (done.length) {
+    const key = process.env.RESEND_API_KEY, to = process.env.ADMIN_EMAIL;
+    if (key && to) await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(6000),
+      body: JSON.stringify({ from: process.env.FROM_EMAIL || 'onboarding@resend.dev', to, subject: '⏱ ' + done.length + ' tasarım otomatik onaylandı',
+        html: '<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.6">Müşteri ' + days + ' gün içinde cevap vermediği için şu tasarımlar onaylanmış sayıldı:<ul>' +
+          done.map(x => '<li><b>' + esc(x.code) + '</b> — ' + (x.needsPay ? 'ödeme isteyin (kesin fiyatı girin)' : 'üretime alındı') + '</li>').join('') + '</ul><a href="https://www.retropatch.com.tr/admin.html">Admin paneline git →</a></div>' }) }).catch(() => {});
+  }
+  return done.length;
+}
