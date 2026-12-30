@@ -2002,6 +2002,9 @@ async function rpGalSend() {
 .rp-cc-who { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
 .rp-cc-who b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rp-cc-who small { font-size: 12px; color: var(--muted, #999); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rp-cc-prod { font-size: 12px; color: var(--accent, #c8a96e); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rp-cc-prod:hover { text-decoration: underline; }
+.rp-cc-note { font-size: 12px; font-style: italic; color: var(--muted, #999); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rp-cc-badge { flex: 0 0 auto; font-size: 10px; font-weight: 700; letter-spacing: .5px; color: #2ecc71; border: 1px solid rgba(46,204,113,.45); padding: 2px 6px; }
 .rp-cc-n { flex: 0 0 auto; font-size: 10px; color: var(--muted2, #777); }
 @media (max-width: 600px) {
@@ -2192,14 +2195,16 @@ async function rpGalSend() {
     grid.innerHTML = groups.map(g => {
       const start = idx; idx += g.length;
       const cap = String(g.find(x => x.caption)?.caption || ''), cut = cap.indexOf(' · ');
-      const name = (cut > 0 ? cap.slice(0, cut) : (g[0].source === 'admin' && cap ? '' : cap)) || 'Müşterimiz';
-      const prod = cut > 0 ? cap.slice(cut + 3) : (g[0].source === 'admin' && cap ? cap : '');
+      const name = g[0].custName || (cut > 0 ? cap.slice(0, cut) : (g[0].source === 'admin' && cap ? '' : cap)) || 'Müşterimiz';
+      const prod = g[0].prodName ?? (cut > 0 ? cap.slice(cut + 3) : (g[0].source === 'admin' && cap ? cap : ''));
+      const pid = g.find(x => x.productId)?.productId || '', note = g[0].note || '';
+      const plink = pid ? '/urun/' + (typeof rpSlug === 'function' ? rpSlug(prod) : 'urun') + '-' + pid : '';
       const vis = g.slice(0, 3), more = g.length - vis.length;
       const media = vis.map((it, k) => `<button type="button" class="rp-cc-ph" onclick="window._rpGlbOpen(${start + k})" aria-label="Fotoğrafı büyüt"><img src="${_galEsc(_galIk(it.url, k ? 300 : 600))}" alt="${_galEsc(name + (prod ? ' · ' + prod : ''))}" loading="lazy" onerror="this.parentNode.remove();window._rpGalChk&&window._rpGalChk()">${k === vis.length - 1 && more > 0 ? `<span class="rp-cc-more">+${more}</span>` : ''}</button>`).join('');
       const verified = g.some(x => x.userId || x.reviewId);
       return `<article class="rp-cc"><div class="rp-cc-media n${vis.length}">${media}</div>
         <div class="rp-cc-foot"><span class="rp-cc-av" aria-hidden="true">${_galEsc(name.trim()[0] || '★').toUpperCase()}</span>
-          <div class="rp-cc-who"><b>${_galEsc(name)}</b>${prod ? `<small>${_galEsc(prod)}</small>` : ''}</div>
+          <div class="rp-cc-who"><b>${_galEsc(name)}</b>${prod ? (plink ? `<a href="${_galEsc(plink)}" class="rp-cc-prod">${_galEsc(prod)} →</a>` : `<small>${_galEsc(prod)}</small>`) : ''}${note ? `<small class="rp-cc-note">“${_galEsc(note)}”</small>` : ''}</div>
           ${verified ? '<span class="rp-cc-badge">✓ Müşteri</span>' : ''}<span class="rp-cc-n">${g.length} foto</span></div></article>`;
     }).join('');
     grid.querySelectorAll('.rp-cc').forEach((el, i) => {
