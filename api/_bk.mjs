@@ -51,7 +51,8 @@ async function apply(db, FieldValue, ref, o, bko) {
   if (track) { upd['cargo.trackingCode'] = track; if (TRACK_URL[ck]) upd['cargo.trackUrl'] = TRACK_URL[ck].replace('{kod}', encodeURIComponent(track)); }
   const up = to && (RANK[to] || 0) > (RANK[cur] || 0) && !['iptal', 'iade'].includes(o.status);
   if (up) { upd['cargo.status'] = to; upd.status = to === 'Teslim Edildi' ? 'tamamlandı' : 'kargoda'; upd['cargo.autoStatus'] = true;
-    if (to === 'Teslim Edildi') upd['cargo.deliveredAt'] = FieldValue.serverTimestamp(); else if (!(o.cargo && o.cargo.shippedAt)) upd['cargo.shippedAt'] = FieldValue.serverTimestamp(); }
+    if (to === 'Teslim Edildi') upd['cargo.deliveredAt'] = FieldValue.serverTimestamp();
+    if (!(o.cargo && o.cargo.shippedAt)) upd['cargo.shippedAt'] = FieldValue.serverTimestamp(); }
   await ref.update(upd);
   let mailed = null;
   const secret = process.env.CARGO_INBOX_SECRET;

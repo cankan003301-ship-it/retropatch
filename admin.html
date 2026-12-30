@@ -2902,7 +2902,7 @@ function renderOrders(src = 'cart', filter = 'all') {
         <td style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted2);font-size:12px;">${icerik}</td>
         <td style="color:var(--muted);font-size:11px;">${formatDate(o.createdAt)}</td>
         <td style="color:var(--accent);font-family:'Bebas Neue',cursive;font-size:18px;">${tutar}${payBadge(o)}</td>
-        <td><select onchange="if(ordOneSet('${o.id}',this.value)===false)this.value='${ordOneCur(o)}'" title="Durum (müşteri sipariş takipte bunu görür)" style="background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:4px 8px;font-family:sans-serif;font-size:11px;outline:none;">${ordOneOpts(o)}</select>${proofChip(o)}</td>
+        <td><select onchange="if(ordOneSet('${o.id}',this.value)===false)this.value='${ordOneCur(o)}'" title="Durum (müşteri sipariş takipte bunu görür)" style="background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:4px 8px;font-family:sans-serif;font-size:11px;outline:none;">${ordOneOpts(o)}</select>${shipLine(o)}${proofChip(o)}</td>
         <td><button class="btn btn-blue btn-sm" onclick="showOrderDetail('${o.id}')">Detay</button>${ordQuick(o)}</td>
         <td style="white-space:nowrap">${cancelBtn(o)} <button class="btn btn-danger btn-sm" onclick="deleteOrder('${o.id}')">Sil</button></td>
       </tr>`;
@@ -2931,7 +2931,7 @@ function renderOrders(src = 'cart', filter = 'all') {
         <td style="text-align:center;font-family:'Bebas Neue',cursive;font-size:18px;color:var(--accent);">${adet}</td>
         <td style="color:var(--muted);font-size:11px;">${formatDate(o.createdAt)}</td>
         <td style="max-width:180px;font-size:11px;color:var(--muted2);">${notTasarim}</td>
-        <td><select onchange="if(ordOneSet('${o.id}',this.value)===false)this.value='${ordOneCur(o)}'" title="Durum (müşteri sipariş takipte bunu görür)" style="background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:4px 8px;font-family:sans-serif;font-size:11px;outline:none;">${ordOneOpts(o)}</select>${proofChip(o)}${payChip(o)}</td>
+        <td><select onchange="if(ordOneSet('${o.id}',this.value)===false)this.value='${ordOneCur(o)}'" title="Durum (müşteri sipariş takipte bunu görür)" style="background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:4px 8px;font-family:sans-serif;font-size:11px;outline:none;">${ordOneOpts(o)}</select>${shipLine(o)}${proofChip(o)}${payChip(o)}</td>
         <td style="white-space:nowrap"><button class="btn btn-accent btn-sm" onclick="showOrderDetail('${o.id}')">🎨 Tasarım Gönder</button> ${cancelBtn(o)} <button class="btn btn-danger btn-sm" onclick="deleteOrder('${o.id}')">Sil</button></td>
       </tr>`;
     });
@@ -6759,7 +6759,7 @@ function bkBox(o) {
   const c = o.cargo || {};
   if (c.bkId) return `<div style="margin-top:6px;padding:12px 14px;border:1px solid rgba(52,152,219,.4);background:rgba(52,152,219,.05);font-size:12px;line-height:1.7">
     <b style="color:#3498db">📦 BASİT KARGO</b> · gönderi #${pEsc(c.bkId)}${c.bkBarcode ? ' · kargo kodu <b style="font-family:monospace;font-size:14px">' + pEsc(c.bkBarcode) + '</b>' : ' · <span style="color:#f39c12">kargo firması/kodu Basit Kargo uygulamasından seçilecek</span>'}
-    <br>Durum: <b>${pEsc(c.dhlStatus || c.bkStatus || 'Oluşturuldu')}</b>${c.trackingCode ? ' · takip no ' + pEsc(c.companyName || '') + ' <b>' + pEsc(c.trackingCode) + '</b>' : ''}</div>`;
+    <br>Durum: <b>${pEsc(c.dhlStatus || c.bkStatus || 'Oluşturuldu')}</b>${c.trackingCode ? ' · takip no ' + pEsc(c.companyName || '') + ' <b>' + pEsc(c.trackingCode) + '</b>' : ''}${tsMsX(c.shippedAt) ? '<br>📦 Kargoya verildi: <b>' + dtTR(tsMsX(c.shippedAt)) + '</b>' : ''}${tsMsX(c.deliveredAt) ? ' · ✅ Teslim: <b>' + dtTR(tsMsX(c.deliveredAt)) + '</b>' : ''}</div>`;
   if (o.status === 'tamamlandı' || c.trackingCode) return '';
   const p = o.payment || {};
   const failNote = c.bkAutoFail ? `<div style="font-size:11px;color:#e63946;margin-bottom:6px">⚠ Otomatik taslak açılamadı: ${pEsc(c.bkAutoFail)}</div>` : '';
@@ -6867,6 +6867,13 @@ async function saveAftercare() {
     toast('Kaydedildi', 'ok'); loadAftercare();
   } catch (e) { toast('Kaydedilemedi: ' + e.message, 'err'); }
 }
+const tsMsX = v => !v ? 0 : typeof v === 'number' ? v : v.seconds ? v.seconds * 1000 : v._seconds ? v._seconds * 1000 : (typeof v.toMillis === 'function' ? v.toMillis() : (Date.parse(v) || 0));
+const dtTR = ms => ms ? new Date(ms).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+function shipLine(o) {   // kargoya veriliş / teslim tarihi
+  const c = o.cargo || {}, s = tsMsX(c.shippedAt), d = tsMsX(c.deliveredAt);
+  if (!s && !d) return '';
+  return `<div style="font-size:10px;color:var(--muted2);margin-top:4px;line-height:1.5;font-family:sans-serif">${s ? '📦 Kargoya verildi: ' + dtTR(s) : ''}${s && d ? '<br>' : ''}${d ? '✅ Teslim: ' + dtTR(d) : ''}</div>`;
+}
 function renderCargo(filter) {
   filter = filter || document.getElementById('cargoFilter')?.value || 'all';
   const tbody = document.getElementById('cargoTbody');
@@ -6888,7 +6895,7 @@ function renderCargo(filter) {
              <span onclick="openTracking('${o.cargo?.company}','${o.cargo?.trackingCode}')" style="font-size:10px;color:var(--accent);margin-left:8px;cursor:pointer;">Takip &rarr;</span>`
           : '<span style="color:var(--muted2);font-size:11px;">Girilmedi</span>'}
       </td>
-      <td>${cargoBadge(o.cargo?.status||'Hazırlanıyor')}</td>
+      <td>${cargoBadge(o.cargo?.status||'Hazırlanıyor')}${shipLine(o)}</td>
       <td>
         <button class="btn btn-blue btn-sm" onclick="openCargoModal('${o.id}')"><svg class=ic data-n=truck><use href=#i-truck></use></svg> Güncelle</button>${cargoWa(o)}
       </td>

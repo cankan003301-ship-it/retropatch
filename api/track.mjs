@@ -72,7 +72,8 @@ export default async function handler(req, res) {
     const o = doc.data(), c = o.cargo || {}, p = o.payment || {};
     res.status(200).json({ order: {
       id: doc.id, orderCode: o.orderCode, createdAt: iso(o.createdAt), status: o.status || 'yeni',
-      cargo: { company: c.company || '', companyName: c.companyName || '', trackingCode: c.trackingCode || '', status: c.status || '', price: c.price || 0 },
+      cargo: { company: c.company || '', companyName: c.companyName || '', trackingCode: c.trackingCode || '', status: c.status || '', price: c.price || 0,
+        shippedAt: c.shippedAt && c.shippedAt.toMillis ? c.shippedAt.toMillis() : 0, deliveredAt: c.deliveredAt && c.deliveredAt.toMillis ? c.deliveredAt.toMillis() : 0 },
       payment: { method: p.method || '', status: p.status || '' },
       production: o.production || '', orderSource: o.orderSource === 'form' ? 'form' : '',
       items: (o.items || []).map(i => ({ id: i.id, name: i.name, qty: i.qty || 1, price: i.price || 0, image: i.image || '' })),
