@@ -99,3 +99,30 @@ export async function accountDelete(req, res) {
     return res.status(200).json({ ok: true });
   } catch (e) { return sendErr(res, e); }
 }
+
+// POST /api/track?galup=1  { photos[] (≤3, ImageKit), caption }  → üye, "Müşterilerimizden" bölümü için fotoğraf yükler (admin onayı bekler)
+export async function galleryUpload(req, res) {
+  try {
+    const uid = await authUid(req);
+    const { db, FieldValue } = fb();
+    const b = bodyOf(req);
+    const photos = (Array.isArray(b.photos) ? b.photos : []).map(String).filter(u => /^https:\/\/ik\.imagekit\.io\/[\w\-./%]+$/.test(u)).slice(0, 3);
+    if (!photos.length) return res.status(400).json({ error: 'En az bir fotoğraf ekleyin' });
+    if (!b.consent) return res.status(400).json({ error: 'Paylaşım iznini onaylayın' });
+    const caption = String(b.caption || '').replace(/[<>]/g, '').trim().slice(0, 80);
+    const pend = await db.collection('gallery').where('userId', '==', uid).where('pending', '==', true).get();
+    if (pend.size + photos.length > 3) return res.status(429).json({ error: 'Onay bekleyen en fazla 3 fotoğrafınız olabilir' });
+    const u = (await db.collection('users').doc(uid).get()).data() || {};
+    const nm = String(u.name || u.displayName || '').trim().split(/\s+/), who = nm[0] ? nm[0] + (nm[1] ? ' ' + nm[1][0] + '.' : '') : 'Müşterimiz';
+    const batch = db.batch(), now = Date.now();
+    photos.forEach((url, k) => batch.set(db.collection('gallery').doc(), { url, caption: caption ? who + ' · ' + caption : who, userId: uid, source: 'member', pending: true, active: false, consent: true, order: now + k, createdAt: FieldValue.serverTimestamp() }));
+    await batch.commit();
+    try {
+      const key = process.env.RESEND_API_KEY, to = process.env.ADMIN_EMAIL;
+      if (key && to) await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(6000),
+        body: JSON.stringify({ from: process.env.FROM_EMAIL || 'onboarding@resend.dev', to, subject: '📸 Yeni müşteri fotoğrafı onay bekliyor (' + photos.length + ')',
+          html: '<div style="font-family:Arial,sans-serif;font-size:14px">' + photos.map(p => '<img src="' + p + '" style="width:140px;height:140px;object-fit:cover;margin:4px">').join('') + '<p>' + who + (caption ? ' · ' + caption : '') + '</p><a href="https://www.retropatch.com.tr/admin.html">Admin → Medya → Galeri</a></div>' }) });
+    } catch (e) {}
+    res.status(200).json({ ok: true, n: photos.length });
+  } catch (e) { return sendErr(res, e, '[galup]'); }
+}

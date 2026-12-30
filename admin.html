@@ -8012,13 +8012,15 @@ function renderGalleryAdmin(snap) {
     grid.innerHTML = '<div style="text-align:center;padding:60px;color:var(--muted2);font-family:\'Barlow Condensed\',sans-serif;font-size:13px;letter-spacing:2px;grid-column:1/-1;">HENÜz FOTOĞRAF EKLENMEDİ<br><span style=\"font-size:11px;opacity:.5;margin-top:8px;display:block;\">"+ Fotoğraf Ekle" butonunu kullanın</span></div>';
     return;
   }
+  galleryItems.sort((a, b) => (b.pending ? 1 : 0) - (a.pending ? 1 : 0));
   grid.innerHTML = galleryItems.map((item, i) => `
-    <div style="position:relative;background:var(--bg3);border:1px solid ${item.active===false?'var(--border)':'rgba(200,169,110,.2)'};overflow:hidden;">
+    <div style="position:relative;background:var(--bg3);border:1px solid ${item.pending?'#f39c12':item.active===false?'var(--border)':'rgba(200,169,110,.2)'};overflow:hidden;">
       <div style="aspect-ratio:1;overflow:hidden;position:relative;">
         <img src="${item.url}" style="width:100%;height:100%;object-fit:cover;" loading="lazy"
           onerror="this.style.opacity='.2'">
-        ${item.active===false ? '<div style="position:absolute;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;font-size:11px;letter-spacing:2px;color:#888;font-family:\'Barlow Condensed\',sans-serif;">GİZLİ</div>' : ''}
+        ${item.pending ? '<div style="position:absolute;top:0;left:0;right:0;background:#f39c12;color:#000;font-size:10px;font-weight:800;letter-spacing:1px;padding:3px 6px;text-align:center">📸 MÜŞTERİ · ONAY BEKLİYOR</div>' : item.active===false ? '<div style="position:absolute;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;font-size:11px;letter-spacing:2px;color:#888;font-family:\'Barlow Condensed\',sans-serif;">GİZLİ</div>' : ''}
       </div>
+      ${item.pending ? `<div style="display:flex;gap:4px;padding:6px 8px 0"><button onclick="galApprove('${item.id}',true)" style="flex:1;background:#2ecc71;color:#000;border:0;font-weight:800;font-size:11px;padding:6px;cursor:pointer">✓ YAYINLA</button><button onclick="galApprove('${item.id}',false)" style="flex:1;background:transparent;color:var(--accent2);border:1px solid var(--accent2);font-weight:700;font-size:11px;padding:6px;cursor:pointer">✕ REDDET</button></div>` : ''}
       <div style="padding:8px 10px;display:flex;align-items:center;justify-content:space-between;gap:6px;">
         <span style="font-size:11px;color:var(--muted2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;">${item.caption || '—'}</span>
         <div style="display:flex;gap:4px;flex-shrink:0;">
@@ -8030,6 +8032,13 @@ function renderGalleryAdmin(snap) {
   `).join('');
 }
 
+async function galApprove(id, ok) {
+  try {
+    if (ok) await db.collection('gallery').doc(id).update({ pending: false, active: true, approvedAt: firebase.firestore.FieldValue.serverTimestamp() });
+    else { if (!confirm('Fotoğraf reddedilip silinsin mi?')) return; await db.collection('gallery').doc(id).delete(); }
+    toast(ok ? 'Fotoğraf ana sayfada yayında' : 'Fotoğraf silindi', 'ok'); loadGallery();
+  } catch (e) { toast('Hata: ' + e.message, 'err'); }
+}
 function openGalleryModal(item) {
   document.getElementById('gEditId').value = item ? item.id : '';
   document.getElementById('gUrl').value = item ? item.url : '';

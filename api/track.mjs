@@ -13,7 +13,7 @@ import { dolapFetch } from './_dolap.mjs';
 import { campaignApi } from './_campaign.mjs';
 import { havaleApi } from './_havale.mjs';
 import { addrUpdate } from './_addr.mjs';
-import { reviewSubmit, accountDelete } from './_account.mjs';
+import { reviewSubmit, accountDelete, galleryUpload } from './_account.mjs';
 import { alertAdd, alertSend } from './_stockalert.mjs';
 import { waOrderApi } from './_waorder.mjs';
 import { ozelApi } from './_ozel.mjs';
@@ -50,6 +50,7 @@ export default async function handler(req, res) {
   if (req.method === 'POST' && req.query && req.query.cpay) return cpayApi(req, res);   // özel sipariş ödemesi (admin fiyat / müşteri yöntem)
   if (req.method === 'POST' && req.query && req.query.proof) return proofAnswer(req, res);   // tasarım onayı (müşteri)
   if (req.method === 'POST' && req.query && req.query.addr) return addrUpdate(req, res);   // müşteri adres değişikliği → açık siparişler
+  if (req.method === 'POST' && req.query && req.query.galup) return galleryUpload(req, res);   // üye: Müşterilerimizden fotoğrafı (onay bekler)
   if (req.method === 'POST' && req.query && req.query.review) return reviewSubmit(req, res);   // Hesabım: doğrulanmış alıcı yorumu
   if (req.method === 'POST' && req.query && req.query.acct) return accountDelete(req, res);
   if (req.method === 'POST' && req.query && req.query.alert) return alertAdd(req, res);   // ürün: stoka girince haber ver
