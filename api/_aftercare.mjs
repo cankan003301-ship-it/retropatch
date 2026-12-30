@@ -20,9 +20,9 @@ const shell = (title, body) => `<!DOCTYPE html><html><head><meta charset="UTF-8"
 const btn = (href, t) => `<a href="${href}" style="display:inline-block;background:#c8a96e;color:#000;padding:12px 26px;font-weight:700;letter-spacing:2px;text-decoration:none;font-size:13px;margin:6px">${t}</a>`;
 
 export function reviewMail(name, code, gUrl) {
-  return shell('Ürününüzü beğendiniz mi? 🧵', `<p style="font-size:14px;line-height:1.7;color:#bbb">Merhaba <b style="color:#e8e8e8">${esc(name)}</b>,<br><b style="color:#c8a96e">#${esc(code)}</b> numaralı siparişiniz birkaç gün önce elinize ulaştı. Umarız yamalarınızı beğenmişsinizdir!</p>
-<p style="font-size:14px;line-height:1.7;color:#bbb">Birkaç kelimelik yorumunuz bizim gibi küçük bir işletme için çok değerli; başka müşterilerin de karar vermesine yardımcı oluyor. Fotoğraf eklerseniz ayrıca seviniriz 📸</p>
-<div style="text-align:center;margin:20px 0">${btn('https://www.retropatch.com.tr/hesap.html#orders', 'SİTEDE YORUM YAP')}${gUrl ? btn(esc(gUrl), 'GOOGLE\'DA DEĞERLENDİR') : ''}</div>
+  return shell('Yamanız nasıl duruyor? 📸', `<p style="font-size:14px;line-height:1.7;color:#bbb">Merhaba <b style="color:#e8e8e8">${esc(name)}</b>,<br><b style="color:#c8a96e">#${esc(code)}</b> numaralı siparişiniz birkaç gün önce elinize ulaştı. Umarız yamalarınızı beğenmişsinizdir!</p>
+<p style="font-size:14px;line-height:1.7;color:#bbb">Yamanızı taktığınız ceketin, çantanın ya da şapkanın <b style="color:#e8e8e8">bir fotoğrafını</b> bizimle paylaşır mısınız? Sitemizdeki <b style="color:#c8a96e">"Müşterilerimizden"</b> bölümünde adınızın baş harfiyle yer alsın. Birkaç kelimelik yorumunuz da bizim gibi küçük bir işletme için çok değerli.</p>
+<div style="text-align:center;margin:20px 0">${btn('https://www.retropatch.com.tr/?foto=1#rpGallerySection', '📸 FOTOĞRAFINI PAYLAŞ')}${btn('https://www.retropatch.com.tr/hesap.html#orders', 'YORUM YAP')}${gUrl ? btn(esc(gUrl), 'GOOGLE\'DA DEĞERLENDİR') : ''}</div>
 <p style="font-size:12px;color:#777">Bir sorun varsa yanıtlamanız yeterli; hemen ilgileniriz.</p>`);
 }
 const TRACK_URL_AC = { mng: 'https://kargotakip.dhlecommerce.com.tr?takipNo={kod}', hepsijet: 'https://www.hepsijet.com/gonderi-takibi/{kod}', aras: 'https://kargotakip.araskargo.com.tr/mainpage.aspx?code={kod}', yurtici: 'https://www.yurticikargo.com/tr/online-islemler/gonderi-sorgula?code={kod}', ptt: 'https://gonderitakip.ptt.gov.tr/Track/Verify?q={kod}', surat: 'https://www.suratkargo.com.tr/KargoTakip/?kargotakipno={kod}' };
@@ -65,7 +65,7 @@ export async function aftercareCron(db, FieldValue) {
     for (const d of s.docs) {
       const o = d.data(), t = ms(o.cargo && o.cargo.deliveredAt);
       if (o.reviewAsked || !o.userEmail || !t || now - t < reviewDays * DAY || now - t > (reviewDays + 7) * DAY) continue;
-      const ok = await sendMail(o.userEmail, `Ürününüzü beğendiniz mi? — #${o.orderCode || ''}`, reviewMail(o.userName || (o.address && o.address.name) || 'Müşterimiz', o.orderCode || d.id, cfg.googleReviewUrl || ''));
+      const ok = await sendMail(o.userEmail, `Yamanız nasıl duruyor? 📸 — #${o.orderCode || ''}`, reviewMail(o.userName || (o.address && o.address.name) || 'Müşterimiz', o.orderCode || d.id, cfg.googleReviewUrl || ''));
       await d.ref.update({ reviewAsked: ok ? FieldValue.serverTimestamp() : 'hata' }); if (ok) out.review++;
     }
   }

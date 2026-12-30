@@ -6172,13 +6172,23 @@ function waChat(id) {
   const name = ((o.address && o.address.name) || o.name || o.userName || '').split(' ')[0];
   window.open('https://wa.me/' + n + '?text=' + encodeURIComponent(`Merhaba${name && name !== 'WhatsApp' ? ' ' + name : ''}, ${o.orderCode || ''} numaralı siparişiniz hakkında yazıyorum.`), '_blank');
 }
+// Teslim edilen siparişte WhatsApp'tan fotoğraf iste
+function waPhotoAsk(id) {
+  const o = allOrders.find(x => x.id === id); if (!o) return;
+  const n = waNum(o); if (!n) { toast('Bu siparişte telefon yok', 'err'); return; }
+  const name = ((o.address && o.address.name) || o.name || o.userName || '').split(' ')[0];
+  const msg = `Merhaba${name && name !== 'WhatsApp' ? ' ' + name : ''}, ${o.orderCode || ''} numaralı siparişiniz elinize ulaştı, umarız beğenmişsinizdir 🧵\n\nYamanızı taktığınız ceket, çanta ya da şapkanın bir fotoğrafını paylaşır mısınız? Sitemizdeki "Müşterilerimizden" bölümünde adınızın baş harfiyle yer alsın 📸\n\nBuradan yükleyebilirsiniz: https://www.retropatch.com.tr/?foto=1\n(ya da fotoğrafı buraya gönderebilirsiniz)`;
+  window.open('https://wa.me/' + n + '?text=' + encodeURIComponent(msg), '_blank');
+  db.collection('orders').doc(id).update({ photoAsked: firebase.firestore.FieldValue.serverTimestamp() }).catch(() => {});
+}
 // Sipariş satırındaki hızlı butonlar (detayı açmadan)
 function ordQuick(o) {
   const b = 'border:1px solid var(--border);background:transparent;color:var(--text);cursor:pointer;font-size:14px;width:30px;height:28px;padding:0;line-height:1';
   const n = waNum(o), pay = o.payment || {};
   const ibanOk = !['iptal', 'iade', 'tamamlandı'].includes(o.status) && (pay.status === 'awaiting_transfer' || pay.status === 'awaiting_wa' || pay.method === 'whatsapp' || (o.cpay && o.cpay.status === 'awaiting') || o.orderSource === 'form');
   const shipOk = !['iptal', 'iade', 'tamamlandı'].includes(o.status) && !(o.cargo && o.cargo.trackingCode);
-  return `<div style="display:flex;gap:4px;margin-top:5px">${n ? `<button type="button" title="WhatsApp'tan yaz" style="${b};border-color:#25D366" onclick="event.stopPropagation();waChat('${o.id}')">💬</button>` : ''}${ibanOk ? `<button type="button" title="IBAN'ı WhatsApp'tan gönder" style="${b};border-color:#25D366" onclick="event.stopPropagation();waIbanSend('${o.id}')">🏦</button>` : ''}${shipOk ? `<button type="button" title="Kargo bilgisi gir / kargoya ver" style="${b};border-color:#3498db" onclick="event.stopPropagation();openCargoModal('${o.id}')">📦</button>` : (o.cargo && o.cargo.trackingCode ? `<button type="button" title="Kargo takibi" style="${b}" onclick="event.stopPropagation();openCargoModal('${o.id}')">🚚</button>` : '')}</div>`;
+  const photoOk = n && (o.status === 'tamamlandı' || (o.cargo && o.cargo.status === 'Teslim Edildi'));
+  return `<div style="display:flex;gap:4px;margin-top:5px">${n ? `<button type="button" title="WhatsApp'tan yaz" style="${b};border-color:#25D366" onclick="event.stopPropagation();waChat('${o.id}')">💬</button>` : ''}${photoOk ? `<button type="button" title="${o.photoAsked ? 'Fotoğraf istendi ✓ (tekrar iste)' : 'WhatsApp\'tan fotoğraf iste'}" style="${b};border-color:#c8a96e${o.photoAsked ? ';opacity:.5' : ''}" onclick="event.stopPropagation();waPhotoAsk('${o.id}')">📸</button>` : ''}${ibanOk ? `<button type="button" title="IBAN'ı WhatsApp'tan gönder" style="${b};border-color:#25D366" onclick="event.stopPropagation();waIbanSend('${o.id}')">🏦</button>` : ''}${shipOk ? `<button type="button" title="Kargo bilgisi gir / kargoya ver" style="${b};border-color:#3498db" onclick="event.stopPropagation();openCargoModal('${o.id}')">📦</button>` : (o.cargo && o.cargo.trackingCode ? `<button type="button" title="Kargo takibi" style="${b}" onclick="event.stopPropagation();openCargoModal('${o.id}')">🚚</button>` : '')}</div>`;
 }
 
 // Ana ekran: Bugün yapılacaklar (tıkla → siparişler listelenir, siparişe tıkla → detay)

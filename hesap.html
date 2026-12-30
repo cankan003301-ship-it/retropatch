@@ -1538,6 +1538,7 @@ function renderOrders() {
           ${trackSteps(o.cargo.status)}
           ${_tsMs(o.cargo.shippedAt) ? `<div style="font-size:12px;color:var(--muted);margin:6px 0">📦 Kargoya verildi: <b>${new Date(_tsMs(o.cargo.shippedAt)).toLocaleString('tr-TR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})}</b>${_tsMs(o.cargo.deliveredAt) ? ' · ✅ Teslim: <b>' + new Date(_tsMs(o.cargo.deliveredAt)).toLocaleString('tr-TR',{day:'2-digit',month:'2-digit',year:'numeric'}) + '</b>' : ''}</div>` : ''}
           <div class="cg-no"><div class="cg-tap" onclick="openTracking('${o.cargo.company}','${o.cargo.trackingCode}')" title="Dokun: kopyala + kargo sayfasını aç">Takip No · ${rpCargoName(o.cargo)} · dokun, kopyala + aç<br><b>${o.cargo.trackingCode}</b></div><button onclick="rpCopyCode('${o.cargo.trackingCode}',this)">Kopyala</button></div>
+          ${o.cargo.status==='Teslim Edildi'||o.status==='tamamlandı'?`<a class="cg-go" href="index.html?foto=1#rpGallerySection" style="display:block;text-align:center;text-decoration:none;background:#c8a96e;color:#000">📸 YAMANIZIN FOTOĞRAFINI PAYLAŞIN</a>`:''}
           ${o.cargo.status==='Teslim Edildi'||o.status==='tamamlandı'?'':`<button class="cg-go" onclick="openTracking('${o.cargo.company}','${o.cargo.trackingCode}')">KARGODA TAKİP ET →</button>`}
         </div>` : ''}
       </div>

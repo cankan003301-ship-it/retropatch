@@ -1868,9 +1868,11 @@ document.addEventListener('DOMContentLoaded', function(){
 // Müşterilerimizden: yalnızca üyeler, en fazla 5 fotoğraf, admin onayından sonra yayında
 let _rpGal = [], _rpGalMax = 5, _rpGalOn = true;
 try { setTimeout(function g() { if (typeof db === 'undefined') return setTimeout(g, 300); db.collection('settings').doc('site').get().then(d => { const x = d.data() || {}; _rpGalMax = x.galMax || 5; _rpGalOn = x.galUpload !== false; if (!_rpGalOn) document.querySelectorAll('[onclick="rpGalShare()"]').forEach(b => b.style.display = 'none'); document.querySelectorAll('.rpGalMaxTxt').forEach(e => e.textContent = _rpGalMax); }).catch(() => {}); }, 0); } catch (e) {}
+// E-posta / WhatsApp'taki "Fotoğrafını paylaş" bağlantısı (?foto=1): giriş durumu belli olunca pencere kendiliğinden açılır
+if (/[?&]foto=1/.test(location.search)) (function w(n) { if (typeof firebase === 'undefined' || !firebase.auth) return n < 40 && setTimeout(() => w(n + 1), 250); const off = firebase.auth().onAuthStateChanged(() => { off && off(); setTimeout(rpGalShare, 400); try { history.replaceState(null, '', location.pathname + '#rpGallerySection'); } catch (e) {} }); })(0);
 function rpGalShare() {
   const u = (typeof firebase !== 'undefined' && firebase.auth) ? firebase.auth().currentUser : null;
-  if (!u) { try { sessionStorage.setItem('rp_return', 'index.html#rpGallerySection'); } catch (e) {} (window.showToast || alert)('Fotoğraf paylaşmak için üye girişi yapın.'); setTimeout(() => { location.href = 'uye.html'; }, 1100); return; }
+  if (!u) { try { sessionStorage.setItem('rp_return', 'index.html?foto=1#rpGallerySection'); } catch (e) {} (window.showToast || alert)('Fotoğraf paylaşmak için üye girişi yapın.'); setTimeout(() => { location.href = 'uye.html'; }, 1100); return; }
   _rpGal = []; rpGalDraw(); document.getElementById('rpGalCap').value = ''; document.getElementById('rpGalOk').checked = false;
   document.getElementById('rpGalUp').style.display = 'flex';
 }
