@@ -3315,6 +3315,51 @@ function cpaySection(o) {
     <div style="font-family:'Bebas Neue',cursive;font-size:17px;letter-spacing:2px;color:#2ecc71;margin-bottom:6px;">💳 ÖDEME</div>
     <div style="font-size:12px;line-height:1.6;">${st}${c ? `<br><span style="color:var(--muted2)">Ürün ${tl(c.product)} + kargo ${tl(c.cargo)} = <b style="color:var(--text)">${tl(c.total)}</b></span>` : ''}</div>${form}</div>`;
 }
+// Ödenmiş siparişte hata düzeltme: tutar / yöntem / gönderen değiştir ya da ödemeyi geri al
+function paidEditSection(o) {
+  const p = o.payment || {};
+  if (p.status !== 'paid' || ['iptal', 'iade'].includes(o.status)) return '';
+  const tot = o.cpay && o.cpay.total ? o.cpay.total : o.total;
+  const m = [['havale', 'Havale / EFT'], ['card', 'Kredi kartı'], ['kapida', 'Kapıda ödeme'], ['nakit', 'Nakit (elden)']];
+  return `<details style="padding:10px 14px;border:1px solid var(--border);background:var(--bg3);">
+    <summary style="cursor:pointer;font-size:12px;font-weight:700;color:var(--muted)">✏ Ödemeyi düzelt (hata yapıldıysa)</summary>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 6px;">
+      <div><div style="font-size:11px;color:var(--muted2);margin-bottom:3px;">Tutar (₺)</div><input type="number" id="peAmt" min="0" step="0.01" value="${Number(tot || 0)}" style="width:100%"></div>
+      <div><div style="font-size:11px;color:var(--muted2);margin-bottom:3px;">Yöntem</div><select id="peMethod" style="width:100%">${m.map(([v, l]) => `<option value="${v}" ${(p.method === v || (v === 'havale' && !m.some(x => x[0] === p.method))) ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+    </div>
+    <div style="font-size:11px;color:var(--muted2);margin-bottom:3px;">Gönderen adı</div>
+    <input type="text" id="peSender" value="${pEsc(p.sender || '')}" style="width:100%;margin-bottom:8px;">
+    <div style="display:flex;gap:8px;">
+      <button class="btn btn-accent btn-sm" style="flex:1;justify-content:center;" onclick="paidEditSave('${o.id}')">💾 Kaydet</button>
+      <button class="btn btn-outline btn-sm" style="flex:1;justify-content:center;border-color:#e63946;color:#e63946;" onclick="paidUndo('${o.id}')">↩ Ödemeyi geri al</button>
+    </div>
+    ${Array.isArray(o.payEdits) && o.payEdits.length ? '<div style="font-size:10px;color:var(--muted2);margin-top:8px;">Değişiklik geçmişi: ' + o.payEdits.slice(-5).map(x => pEsc(x.txt)).join(' · ') + '</div>' : ''}
+  </details>`;
+}
+async function paidEditSave(id) {
+  const o = allOrders.find(x => x.id === id); if (!o) return;
+  const p = o.payment || {}, amt = parseFloat(document.getElementById('peAmt').value), method = document.getElementById('peMethod').value, sender = document.getElementById('peSender').value.trim();
+  if (!(amt >= 0)) { toast('Tutarı yazın', 'err'); return; }
+  const oldTot = o.cpay && o.cpay.total ? o.cpay.total : o.total;
+  const ch = []; if (Number(oldTot) !== amt) ch.push('tutar ₺' + oldTot + '→₺' + amt); if ((p.method || '') !== method) ch.push('yöntem ' + (p.method || '—') + '→' + method); if ((p.sender || '') !== sender) ch.push('gönderen ' + (p.sender || '—') + '→' + (sender || '—'));
+  if (!ch.length) { toast('Değişiklik yok', 'err'); return; }
+  if (!confirm('Ödeme düzeltilsin mi?\n\n' + ch.join('\n'))) return;
+  const owner = (o.address && o.address.name) || o.name || o.userName || '';
+  const upd = { 'payment.method': method, 'payment.sender': sender, 'payment.nameCheck': sender ? (havNameMatch(sender, [owner, o.userName, p.payerName]) ? 'uyumlu' : 'uyusmuyor') : firebase.firestore.FieldValue.delete(), 'payment.verified': true,
+    total: amt, payEdits: [...(Array.isArray(o.payEdits) ? o.payEdits : []).slice(-19), { at: new Date(), txt: new Date().toLocaleDateString('tr-TR') + ' ' + ch.join(', ') }] };
+  if (o.cpay) { upd['cpay.total'] = amt; upd['cpay.product'] = Math.max(0, amt - Number(o.cpay.cargo || 0)); }
+  try { await db.collection('orders').doc(id).update(upd); toast('Ödeme düzeltildi', 'ok'); setTimeout(() => showOrderDetail(id), 600); } catch (e) { toast('Hata: ' + e.message, 'err'); }
+}
+async function paidUndo(id) {
+  const o = allOrders.find(x => x.id === id); if (!o) return;
+  const p = o.payment || {};
+  if (!confirm('Ödeme "ödenmedi" durumuna geri alınsın mı?\n\n' + (o.orderCode || id) + ' · gönderen: ' + (p.sender || '—') + '\n\nSipariş durumu ve kargo değişmez; ödeme tekrar "bekleniyor" görünür.')) return;
+  const del = firebase.firestore.FieldValue.delete();
+  const upd = { 'payment.status': p.method === 'card' ? 'awaiting_card' : 'awaiting_transfer', 'payment.paidAt': del, 'payment.sender': del, 'payment.nameCheck': del, 'payment.verified': del, 'payment.manual': del,
+    'payment.undoneAt': firebase.firestore.FieldValue.serverTimestamp(), payEdits: [...(Array.isArray(o.payEdits) ? o.payEdits : []).slice(-19), { at: new Date(), txt: new Date().toLocaleDateString('tr-TR') + ' ödeme geri alındı' }] };
+  if (o.cpay) { upd['cpay.status'] = 'awaiting'; upd['cpay.paidAt'] = del; }
+  try { await db.collection('orders').doc(id).update(upd); toast('Ödeme geri alındı — tekrar bekleniyor', 'ok'); setTimeout(() => showOrderDetail(id), 600); } catch (e) { toast('Hata: ' + e.message, 'err'); }
+}
 // Diğer tüm siparişler (sepet, WhatsApp, elle eklenen): ödeme elle alındıysa tek tuşla işle
 function manualPaySection(o) {
   if (o.orderSource === 'form' || ['iptal', 'iade'].includes(o.status) || (o.payment && o.payment.status === 'paid')) return '';
@@ -3616,6 +3661,7 @@ function showOrderDetail(id) {
       ${payDetailHtml(o) || row('Toplam', tutar)}
       ${cpaySection(o)}
       ${manualPaySection(o)}
+      ${paidEditSection(o)}
     </div>
     <div class="odPane" data-p="kargo" style="display:flex;flex-direction:column;gap:12px;">
       ${o.cargo?.companyName ? row('Kargo', o.cargo.companyName) : ''}
