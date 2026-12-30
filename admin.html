@@ -1798,6 +1798,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         <input type="number" id="galMaxInp" min="1" max="20" value="5" style="width:70px">
         <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="galOnInp" checked> Üyeler fotoğraf yükleyebilsin</label>
         <button class="btn btn-accent btn-sm" onclick="galSettingsSave()">💾 Kaydet</button>
+        <label class="btn btn-sm" style="margin-left:auto;background:#2ecc71;color:#000;border-color:#2ecc71;font-weight:800;cursor:pointer">📸 TOPLU FOTOĞRAF YÜKLE<input type="file" accept="image/*" multiple hidden onchange="galBulkUpload(this)"></label>
       </div>
 
       <div id="galleryAdminGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;">
@@ -8039,6 +8040,27 @@ function renderGalleryAdmin(snap) {
   `).join('');
 }
 
+// Admin: birden fazla fotoğrafı tek seferde yükle (sınır yok), hemen yayında
+async function galBulkUpload(inp) {
+  const files = [...inp.files].filter(f => /^image\//.test(f.type)); inp.value = '';
+  if (!files.length) return;
+  const cap = prompt(files.length + ' fotoğraf yüklenecek. Açıklama (isteğe bağlı, ör. "Ahmet K. · Anarşi Patch"):', '') ;
+  if (cap === null) return;
+  let ok = 0;
+  for (const [k, file] of files.entries()) {
+    toast('Yükleniyor ' + (k + 1) + ' / ' + files.length + '...', 'info');
+    try {
+      const auth = await (await fetch('/api/imagekit-auth')).json(), fd = new FormData();
+      fd.append('file', file); fd.append('fileName', 'gallery_' + Date.now() + '_' + file.name.replace(/[^a-zA-Z0-9.]/g, '_')); fd.append('folder', '/gallery');
+      fd.append('publicKey', 'public_hy4ZT2a0P7CQW1tDB/QkgAr+Jw8='); fd.append('signature', auth.signature); fd.append('expire', auth.expire); fd.append('token', auth.token);
+      const d = await (await fetch('https://upload.imagekit.io/api/v1/files/upload', { method: 'POST', body: fd })).json();
+      if (!d.url) throw new Error(d.message || 'yükleme');
+      await db.collection('gallery').add({ url: d.url, caption: cap.trim(), active: true, source: 'admin', order: Date.now(), createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+      ok++;
+    } catch (e) { toast((k + 1) + '. fotoğraf yüklenemedi: ' + e.message, 'err'); }
+  }
+  toast('✓ ' + ok + ' fotoğraf ana sayfaya eklendi', 'ok'); loadGallery();
+}
 async function galSettingsLoad() {
   try { const d = (await db.collection('settings').doc('site').get()).data() || {};
     document.getElementById('galMaxInp').value = d.galMax || 5; document.getElementById('galOnInp').checked = d.galUpload !== false; } catch (e) {}
