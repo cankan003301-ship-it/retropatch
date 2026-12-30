@@ -6731,6 +6731,12 @@ function approveReview(productId, reviewId) {
       // Lokal veriyi güncelle
       const r = allReviews.find(x => x.productId === productId && x.reviewId === reviewId);
       if (r) r.approved = true;
+      // Fotoğraflı yorum: fotoğraflar ana sayfadaki "Müşterilerimizden" bölümüne eklenir
+      if (r && Array.isArray(r.photos) && r.photos.length) {
+        const nm = String(r.userName || '').trim().split(/\s+/), who = nm[0] ? nm[0] + (nm[1] ? ' ' + nm[1][0] + '.' : '') : 'Müşterimiz';
+        r.photos.slice(0, 3).forEach((url, k) => db.collection('gallery').add({ url, caption: who + ' · ' + (r.productName || ''), productId, source: 'review', reviewId, active: true, order: Date.now() + k, createdAt: firebase.firestore.FieldValue.serverTimestamp() }).catch(() => {}));
+        toast('Yorum onaylandı — fotoğrafları ana sayfadaki Müşterilerimizden bölümüne eklendi', 'ok');
+      }
       const pendingCount = allReviews.filter(x => x.approved === false).length; window._prodPend = pendingCount;
       const badge = document.getElementById('badgeReviews');
       if (badge) { badge.textContent = pendingCount + dgRevPendingCount(); badge.style.display = (pendingCount + dgRevPendingCount()) > 0 ? 'inline-block' : 'none'; }
