@@ -121,13 +121,19 @@ const load=async f=>{const u=URL.createObjectURL(f);try{const i=new Image;i.src=
 const fit=(i,m)=>{const k=Math.min(1,m/Math.max(i.naturalWidth,i.naturalHeight)),c=mk(Math.max(1,Math.round(i.naturalWidth*k)),Math.max(1,Math.round(i.naturalHeight*k)));c.getContext('2d').drawImage(i,0,0,c.width,c.height);return c};
 /* arka plan kaldırma: kenarların ortanca rengi + renk geçişini takip eden dolgu + yumuşak kenar */
 const cut=(c,clean)=>{const w=c.width,h=c.height,x=c.getContext('2d',{willReadFrequently:true}),D=x.getImageData(0,0,w,h),d=D.data,N=w*h;
-if(clean&&d[3]>250){const br=[[],[],[]],ad=i=>{const j=i*4;br[0].push(d[j]);br[1].push(d[j+1]);br[2].push(d[j+2])};
-for(let i=0;i<w;i++){ad(i);ad((h-1)*w+i)}for(let i=0;i<h;i++){ad(i*w);ad(i*w+w-1)}
-const md=a=>{a.sort((p,q)=>p-q);return a[a.length>>1]},r=md(br[0]),g=md(br[1]),b=md(br[2]);
-const ds=(j,R,G,B)=>Math.abs(d[j]-R)+Math.abs(d[j+1]-G)+Math.abs(d[j+2]-B),bg=new Uint8Array(N),q=[];
-const tp=(i,f)=>{if(bg[i])return;const j=i*4,e=ds(j,r,g,b);if(e<75||(f>=0&&e<150&&ds(j,d[f*4],d[f*4+1],d[f*4+2])<24)){bg[i]=1;q.push(i)}};
-for(let i=0;i<w;i++){tp(i,-1);tp((h-1)*w+i,-1)}for(let i=0;i<h;i++){tp(i*w,-1);tp(i*w+w-1,-1)}
+if(clean&&d[3]>250){const bi=[];for(let i=0;i<w;i++){bi.push(i,(h-1)*w+i)}for(let i=1;i<h-1;i++){bi.push(i*w,i*w+w-1)}
+/* kenar renkleri 4 gruba ayrılır; kenarın %10'undan fazlasını tutan gruplar arka plan sayılır (gölge, parlama, ikinci zemin) */
+let K=[0,1,2,3].map(k=>{const j=bi[Math.floor(bi.length*(k+.5)/4)]*4;return[d[j],d[j+1],d[j+2]]}),cnt=[];
+for(let it=0;it<8;it++){const S=K.map(()=>[0,0,0,0]);for(const i of bi){const j=i*4;let bk=0,bd=1e9;K.forEach((c,k)=>{const e=Math.abs(d[j]-c[0])+Math.abs(d[j+1]-c[1])+Math.abs(d[j+2]-c[2]);if(e<bd){bd=e;bk=k}});const t=S[bk];t[0]+=d[j];t[1]+=d[j+1];t[2]+=d[j+2];t[3]++}K=S.map((t,k)=>t[3]?[t[0]/t[3],t[1]/t[3],t[2]/t[3]]:K[k]);cnt=S.map(t=>t[3])}
+const ord=K.map((c,k)=>k).sort((p,q)=>cnt[q]-cnt[p]),seeds=ord.filter(k=>cnt[k]>bi.length*.1).map((k,n)=>[...K[k],n?40:75]);
+const ds=(j,R,G,B)=>Math.abs(d[j]-R)+Math.abs(d[j+1]-G)+Math.abs(d[j+2]-B),dsS=j=>Math.min(...seeds.map(c=>ds(j,c[0],c[1],c[2])*75/c[3])),bg=new Uint8Array(N),q=[];
+const tp=(i,f)=>{if(bg[i])return;const j=i*4,e=dsS(j);if(e<75||(f>=0&&e<150&&ds(j,d[f*4],d[f*4+1],d[f*4+2])<24)){bg[i]=1;q.push(i)}};for(const i of bi)tp(i,-1);
 while(q.length){const i=q.pop(),a=i%w;if(a)tp(i-1,i);if(a<w-1)tp(i+1,i);if(i>=w)tp(i-w,i);if(i<N-w)tp(i+w,i)}
+/* yalnızca en büyük parça (yama) kalır; kenarda kalan zemin parçaları silinir */
+const fg=new Uint8Array(N);for(let i=0;i<N;i++)fg[i]=bg[i]?0:1;const R2=Math.max(2,Math.round(Math.min(w,h)*.006)),er=new Uint8Array(N);
+for(let y=0;y<h;y++)for(let X=0;X<w;X++){let ok=1;for(let dy=-R2;dy<=R2&&ok;dy++)for(let dx=-R2;dx<=R2;dx++){const yy=y+dy,xx=X+dx;if(yy<0||yy>=h||xx<0||xx>=w||!fg[yy*w+xx]){ok=0;break}}er[y*w+X]=ok}
+const lab=new Int32Array(N);let best=0,bestN=0,L=0;for(let s0=0;s0<N;s0++){if(!er[s0]||lab[s0])continue;L++;let n=0;const st=[s0];lab[s0]=L;while(st.length){const i=st.pop();n++;const a=i%w;for(const k of [a?i-1:-1,a<w-1?i+1:-1,i-w,i+w])if(k>=0&&k<N&&er[k]&&!lab[k]){lab[k]=L;st.push(k)}}if(n>bestN){bestN=n;best=L}}
+if(best&&bestN>N*.03){const keep=new Uint8Array(N);let fr=[];for(let i=0;i<N;i++)if(lab[i]===best){keep[i]=1;fr.push(i)}for(let k=0;k<R2+1;k++){const nx=[];for(const i of fr){const a=i%w;for(const j of [a?i-1:-1,a<w-1?i+1:-1,i-w,i+w])if(j>=0&&j<N&&fg[j]&&!keep[j]){keep[j]=1;nx.push(j)}}fr=nx}for(let i=0;i<N;i++)if(!keep[i])bg[i]=1}
 let rm=0;for(let i=0;i<N;i++)if(bg[i]){d[i*4+3]=0;rm++}
 if(rm<N*.04||rm>N*.97){for(let i=0;i<N;i++)d[i*4+3]=255}
 else for(let i=0;i<N;i++){if(bg[i])continue;const a=i%w;let n=0;if(a&&bg[i-1])n++;if(a<w-1&&bg[i+1])n++;if(i>=w&&bg[i-w])n++;if(i<N-w&&bg[i+w])n++;if(n)d[i*4+3]=n>=2?110:180}
