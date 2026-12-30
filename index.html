@@ -2004,7 +2004,7 @@ async function rpGalSend() {
 .rp-cc-who small { font-size: 12px; color: var(--muted, #999); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rp-cc-prod { font-size: 12px; color: var(--accent, #c8a96e); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rp-cc-prod:hover { text-decoration: underline; }
-.rp-cc-note { font-size: 12px; font-style: italic; color: var(--muted, #999); white-space: normal; word-break: break-word; line-height: 1.45; margin-top: 3px; }
+.rp-cc-who .rp-cc-note, .rp-cc-note { font-size: 12px; font-style: italic; color: var(--muted, #999); white-space: normal; overflow: visible; text-overflow: clip; word-break: break-word; line-height: 1.45; margin-top: 3px; }
 .rp-cc-badge { flex: 0 0 auto; font-size: 10px; font-weight: 700; letter-spacing: .5px; color: #2ecc71; border: 1px solid rgba(46,204,113,.45); padding: 2px 6px; }
 .rp-cc-n { flex: 0 0 auto; font-size: 10px; color: var(--muted2, #777); }
 @media (max-width: 600px) {
@@ -2114,10 +2114,13 @@ async function rpGalSend() {
   gap: 12px;
 }
 .rp-glb-caption {
-  font-size: 13px;
-  color: rgba(255,255,255,.7);
+  font-size: 14px;
+  line-height: 1.5;
+  color: rgba(255,255,255,.85);
   font-family: 'Barlow', sans-serif;
   flex: 1;
+  white-space: pre-line;
+  word-break: break-word;
 }
 .rp-glb-counter {
   font-family: 'Bebas Neue', cursive;
@@ -2261,7 +2264,10 @@ async function rpGalSend() {
     const item = _items[_glbIdx];
     if (!item) return;
     document.getElementById('rpGlbImg').src = item.url;
-    document.getElementById('rpGlbCaption').textContent = item.caption || '';
+    const _gc = document.getElementById('rpGlbCaption');
+    const _who = [item.custName || '', item.prodName || ''].filter(Boolean).join(' · ') || item.caption || '';
+    _gc.textContent = _who + (item.note ? (_who ? '\n' : '') + '“' + item.note + '”' : '');
+    _gc.style.whiteSpace = 'pre-line';
     document.getElementById('rpGlbCounter').textContent = (_glbIdx + 1) + ' / ' + _items.length;
   }
 
