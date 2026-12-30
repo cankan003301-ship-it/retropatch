@@ -188,9 +188,9 @@ const start=async()=>{
   if(okImg(Q.img)){say('Yama yükleniyor…');try{const i=new Image;i.crossOrigin='anonymous';i.src=Q.img+(Q.img.includes('?')?'&':'?')+'tr=w-900';await i.decode();
     const raw=fit(i,900),c=cut(fit(i,900),$('clean').checked)||cut(fit(i,900),false);const m=String(Q.olcu||'').match(/(\d+(?:[.,]\d+)?)\s*[x×]\s*(\d+(?:[.,]\d+)?)/i);
     const cm=m?Math.max(parseFloat(m[1].replace(',','.')),parseFloat(m[2].replace(',','.'))):9;
-    P.p0={ad:(Q.ad||'Yama').slice(0,40),img:c,raw};items.ceket_on.push({id:'p0i',p:'p0',x:402,y:300,cm:Math.min(32,Math.max(3,cm)),r:0});sel='p0i';
+    P.p0={ad:(Q.ad||'Yama').slice(0,40),img:c,raw};const sirt=/s[ıi]rt|back/i.test(Q.ad||'');if(sirt)surf='ceket_arka';items[surf].push({id:'p0i',p:'p0',x:sirt?500:402,y:sirt?330:300,cm:Math.min(32,Math.max(3,cm)),r:0});sel='p0i';window._sirt=sirt;
     document.title=(Q.ad||'Yama')+' — Üzerinde Dene | RetroPatch'}catch(e){say('Yama görseli açılamadı; kendi tasarımınızı yükleyebilirsiniz.')}}
-  ready=true;thumbs();sws();await go(surf);if(P.p0)say((Q.ad||'Yama')+' göğüste. Sürükle, köşedeki altın noktadan büyüt ya da döndür. Üstten kıyafeti ve rengi değiştir.')};
+  ready=true;thumbs();sws();await go(surf);if(P.p0)say((Q.ad||'Yama')+(window._sirt?' sırtta. ':' göğüste. ')+'Sürükle, köşedeki altın noktadan büyüt ya da döndür. Üstten kıyafeti ve rengi değiştir.')};
 start();
 $('clean').addEventListener('change',()=>{if(!P.p0||!P.p0.raw)return;const r=P.p0.raw,k=document.createElement('canvas');k.width=r.width;k.height=r.height;k.getContext('2d').drawImage(r,0,0);P.p0.img=cut(k,$('clean').checked)||P.p0.img;thumbs();draw();say($('clean').checked?'Arka plan kaldırıldı.':'Yama fotoğrafı arka planıyla gösteriliyor.')});
 const ro=new ResizeObserver(()=>draw());ro.observe(C);
