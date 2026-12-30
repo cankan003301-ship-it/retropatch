@@ -28,7 +28,8 @@ h1{font:400 clamp(34px,4vw,56px)/1 'Bebas Neue',sans-serif;letter-spacing:3px;ma
 #stage button,#stage .file{background:#1a1a1a;border-color:#333;color:var(--ink)}
 #stage [aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#000}
 #view{flex:1;display:grid;place-items:center;overflow:hidden;position:relative;background:radial-gradient(circle at 50% 40%,#2a2620,#141414 70%);border:1px solid #222}
-canvas#c{display:block;transition:transform .15s;max-width:100%;max-height:min(62vh,820px);touch-action:pan-y;cursor:grab;border-radius:8px}
+#zo{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:none}
+canvas#c{display:block;max-width:100%;max-height:min(62vh,820px);touch-action:pan-y;cursor:grab;border-radius:8px}
 #stage .rk{width:36px;min-height:36px;padding:0;border-radius:50%}#stage .rk[aria-pressed=true]{outline:3px solid var(--gold);outline-offset:3px}#renk{gap:10px;padding:4px}
 #msg{margin:0;min-height:24px;font-weight:500}
 @media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}canvas#c{max-height:52vh}}
@@ -38,7 +39,7 @@ canvas#c{display:block;transition:transform .15s;max-width:100%;max-height:min(6
 <h1>Yamayı üstünde gör</h1>
 <div class="row" id="tabs"></div>
 <div class="row"><div class="row" id="dots" role="group" aria-label="Ön ya da arka"></div><div class="row" id="renk" role="group" aria-label="Ürün rengi"></div></div>
-<div id="view"><canvas id="c" width="1000" height="1000" tabindex="0" aria-label="Kıyafet önizlemesi. Seçili armayı ok tuşlarıyla oynat, Delete ile sil."></canvas></div>
+<div id="view"><canvas id="c" width="1000" height="1000" tabindex="0" aria-label="Kıyafet önizlemesi. Seçili armayı ok tuşlarıyla oynat, Delete ile sil."></canvas><canvas id="zo" aria-hidden="true"></canvas></div>
 <div class="row"><span class="row" role="group" aria-label="Yakınlaştırma" style="gap:4px"><button id="zin" aria-label="Yakınlaştır" title="Yakınlaştır">🔍＋</button><button id="zout" disabled aria-label="Uzaklaştır" title="Uzaklaştır">🔍－</button><button id="zfit" hidden>Sığdır</button></span><button id="undo">Geri al</button><button id="dup">Çoğalt</button><button id="front">Öne al</button><button id="del">Sil</button></div>
 <p id="msg" role="status">Armayı sürükle. Köşedeki altın noktadan büyüt ve döndür.</p>
 </section>
@@ -106,14 +107,14 @@ const paint=(x,ui)=>{x.clearRect(0,0,C.width,C.height);const b=surf==='foto'?pho
 for(const i of cur()){const[w,h]=dim(i);x.save();x.translate(i.x,i.y);x.rotate(i.r*Math.PI/180);x.shadowColor='rgba(0,0,0,.5)';x.shadowBlur=C.width*.008;x.shadowOffsetX=C.width*.002;x.shadowOffsetY=C.width*.005;x.drawImage(P[i.p].img,-w/2,-h/2,w,h);x.restore()}
 const s=ui&&S();if(s){const[w,h]=dim(s),u=C.width/((C.clientWidth||C.width)*ZM.z);x.save();x.translate(s.x,s.y);x.rotate(s.r*Math.PI/180);x.lineWidth=2*u;x.strokeStyle='#fff';x.strokeRect(-w/2,-h/2,w,h);x.setLineDash([7*u,5*u]);x.strokeStyle='#c8a96e';x.strokeRect(-w/2,-h/2,w,h);x.setLineDash([]);x.beginPath();x.arc(w/2,h/2,11*u,0,7);x.fillStyle='#c8a96e';x.fill();x.strokeStyle='#fff';x.lineWidth=3*u;x.stroke();x.restore()}};
 const tr=v=>String(Math.round(v*2)/2).replace('.',',');
-const draw=()=>{if(!ready)return;paint(X,true);const s=S();for(const k of['cm','rot','dup','front','del'])$(k).disabled=!s;$('undo').disabled=!hist.length;
+const draw=()=>{if(!ready)return;paint(X,true);if(ZM.z>1){const O=$('zo'),V=$('view').getBoundingClientRect(),R=C.getBoundingClientRect(),q=Math.min(3,devicePixelRatio||1);O.width=Math.round(V.width*q);O.height=Math.round(V.height*q);const o=O.getContext('2d');o.imageSmoothingQuality='high';o.setTransform(q,0,0,q,0,0);o.clearRect(0,0,V.width,V.height);o.translate(R.left-V.left,R.top-V.top);o.scale(R.width/C.width,R.height/C.height);paint(o,true)}const s=S();for(const k of['cm','rot','dup','front','del'])$(k).disabled=!s;$('undo').disabled=!hist.length;
 if(s){$('cm').value=s.cm;$('rot').value=s.r}$('cmO').textContent=s?tr(s.cm)+' cm':'Arma seç';$('rotO').textContent=s?Math.round(s.r)+'°':'';
 $('scaleBox').hidden=surf!=='foto';$('wcm').value=photoW;$('wO').textContent=photoW+' cm'};
 const tabs=()=>{$('tabs').innerHTML=Object.keys(U).map(k=>`<button data-k="${k}" aria-pressed="${urun()===k}">${U[k]}</button>`).join('')+(photo?`<button data-k="foto" aria-pressed="${surf==='foto'}">Fotoğrafım</button>`:'')+`<label class="file">${photo?'Fotoğrafı değiştir':'Kendi fotoğrafını yükle'}<input type="file" id="photoFile" accept="image/*"></label>`;
 $('dots').hidden=$('renk').hidden=surf==='foto';$('renk').innerHTML=surf==='foto'?'':pal(urun()).map(c=>`<button class="rk" data-c="${c[0]}" aria-label="${c[1]}" title="${c[1]}" aria-pressed="${renkAd(urun())===c[1]}" style="background:${c[2]}"></button>`).join('');$('dots').innerHTML=surf==='foto'?'':Object.keys(YON).map(y=>`<button data-y="${y}" aria-pressed="${yon()===y}">${YON[y]}</button>`).join('')};
 const go=async k=>{if(k!=='foto'&&!ham[k]){const i=new Image;i.src=FOTO[k];await i.decode();ham[k]=i}
 if(k!=='foto'){const u=k.split('_')[0],c=secili(u);bg[k]=c[0]==='asil'?ham[k]:boya(ham[k],c[2],u)}
-surf=k;ZM.z=1;ZM.fx=ZM.fy=.5;C.style.transform='';C.style.touchAction='pan-y';$('zfit').hidden=true;$('zout').disabled=true;$('zin').disabled=false;const b=k==='foto'?photo:bg[k];C.width=b.width;C.height=b.height;
+surf=k;ZM.z=1;ZM.fx=ZM.fy=.5;C.style.transform='';C.style.opacity='';$('zo').style.display='none';C.style.touchAction='pan-y';$('zfit').hidden=true;$('zout').disabled=true;$('zin').disabled=false;const b=k==='foto'?photo:bg[k];C.width=b.width;C.height=b.height;
 if(!S())sel=cur().at(-1)?.id??null;tabs();draw()};
 const add=p=>{push();const big=surf==='foto'?photoW*.22:surf==='sapka_arka'?4:urun()==='bere'?6:urun()==='sapka'?6:14,id='n'+Date.now()+n++;cur().push({id,p,x:C.width/2,y:C.height*(surf==='sapka_arka'?.36:urun()==='bere'?.8:urun()==='sapka'?.45:.5),cm:Math.min(32,Math.max(3,Math.round(big*2)/2)),r:0});sel=id;draw();say(P[p].ad+' eklendi. Sürükleyip yerine koy.')};
 const thumbs=()=>{$('list').replaceChildren(...Object.keys(P).map(k=>{const a=P[k].img,b=document.createElement('button'),t=mk(152,152),z=152/Math.max(a.width,a.height),s=document.createElement('span');t.getContext('2d').drawImage(a,(152-a.width*z)/2,(152-a.height*z)/2,a.width*z,a.height*z);s.textContent=P[k].ad;b.append(t,s);b.onclick=()=>add(k);return b}))};
@@ -149,7 +150,7 @@ const hit=(x,y)=>[...cur()].reverse().find(i=>{const[w,h]=dim(i),[a,b]=loc(i,x,y
 const lim=v=>Math.min(32,Math.max(3,Math.round(v*2)/2)),ang=v=>((v+540)%360+360)%360-180;
 const ptr=new Map;let dr=null;
 /* yakınlaştırma: tuşlar, fare tekerleği; yakınken boş yeri sürükleyince kaydır */
-const ZM={z:1,fx:.5,fy:.5};const zset=(z,fx,fy)=>{ZM.z=Math.min(4,Math.max(1,Math.round(z*100)/100));if(fx!=null){ZM.fx=Math.min(1,Math.max(0,fx));ZM.fy=Math.min(1,Math.max(0,fy))}if(ZM.z===1){ZM.fx=ZM.fy=.5}C.style.transformOrigin=(ZM.fx*100)+'% '+(ZM.fy*100)+'%';C.style.transform=ZM.z>1?'scale('+ZM.z+')':'';C.style.touchAction=ZM.z>1?'none':'pan-y';$('zfit').hidden=ZM.z===1;$('zout').disabled=ZM.z===1;$('zin').disabled=ZM.z>=4;draw()};
+const ZM={z:1,fx:.5,fy:.5};const zset=(z,fx,fy)=>{ZM.z=Math.min(4,Math.max(1,Math.round(z*100)/100));if(fx!=null){ZM.fx=Math.min(1,Math.max(0,fx));ZM.fy=Math.min(1,Math.max(0,fy))}if(ZM.z===1){ZM.fx=ZM.fy=.5}C.style.transformOrigin=(ZM.fx*100)+'% '+(ZM.fy*100)+'%';C.style.transform=ZM.z>1?'scale('+ZM.z+')':'';C.style.opacity=ZM.z>1?'0':'';$('zo').style.display=ZM.z>1?'block':'none';C.style.touchAction=ZM.z>1?'none':'pan-y';$('zfit').hidden=ZM.z===1;$('zout').disabled=ZM.z===1;$('zin').disabled=ZM.z>=4;draw()};
 const zfoc=()=>{const s=S();return s?[s.x/C.width,s.y/C.height]:[ZM.fx,ZM.fy]};
 $('zin').onclick=()=>{const[f,g]=zfoc();zset(ZM.z*1.5,f,g);say('Yakınlaştırıldı. Boş yeri sürükleyerek kaydırabilirsin.')};$('zout').onclick=()=>zset(ZM.z/1.5);$('zfit').onclick=()=>zset(1);
 C.addEventListener('wheel',e=>{if(!ready)return;e.preventDefault();const p=pt(e);zset(ZM.z*(e.deltaY<0?1.2:1/1.2),p[0]/C.width,p[1]/C.height)},{passive:false});
@@ -161,11 +162,11 @@ if(ptr.size>2)return;
 if(onH(...p)){const s=S();push();dr={m:'size',d:Math.hypot(p[0]-s.x,p[1]-s.y),t:Math.atan2(p[1]-s.y,p[0]-s.x)*180/Math.PI,cm:s.cm,r:s.r}}
 else{const i=hit(...p);if(!i&&ZM.z>1){dr={m:'pan',cx:e.clientX,cy:e.clientY,fx:ZM.fx,fy:ZM.fy,pan:1};C.style.cursor='grabbing';return}sel=i?.id??null;if(i){push();dr={m:'move',dx:i.x-p[0],dy:i.y-p[1]}}draw()}});
 C.addEventListener('pointermove',e=>{const p=pt(e);if(!ptr.has(e.pointerId)){C.style.cursor=!ready?'':onH(...p)?'nwse-resize':hit(...p)?'grab':'default';return}
-ptr.set(e.pointerId,p);if(dr&&dr.m==='pan'){const k=(ZM.z-1)*C.clientWidth,l=(ZM.z-1)*C.clientHeight;C.style.transition='none';zset(ZM.z,dr.fx-(e.clientX-dr.cx)/k,dr.fy-(e.clientY-dr.cy)/l);return}const s=S();if(!dr||!s)return;dr.did=1;
+ptr.set(e.pointerId,p);if(dr&&dr.m==='pan'){const k=(ZM.z-1)*C.clientWidth,l=(ZM.z-1)*C.clientHeight;zset(ZM.z,dr.fx-(e.clientX-dr.cx)/k,dr.fy-(e.clientY-dr.cy)/l);return}const s=S();if(!dr||!s)return;dr.did=1;
 if(dr.m==='move'){s.x=Math.min(C.width,Math.max(0,p[0]+dr.dx));s.y=Math.min(C.height,Math.max(0,p[1]+dr.dy))}
 else if(dr.m==='size'){s.cm=lim(dr.cm*Math.hypot(p[0]-s.x,p[1]-s.y)/dr.d);let r=ang(dr.r+Math.atan2(p[1]-s.y,p[0]-s.x)*180/Math.PI-dr.t);if(Math.abs(r)<4)r=0;s.r=r}
 else if(ptr.size>=2){const[a,b]=two();s.cm=lim(dr.cm*a/dr.a);s.r=ang(dr.r+b-dr.b)}draw()});
-const up=e=>{ptr.delete(e.pointerId);if(dr){if(dr.pan){C.style.transition='';dr=null;return}if(!dr.did)hist.pop();dr=null}draw()};C.addEventListener('pointerup',up);C.addEventListener('pointercancel',up);
+const up=e=>{ptr.delete(e.pointerId);if(dr){if(dr.pan){dr=null;return}if(!dr.did)hist.pop();dr=null}draw()};C.addEventListener('pointerup',up);C.addEventListener('pointercancel',up);
 const rm=()=>{if(!S())return;push();items[surf]=cur().filter(i=>i.id!==sel);sel=cur().at(-1)?.id??null;draw();say('Arma silindi. Geri al ile getirebilirsin.')};
 C.addEventListener('keydown',e=>{const s=S(),m={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!s)return;if(m){e.preventDefault();if(!e.repeat)push();const k=ppc()*(e.shiftKey?2:.5);s.x=Math.min(C.width,Math.max(0,s.x+m[0]*k));s.y=Math.min(C.height,Math.max(0,s.y+m[1]*k));draw()}else if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();rm()}});
 $('del').onclick=rm;
