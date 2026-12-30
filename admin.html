@@ -3219,12 +3219,13 @@ function proofChip(o) {
 function proofSection(o) {
   const p = o.proof || {}, hist = Array.isArray(o.proofHistory) ? o.proofHistory : [];
   const member = o.userId && o.userId !== 'guest' && o.userId !== 'whatsapp';
-  const st = { pending: '<b style="color:#f39c12">Müşterinin onayı bekleniyor</b>', approved: '<b style="color:#2ecc71">Müşteri onayladı</b>', revision: '<b style="color:#e63946">Müşteri değişiklik istedi</b>' }[p.status] || '';
+  const st = { pending: '<b style="color:#f39c12">Müşterinin onayı bekleniyor</b>', approved: '<b style="color:#2ecc71">' + (p.byAdmin ? 'Sen onayladın (müşteri adına)' : p.auto ? '3 günde cevap gelmedi, otomatik onaylandı' : 'Müşteri onayladı') + '</b>', revision: '<b style="color:#e63946">Müşteri değişiklik istedi</b>' }[p.status] || '';
   return `<div style="margin-top:6px;padding:14px;border:1px solid rgba(200,169,110,.35);background:rgba(200,169,110,.04);">
     <div style="font-family:'Bebas Neue',cursive;font-size:17px;letter-spacing:2px;color:var(--accent);margin-bottom:8px;">🎨 TASARIM ONAYI</div>
     ${p.url ? `<div style="display:flex;gap:12px;align-items:flex-start;margin-bottom:10px;"><a href="${pEsc(p.url)}" target="_blank"><img src="${pEsc(p.url)}" style="width:96px;height:96px;object-fit:contain;background:#fff;border:1px solid var(--border);"></a>
       <div style="font-size:12px;line-height:1.6;">${st} <span style="color:var(--muted2)">· ${p.round || 1}. önizleme</span>${p.note ? `<br><span style="color:var(--muted2)">Notunuz:</span> ${pEsc(p.note)}` : ''}${p.customerNote ? `<br><span style="color:var(--muted2)">Müşteri:</span> <b>${pEsc(p.customerNote)}</b>` : ''}</div></div>` : ''}
     ${hist.length > 1 ? `<details style="font-size:11px;color:var(--muted2);margin-bottom:8px;"><summary style="cursor:pointer;">Geçmiş (${hist.length})</summary>${hist.map(h => `<div style="padding:4px 0;border-bottom:1px solid var(--border)">${h.round}. önizleme — ${h.status === 'approved' ? 'onaylandı' : 'değişiklik'}${h.customerNote ? ': ' + pEsc(h.customerNote) : ''}</div>`).join('')}</details>` : ''}
+    ${p.status === 'pending' || p.status === 'revision' ? `<button class="btn btn-sm" style="width:100%;justify-content:center;margin-bottom:10px;background:#2ecc71;color:#000;border-color:#2ecc71;" onclick="adminApproveProof('${o.id}')">✅ MÜŞTERİ ADINA ONAYLA</button>` : ''}
     ${member ? '' : '<div style="font-size:11px;color:#f39c12;margin-bottom:8px;">⚠ Müşteri üye değil: önizlemeyi hesabında göremez, e-posta ile gider. Cevabını WhatsApp\'tan alın.</div>'}
     ${p.url ? `<button class="btn btn-outline btn-sm" style="width:100%;justify-content:center;margin-bottom:10px;border-color:#e63946;color:#e63946;" onclick="cancelProof('${o.id}')">↩ GÖNDERİLEN TASARIMI GERİ ÇEK (İPTAL)</button>` : ''}
     ${(o.userEmail || o.email) ? `<button class="btn btn-outline btn-sm" style="width:100%;justify-content:center;margin-bottom:10px;" onclick="proofApologyBtn('${o.id}')">✉ ÖZÜR E-POSTASI GÖNDER (yanlış gittiyse)</button>` : ''}
@@ -3234,6 +3235,19 @@ function proofSection(o) {
     <textarea id="proofNote" rows="2" placeholder="Müşteriye not (ör. Renkleri lacivert/altın yaptık, ölçü 8 cm)" style="width:100%;margin-bottom:6px;"></textarea>
     <button class="btn btn-accent" style="width:100%;justify-content:center;" id="proofBtn" onclick="sendProof('${o.id}')">🎨 MÜŞTERİYE ONAYA GÖNDER</button>
   </div>`;
+}
+// Admin, müşteri onayı WhatsApp/telefonla gelince tasarımı onaylar (müşterinin onaylamasıyla aynı sonuç)
+async function adminApproveProof(id) {
+  const o = allOrders.find(x => x.id === id); if (!o || !o.proof) return;
+  if (!confirm('Tasarım müşteri adına onaylansın mı?')) return;
+  const p = o.proof, now = new Date(), FV = firebase.firestore.FieldValue;
+  const needsPay = o.orderSource === 'form' && !(o.payment && o.payment.status === 'paid');
+  const upd = { 'proof.status': 'approved', 'proof.byAdmin': true, 'proof.answeredAt': now,
+    proofHistory: [...(Array.isArray(o.proofHistory) ? o.proofHistory : []).slice(-19), { round: p.round || 1, url: p.url || '', adminNote: p.note || '', status: 'approved', customerNote: 'Admin tarafından müşteri adına onaylandı', byAdmin: true, at: now }] };
+  const late = ['kargoda', 'tamamlandı'].includes(o.status) || ['uretim', 'nakis', 'kalite', 'kargo'].includes(o.production);
+  if (!late) { upd.production = needsPay ? 'odeme' : 'uretim'; upd.productionAt = FV.serverTimestamp(); if (!needsPay && ['yeni', 'hazırlanıyor', '', undefined].includes(o.status)) upd.status = 'üretimde'; }
+  try { await db.collection('orders').doc(id).update(upd); toast(needsPay ? 'Onaylandı — şimdi kesin fiyatı girip ödeme isteyin' : 'Onaylandı — üretime alındı', 'ok'); closeModal('ordModal'); }
+  catch (e) { toast('Onaylanamadı: ' + e.message, 'err'); }
 }
 async function sendProofApology(o) {
   const ed = getOrderEmailData(o);
