@@ -205,12 +205,13 @@ export default async function handler(req, res) {
   } catch (e) { console.error('[urun] reviews', e.message); }
   const avg = revs.length ? revs.reduce((t, r) => t + r.rating, 0) / revs.length : 0;
   // Kargo bilgisi (Admin → Kargo ayarları): ürün sayfasında teslim süresi + Google için shippingDetails
-  let ship = null;
+  let ship = globalThis.__RP_SHIP__ || null;   // son başarılı okuma (kota/geçici hata olursa bu kullanılır)
   try {
     const k = (await fb().db.collection('settings').doc('kargo').get()).data() || {};
     const ps = (Array.isArray(k.companies) ? k.companies : []).filter(c => c && c.active !== false && Number(c.price) > 0).map(c => Number(c.price));
     const days = parseInt(String(k.sure || ''), 10);
     ship = { sure: String(k.sure || '').trim(), days: days > 0 && days < 30 ? days : 3, min: ps.length ? Math.min(...ps) : 0, limit: Number(k.limit) > 0 ? Number(k.limit) : 0 };
+    globalThis.__RP_SHIP__ = ship;
   } catch (e) {}
   const tlS = n => '₺' + Number(n).toLocaleString('tr-TR');
   const shipLine = ship ? `🚚 <b>${esc(ship.sure ? ship.sure.toLocaleLowerCase('tr') + ' içinde' : ship.days + ' iş günü içinde')} kargoda</b>${ship.min ? ` · Kargo ${esc(tlS(ship.min))}'den başlar` : ''}${ship.limit ? ` · ${esc(tlS(ship.limit))} ve üzeri ücretsiz` : ''}` : '';
