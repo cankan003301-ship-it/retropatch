@@ -212,6 +212,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
   <script src="cart-scope.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+  <script src="/rp-catalog.js?v=1"></script>
   <style>
     :root{--bg:#0a0a0a;--bg2:#111;--bg3:#1a1a1a;--border:#2a2a2a;--accent:#c8a96e;--accent2:#e63946;--text:#e8e8e8;--muted:#888;--card:#141414;}
 
@@ -1799,13 +1800,16 @@ document.addEventListener('DOMContentLoaded', function(){
   const add = (d, name) => { if (d && d.text && d.rating) list.push(Object.assign({}, d, { prodName: name || d.fileTitle || '' })); };
   const pDig = db.collection('digital_reviews').where('approved','==',true).get()
     .then(rs => rs.forEach(r => add(r.data()))).catch(() => {});
-  // Ürün yorumları: products/{id}/reviews alt koleksiyonu (yalnızca onaylılar)
-  const pProd = db.collection('products').get().then(ps => {
+  // Ürün yorumları: sunucudaki katalogdan toplu (tek istek); alınamazsa eski yöntem
+  const pProd = (window.rpCatalog ? window.rpCatalog().then(c => {
+    const nm = {}; c.products.forEach(p => { if (p.active !== false && p.status !== 'draft') nm[p.id] = p.name || ''; });
+    Object.keys(c.reviews || {}).forEach(id => { if (id in nm) (c.reviews[id] || []).slice(0, 3).forEach(r => add(r, nm[id])); });
+  }) : Promise.reject()).catch(() => db.collection('products').get().then(ps => {
     const ps2 = []; ps.forEach(p => { const d = p.data() || {}; if (d.active !== false && d.status !== 'draft') ps2.push({ id: p.id, name: d.name || '' }); });
     return Promise.all(ps2.slice(0, 40).map(p =>
       db.collection('products').doc(p.id).collection('reviews').where('approved','==',true).limit(3).get()
         .then(rs => rs.forEach(r => add(r.data(), p.name))).catch(() => {})));
-  }).catch(() => {});
+  })).catch(() => {});
   Promise.all([pDig, pProd]).then(show);
 });
 </script>

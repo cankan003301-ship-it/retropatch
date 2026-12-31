@@ -17,6 +17,7 @@ import { reviewSubmit, accountDelete, galleryUpload } from './_account.mjs';
 import { alertAdd, alertSend } from './_stockalert.mjs';
 import { waOrderApi } from './_waorder.mjs';
 import { ozelApi } from './_ozel.mjs';
+import { catalogApi } from './_catalog.mjs';
 
 const hits = new Map();   // basit IP sınırlayıcı (sunucu örneği başına)
 function limited(ip) {
@@ -36,6 +37,7 @@ export default async function handler(req, res) {
     try { const { db, FieldValue } = fb(); await db.collection('settings').doc('waStats').set({ d: { [day]: { [src]: FieldValue.increment(1) } } }, { merge: true }); } catch (e) {}
     return res.status(204).end();
   }
+  if (req.query && req.query.catalog) return catalogApi(req, res);   // ürün kataloğu önbelleği (GET herkes, POST admin yenile)
   if (req.method === 'POST' && req.query && req.query.waorder) return waOrderApi(req, res);
   if (req.method === 'POST' && req.query && req.query.ozel) return ozelApi(req, res);   // WhatsApp özel sipariş formu (ozel.html)   // katalog: WhatsApp siparişi → panele 'onay bekliyor'
   if (req.method === 'GET' && req.query && req.query.site) {   // site açık/kapalı durumu (ürün sayfaları okur)

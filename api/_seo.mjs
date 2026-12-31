@@ -36,6 +36,14 @@ let cache = { at: 0, list: null };
 export async function allProducts() {
   if (cache.list && Date.now() - cache.at < 5 * 60 * 1000) return cache.list;
   // Firestore anlık hata verirse: bir kez daha dene, yine olmazsa eldeki eski listeyi ver (Google 5xx görmesin)
+  // Önce katalog önbelleği (tek doküman okuması); olmazsa doğrudan Firestore
+  try {
+    const { getCatalog } = await import('./_catalog.mjs');
+    const c = JSON.parse((await getCatalog(fb().db, false)).json);
+    const rv = v => (v && typeof v === 'object') ? (typeof v.__ts === 'number' && Object.keys(v).length === 1 ? { _seconds: Math.floor(v.__ts / 1000), toDate: () => new Date(v.__ts), toMillis: () => v.__ts } : Array.isArray(v) ? v.map(rv) : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, rv(x)]))) : v;
+    const list = c.products.map(rv).filter(p => p.name);
+    if (list.length) { cache = { at: Date.now(), list }; return list; }
+  } catch (e) { console.error('[seo] catalog', e.message); }
   let snap;
   for (let i = 0; i < 2; i++) {
     try { snap = await fb().db.collection('products').get(); break; }
